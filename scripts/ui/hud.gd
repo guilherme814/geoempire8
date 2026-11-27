@@ -355,9 +355,24 @@ func _build_sidebar() -> void:
 	panel.offset_top = MARGIN
 	_body.add_child(panel)
 	_blockers.append(panel)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 6)
+	panel.add_child(outer)
+	var fold := UIKit.button("‹ Recolher", Vector2(78, 34), "FlatButton")
+	fold.add_theme_font_size_override("font_size", 13)
+	fold.tooltip_text = "Recolher ou abrir a lista de painéis"
+	outer.add_child(fold)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var vh: float = get_viewport().get_visible_rect().size.y
+	scroll.custom_minimum_size = Vector2(86, minf(9.0 * 70.0, maxf(160.0, vh - 190.0)))
+	outer.add_child(scroll)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
-	panel.add_child(col)
+	scroll.add_child(col)
+	fold.pressed.connect(func():
+		scroll.visible = not scroll.visible
+		fold.text = "‹ Recolher" if scroll.visible else "› Painéis")
 	var defs: Array = [
 		["politics", "scales", "Política: classes sociais e ideologias", "Sociedade"],
 		["leaders", "crown", "Governantes: líder atual e sucessores", "Governo"],

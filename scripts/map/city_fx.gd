@@ -15,7 +15,8 @@ var _t: float = 0.0
 func _ready() -> void:
 	z_index = 4
 	_timer = Timer.new()
-	_timer.wait_time = 0.2
+	FramePacer.register_timer(_timer, 0.2)
+	add_to_group("fx_layers")
 	_timer.timeout.connect(func():
 		var mv := get_parent() as MapView
 		if mv != null and mv.zoom_level >= MIN_ZOOM and is_visible_in_tree():
@@ -36,6 +37,12 @@ func tier_of(pop: int) -> int:
 
 
 func _draw() -> void:
+	var t0 := PerfMonitor.begin()
+	_paint()
+	PerfMonitor.record("fx_city", t0)
+
+
+func _paint() -> void:
 	if not Game.loaded:
 		return
 	var mv := get_parent() as MapView

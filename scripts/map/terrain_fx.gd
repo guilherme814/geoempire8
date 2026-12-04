@@ -18,7 +18,8 @@ func _ready() -> void:
 		_cache.clear()
 		queue_redraw())
 	_timer = Timer.new()
-	_timer.wait_time = 0.4
+	FramePacer.register_timer(_timer, 0.4)
+	add_to_group("fx_layers")
 	_timer.timeout.connect(func():
 		var mv := get_parent() as MapView
 		if mv != null and mv.zoom_level >= MIN_ZOOM and is_visible_in_tree():
@@ -50,6 +51,12 @@ func _spots(p: Province) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	var t0 := PerfMonitor.begin()
+	_paint()
+	PerfMonitor.record("fx_terrain", t0)
+
+
+func _paint() -> void:
 	if not Game.loaded:
 		return
 	var mv := get_parent() as MapView

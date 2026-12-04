@@ -1,8 +1,13 @@
 {
- "version": "0.53.0",
- "title": "GeoEmpire 8 — v0.53.0 (Interface C2/C3 + painel de Obras)",
- "body": "## Interface mais completa\n- **Barra superior**: novos indicadores de **miséria** (com aviso de fome) e de **obras** (fila e uso da capacidade); a estabilidade mostra quantas províncias estão em protesto ou rebelião.\n- **Lista de painéis** à esquerda agora rola e pode ser **recolhida** (ajuda em telas baixas).\n- Novo painel **Obras** na lista: fila de construção com capacidade, prioridade e cancelamento (saiu da tela de Política).",
+ "version": "0.54.0",
+ "title": "GeoEmpire 8 — v0.54.0 (Taxa de quadros estável)",
+ "body": "## Regulador de quadros\n- O jogo mede o tempo de cada quadro a cada 2 s. Se o aparelho não aguenta, **reduz sozinho** os efeitos do mapa (um nível), espaça as animações e, persistindo, **trava em 30 FPS** para o movimento ficar uniforme.\n- Só volta a subir depois de um período estável, com espera crescente (sem ficar oscilando). A escolha de qualidade no menu não muda.\n- Cada camada gráfica agora é cronometrada; o relatório de desempenho do log mostra quanto cada uma custa (fx_*), além do tempo médio de quadro.\n- Ainda não validado no aparelho.",
  "history": [
+  {
+   "version": "0.53.0",
+   "title": "GeoEmpire 8 — v0.53.0 (Interface C2/C3 + painel de Obras)",
+   "body": "## Interface mais completa\n- **Barra superior**: novos indicadores de **miséria** (com aviso de fome) e de **obras** (fila e uso da capacidade); a estabilidade mostra quantas províncias estão em protesto ou rebelião.\n- **Lista de painéis** à esquerda agora rola e pode ser **recolhida** (ajuda em telas baixas).\n- Novo painel **Obras** na lista: fila de construção com capacidade, prioridade e cancelamento (saiu da tela de Política)."
+  },
   {
    "version": "0.52.0",
    "title": "GeoEmpire 8 — v0.52.0 (Gráficos em 11 fases)",

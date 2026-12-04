@@ -76,7 +76,7 @@ Não serão usados retratos, bandeiras reais nem imagens do mockup; todo o visua
 | C5 | Barra inferior de 8 categorias, cada uma abrindo seu painel | pendente |
 | C6 | Painéis Governo, Sociedade e Estatísticas reorganizados | pendente |
 | C7 | Adaptação a telas pequenas e modo paisagem | pendente |
-| C8 | Passada de desempenho e teste no aparelho | pendente |
+| C8 | Passada de desempenho e teste no aparelho | regulador de quadros + medição por camada (v0.54.0); falta validar no aparelho |
 
 Regra de ritmo: uma etapa por vez, com CI verde, changelog e versão; entre etapas o log do aparelho é conferido.
 

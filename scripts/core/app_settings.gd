@@ -32,10 +32,20 @@ const GFX_NAMES := ["Baixa", "Média", "Alta"]
 static var _gfx_cache := -1
 
 
-static func gfx_quality() -> int:
+## Redução temporária aplicada pelo regulador de quadros (FramePacer); nunca é gravada.
+static var gfx_reduce := 0
+
+
+## Qualidade escolhida pelo jogador (configuração).
+static func gfx_base() -> int:
 	if _gfx_cache < 0:
 		_gfx_cache = clampi(get_int("graficos", "qualidade", 1), 0, 2)
 	return _gfx_cache
+
+
+## Qualidade efetiva usada nos desenhos: a escolhida menos a redução do regulador.
+static func gfx_quality() -> int:
+	return clampi(gfx_base() - gfx_reduce, 0, 2)
 
 
 static func set_gfx_quality(q: int) -> void:

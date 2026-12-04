@@ -691,6 +691,7 @@ func run_all() -> void:
 	_ai_crisis()
 	_works()
 	_new_structures()
+	_frame_pacer()
 	_money()
 
 
@@ -2307,3 +2308,28 @@ func _new_structures() -> void:
 	g.load_state(bl)
 	check("estruturas: bairro operario persiste no save", g.provinces[pid].building_level("housing") == 2 and g.state_hash() != hh)
 	g.load_state(blob)
+
+
+func _frame_pacer() -> void:
+	var base0: int = AppSettings.gfx_base()
+	var cap0: int = Engine.max_fps
+	AppSettings.gfx_reduce = 0
+	var fp := FramePacer.new()
+	var notes: Array = []
+	fp.note.connect(func(m: String): notes.append(m))
+	var q0: int = AppSettings.gfx_quality()
+	fp.evaluate(40.0, 80.0)
+	check("pacer: uma janela ruim nao reage", AppSettings.gfx_reduce == 0)
+	fp.evaluate(40.0, 80.0)
+	check("pacer: duas janelas ruins reduzem efeitos (se houver o que reduzir)", AppSettings.gfx_reduce == (1 if base0 >= 1 else 0))
+	check("pacer: qualidade efetiva nunca negativa", AppSettings.gfx_quality() >= 0 and AppSettings.gfx_quality() <= q0)
+	for i in 6:
+		fp.evaluate(40.0, 80.0)
+	check("pacer: sobrecarga continua trava em 30 FPS", Engine.max_fps == 30)
+	for i in 8:
+		fp.evaluate(10.0, 12.0)
+	check("pacer: nao recupera durante a espera (anti-oscilacao)", Engine.max_fps == 30)
+	check("pacer: registrou avisos", notes.size() >= 2)
+	AppSettings.gfx_reduce = 0
+	Engine.max_fps = cap0
+	fp.free()

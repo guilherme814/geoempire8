@@ -27,7 +27,8 @@ var _detail: bool = false
 func _ready() -> void:
 	z_index = 5
 	_timer = Timer.new()
-	_timer.wait_time = 0.1
+	FramePacer.register_timer(_timer, 0.1)
+	add_to_group("fx_layers")
 	_timer.timeout.connect(_tick)
 	add_child(_timer)
 	_timer.start()
@@ -56,6 +57,12 @@ func _tick() -> void:
 
 
 func _draw() -> void:
+	var t0 := PerfMonitor.begin()
+	_paint()
+	PerfMonitor.record("fx_building", t0)
+
+
+func _paint() -> void:
 	if not Game.loaded:
 		return
 	var mv := get_parent() as MapView

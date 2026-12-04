@@ -692,6 +692,7 @@ func run_all() -> void:
 	_works()
 	_new_structures()
 	_frame_pacer()
+	_update_manifest()
 	_money()
 
 
@@ -2333,3 +2334,44 @@ func _frame_pacer() -> void:
 	AppSettings.gfx_reduce = 0
 	Engine.max_fps = cap0
 	fp.free()
+
+
+func _manifest_text(over: Dictionary = {}, apk_over: Dictionary = {}) -> String:
+	var apk := {"filename": "GeoEmpire-0.55.0-build9.apk", "size": 52428800, "sha256": "ab".repeat(32),
+		"url": "https://github.com/guilherme814/geoempire8/releases/download/latest-apk/GeoEmpire-0.55.0-build9.apk"}
+	apk.merge(apk_over, true)
+	var m := {"schema_version": 1, "game": "GeoEmpire 8", "version": "0.55.0", "build": 9, "channel": "beta",
+		"minimum_supported_version": "0.50.0", "published_at": "2026-12-04T00:00:00Z", "title": "T", "notes": "n [x]",
+		"release_url": "https://github.com/guilherme814/geoempire8/releases/tag/latest-apk", "apk": apk}
+	m.merge(over, true)
+	return JSON.stringify(m)
+
+
+func _update_manifest() -> void:
+	var r := UpdateRules.parse_manifest(_manifest_text())
+	check("manifesto: valido e aceito", bool(r["ok"]) and r["manifest"]["build"] == 9 and r["manifest"]["apk"]["size"] == 52428800)
+	check("manifesto: JSON quebrado -> json_invalido", UpdateRules.parse_manifest("{nao json")["error"] == "json_invalido")
+	check("manifesto: schema desconhecido", UpdateRules.parse_manifest(_manifest_text({"schema_version": 2}))["error"] == "schema")
+	check("manifesto: versao invalida", UpdateRules.parse_manifest(_manifest_text({"version": "latest-apk"}))["error"] == "campo")
+	check("manifesto: canal desconhecido", UpdateRules.parse_manifest(_manifest_text({"channel": "nightly"}))["error"] == "canal")
+	check("manifesto: build nao numerico", UpdateRules.parse_manifest(_manifest_text({"build": "x"}))["error"] == "campo")
+	check("manifesto: hash curto rejeitado", UpdateRules.parse_manifest(_manifest_text({}, {"sha256": "abc"}))["error"] == "hash")
+	check("manifesto: tamanho zero rejeitado", UpdateRules.parse_manifest(_manifest_text({}, {"size": 0}))["error"] == "tamanho")
+	check("manifesto: url de outro host rejeitada", UpdateRules.parse_manifest(_manifest_text({}, {"url": "https://evil.com/guilherme814/geoempire8/a.apk"}))["error"] == "url")
+	check("manifesto: nome de arquivo com .. rejeitado", UpdateRules.parse_manifest(_manifest_text({}, {"filename": "../x.apk"}))["error"] == "campo")
+	check("manifesto: nome sem .apk rejeitado", UpdateRules.parse_manifest(_manifest_text({}, {"filename": "a.sh"}))["error"] == "campo")
+	var m: Dictionary = r["manifest"]
+	check("versao: remota maior e nova", UpdateRules.manifest_is_newer(m, "0.54.0", 100))
+	check("versao: mesma versao, build maior e nova", UpdateRules.manifest_is_newer(m, "0.55.0", 8))
+	check("versao: mesma versao e build igual nao e nova", not UpdateRules.manifest_is_newer(m, "0.55.0", 9))
+	check("versao: instalada mais nova que o manifesto", not UpdateRules.manifest_is_newer(m, "0.56.0", 0))
+	check("versao: abaixo do minimo suportado", UpdateRules.is_below_minimum(m, "0.49.0") and not UpdateRules.is_below_minimum(m, "0.54.0"))
+	check("http: 404 -> nao_publicado", UpdateRules.http_error(HTTPRequest.RESULT_SUCCESS, 404) == "nao_publicado")
+	check("http: 403 -> limite_api", UpdateRules.http_error(HTTPRequest.RESULT_SUCCESS, 403) == "limite_api")
+	check("http: timeout e sem rede distintos", UpdateRules.http_error(HTTPRequest.RESULT_TIMEOUT, 0) == "tempo_esgotado" and UpdateRules.http_error(HTTPRequest.RESULT_CANT_CONNECT, 0) == "sem_rede")
+	check("http: 200 sem erro", UpdateRules.http_error(HTTPRequest.RESULT_SUCCESS, 200) == "")
+	var all_msgs := true
+	for k in ["sem_rede", "tempo_esgotado", "nao_publicado", "limite_api", "http", "json_invalido", "schema", "campo", "url", "hash", "tamanho", "canal"]:
+		if not UpdateRules.ERRORS.has(k):
+			all_msgs = false
+	check("erros: todo codigo tem mensagem propria", all_msgs)

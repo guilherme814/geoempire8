@@ -109,3 +109,124 @@ static func clean_payload(p: Dictionary) -> Dictionary:
 		"published_at": str(p.get("published_at", "")).substr(0, 40),
 		"html_url": url,
 	}
+
+
+# ---------------------------------------------------------------- manifesto de atualização (U1)
+const CHANNELS := ["stable", "beta", "dev"]
+const MANIFEST_SCHEMA := 1
+const MAX_APK_BYTES := 1073741824   # 1 GiB: acima disso o manifesto é considerado inválido
+
+## Erros específicos (código -> mensagem ao jogador).
+const ERRORS := {
+	"sem_rede": "Sem conexão com a internet. Tente de novo quando estiver online.",
+	"tempo_esgotado": "O servidor demorou demais para responder.",
+	"nao_publicado": "Ainda não há atualização publicada (manifesto não encontrado).",
+	"limite_api": "O GitHub recusou o acesso (limite de requisições). Tente mais tarde.",
+	"http": "O servidor respondeu com erro inesperado.",
+	"json_invalido": "O manifesto de atualização está corrompido (JSON inválido).",
+	"schema": "O manifesto usa um formato que esta versão do jogo não entende.",
+	"campo": "O manifesto está incompleto ou com campo inválido.",
+	"url": "O manifesto aponta para um endereço não permitido.",
+	"hash": "O hash SHA-256 do manifesto é inválido.",
+	"tamanho": "O tamanho do APK no manifesto é inválido.",
+	"canal": "Canal de atualização desconhecido.",
+}
+
+
+static func error_text(code: String, detail: String = "") -> String:
+	var t := str(ERRORS.get(code, "Falha ao verificar atualização."))
+	return t if detail == "" else t + " (" + detail + ")"
+
+
+## Traduz o resultado de um HTTPRequest em código de erro ("" = sucesso).
+static func http_error(result: int, code: int) -> String:
+	if result == HTTPRequest.RESULT_TIMEOUT:
+		return "tempo_esgotado"
+	if result != HTTPRequest.RESULT_SUCCESS:
+		return "sem_rede"
+	if code == 200:
+		return ""
+	if code == 404:
+		return "nao_publicado"
+	if code == 403 or code == 429:
+		return "limite_api"
+	return "http"
+
+
+static func is_sha256(h: String) -> bool:
+	var re := RegEx.new()
+	re.compile("^[0-9a-fA-F]{64}$")
+	return re.search(h) != null
+
+
+static func is_safe_filename(n: String) -> bool:
+	var re := RegEx.new()
+	re.compile("^[A-Za-z0-9][A-Za-z0-9._\\-]{0,79}\\.apk$")
+	return re.search(n) != null and not n.contains("..")
+
+
+## Valida o texto do manifesto. Devolve {"ok": bool, "error": código, "detail": texto, "manifest": {...}}.
+## O manifesto limpo só tem campos conhecidos, com tipos e limites verificados.
+static func parse_manifest(text: String) -> Dictionary:
+	var raw: Variant = JSON.parse_string(text)
+	if not (raw is Dictionary):
+		return {"ok": false, "error": "json_invalido", "detail": "", "manifest": {}}
+	var d: Dictionary = raw
+	if int(d.get("schema_version", 0)) != MANIFEST_SCHEMA:
+		return {"ok": false, "error": "schema", "detail": "schema_version=" + str(d.get("schema_version", "?")), "manifest": {}}
+	var ver := str(d.get("version", ""))
+	if ver.length() > MAX_VERSION or not is_valid_tag(ver):
+		return {"ok": false, "error": "campo", "detail": "version", "manifest": {}}
+	if typeof(d.get("build", null)) != TYPE_FLOAT and typeof(d.get("build", null)) != TYPE_INT:
+		return {"ok": false, "error": "campo", "detail": "build", "manifest": {}}
+	var build := int(d["build"])
+	if build < 0 or build > 100000000:
+		return {"ok": false, "error": "campo", "detail": "build", "manifest": {}}
+	var ch := str(d.get("channel", ""))
+	if not CHANNELS.has(ch):
+		return {"ok": false, "error": "canal", "detail": ch, "manifest": {}}
+	var minv := str(d.get("minimum_supported_version", "0.0.0"))
+	if not is_valid_tag(minv):
+		return {"ok": false, "error": "campo", "detail": "minimum_supported_version", "manifest": {}}
+	var apk_v: Variant = d.get("apk", null)
+	if not (apk_v is Dictionary):
+		return {"ok": false, "error": "campo", "detail": "apk", "manifest": {}}
+	var apk: Dictionary = apk_v
+	var fname := str(apk.get("filename", ""))
+	if not is_safe_filename(fname):
+		return {"ok": false, "error": "campo", "detail": "apk.filename", "manifest": {}}
+	var size := int(apk.get("size", 0))
+	if size <= 0 or size > MAX_APK_BYTES:
+		return {"ok": false, "error": "tamanho", "detail": str(size), "manifest": {}}
+	var sha := str(apk.get("sha256", ""))
+	if not is_sha256(sha):
+		return {"ok": false, "error": "hash", "detail": "", "manifest": {}}
+	var url := str(apk.get("url", ""))
+	if not url_allowed(url):
+		return {"ok": false, "error": "url", "detail": "apk.url", "manifest": {}}
+	var rel := str(d.get("release_url", ""))
+	if rel != "" and not url_allowed(rel):
+		return {"ok": false, "error": "url", "detail": "release_url", "manifest": {}}
+	return {"ok": true, "error": "", "detail": "", "manifest": {
+		"version": normalize(ver), "build": build, "channel": ch, "minimum_supported_version": normalize(minv),
+		"published_at": str(d.get("published_at", "")).substr(0, 40),
+		"title": str(d.get("title", "GeoEmpire 8 — v" + normalize(ver))).substr(0, MAX_TITLE),
+		"notes": str(d.get("notes", "")).substr(0, MAX_BODY),
+		"release_url": rel,
+		"apk": {"filename": fname, "size": size, "sha256": sha.to_lower(), "url": url},
+	}}
+
+
+## O manifesto é mais novo que o instalado? Versão maior, ou mesma versão com build maior.
+static func manifest_is_newer(m: Dictionary, local_version: String, local_build: int) -> bool:
+	var mv := str(m.get("version", "0.0.0"))
+	if is_newer(mv, local_version):
+		return true
+	if is_newer(local_version, mv):
+		return false
+	return int(m.get("build", 0)) > local_build
+
+
+## A versão instalada já ficou abaixo do mínimo suportado (atualização obrigatória)?
+static func is_below_minimum(m: Dictionary, local_version: String) -> bool:
+	return is_newer(str(m.get("minimum_supported_version", "0.0.0")), local_version)

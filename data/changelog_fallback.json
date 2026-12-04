@@ -1,8 +1,13 @@
 {
- "version": "0.54.0",
- "title": "GeoEmpire 8 — v0.54.0 (Taxa de quadros estável)",
- "body": "## Regulador de quadros\n- O jogo mede o tempo de cada quadro a cada 2 s. Se o aparelho não aguenta, **reduz sozinho** os efeitos do mapa (um nível), espaça as animações e, persistindo, **trava em 30 FPS** para o movimento ficar uniforme.\n- Só volta a subir depois de um período estável, com espera crescente (sem ficar oscilando). A escolha de qualidade no menu não muda.\n- Cada camada gráfica agora é cronometrada; o relatório de desempenho do log mostra quanto cada uma custa (fx_*), além do tempo médio de quadro.\n- Ainda não validado no aparelho.",
+ "version": "0.55.0",
+ "title": "GeoEmpire 8 — v0.55.0 (Atualizador U1: manifesto confiável)",
+ "body": "## Atualizador mais confiável\n- Cada build publica um **manifesto** (versão, build, canal, tamanho e SHA-256 do APK) num endereço fixo; o jogo compara versão **e build** para saber se há novidade.\n- **Erros específicos**: sem internet, tempo esgotado, atualização ainda não publicada, limite do GitHub, manifesto corrompido ou com endereço não permitido.\n- A instalação manual pela página oficial continua funcionando.\n- Ainda não baixa nem instala dentro do jogo (etapas U2/U3). Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.54.0",
+   "title": "GeoEmpire 8 — v0.54.0 (Taxa de quadros estável)",
+   "body": "## Regulador de quadros\n- O jogo mede o tempo de cada quadro a cada 2 s. Se o aparelho não aguenta, **reduz sozinho** os efeitos do mapa (um nível), espaça as animações e, persistindo, **trava em 30 FPS** para o movimento ficar uniforme.\n- Só volta a subir depois de um período estável, com espera crescente (sem ficar oscilando). A escolha de qualidade no menu não muda.\n- Cada camada gráfica agora é cronometrada; o relatório de desempenho do log mostra quanto cada uma custa (fx_*), além do tempo médio de quadro.\n- Ainda não validado no aparelho."
+  },
   {
    "version": "0.53.0",
    "title": "GeoEmpire 8 — v0.53.0 (Interface C2/C3 + painel de Obras)",

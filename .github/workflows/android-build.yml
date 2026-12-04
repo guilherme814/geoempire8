@@ -49,6 +49,8 @@ jobs:
       run: |
         VER=$(grep -oP 'config/version="\K[^"]+' project.godot)
         sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+        sed -i "s/^config\/build=.*/config\/build=${{ github.run_number }}/" project.godot
+        grep -E "^config/(version|build)" project.godot
         sed -i "s/^version\/name=.*/version\/name=\"$VER\"/" export_presets.cfg
         grep -E "^version/" export_presets.cfg
 
@@ -136,8 +138,15 @@ jobs:
       run: |
         VER=$(grep -oP 'config/version="\K[^"]+' project.godot)
         cp build/geoempire-debug.apk "build/GeoEmpire-$VER-build${{ github.run_number }}.apk"
+        APK="build/GeoEmpire-$VER-build${{ github.run_number }}.apk"
+        SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+        SIZE=$(stat -c%s "$APK")
+        case "$GITHUB_REF_NAME" in main) CHANNEL=stable ;; *) CHANNEL=beta ;; esac
+        python3 tools/make_manifest.py --version "$VER" --build "${{ github.run_number }}" --channel "$CHANNEL" \
+          --apk "$APK" --sha256 "$SHA" --size "$SIZE" --repo "${{ github.repository }}" --out build/manifest.json
+        cat build/manifest.json
         gh release delete latest-apk --cleanup-tag -y || true
-        gh release create latest-apk "build/GeoEmpire-$VER-build${{ github.run_number }}.apk" \
+        gh release create latest-apk "$APK" build/manifest.json \
           --prerelease --target "$GITHUB_SHA" \
           --title "APK mais recente ($VER, build ${{ github.run_number }})" \
           --notes "APK assinado com a chave fixa do projeto. Baixe o arquivo .apk abaixo e instale."

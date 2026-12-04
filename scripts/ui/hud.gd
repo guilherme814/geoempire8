@@ -365,7 +365,7 @@ func _build_sidebar() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var vh: float = get_viewport().get_visible_rect().size.y
-	scroll.custom_minimum_size = Vector2(86, minf(9.0 * 70.0, maxf(160.0, vh - 190.0)))
+	scroll.custom_minimum_size = Vector2(86, minf(10.0 * 70.0, maxf(160.0, vh - 190.0)))
 	outer.add_child(scroll)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -381,6 +381,7 @@ func _build_sidebar() -> void:
 		["tech", "bulb", "Pesquisa: tecnologia, financiamento e desbloqueios", "Pesquisa"],
 		["eco", "coin", "Economia: orçamento e impostos", "Economia"],
 		["market", "bars", "Mercado: oferta, demanda e preços", "Mercado"],
+		["works", "hammer", "Obras: fila de construção, capacidade e prioridades", "Obras"],
 		["map", "globe", "Modo do mapa", "Mapa"],
 		["menu", "menu", "Menu: salvar, carregar e trocar de país", "Menu"],
 	]
@@ -760,6 +761,7 @@ func _build_windows() -> void:
 	_make_window("tech", "Pesquisa tecnológica", Vector2(1060, 680), "bulb")
 	_make_window("eco", "Economia", Vector2(860, 520), "coin")
 	_make_window("market", "Mercado nacional", Vector2(760, 540), "bars")
+	_make_window("works", "Setor de obras", Vector2(860, 560), "hammer")
 	_make_window("ranking", "Ranking mundial e gráficos", Vector2(980, 620), "bars")
 	var menu := _make_window("menu", "Menu", Vector2(420, 480), "menu")
 	var b_save := _make_button("Salvar jogo", Vector2(0, 52))
@@ -848,6 +850,8 @@ func _refresh_windows(force: bool = true) -> void:
 		_refresh_economy()
 	if _windows["market"].visible:
 		_refresh_market()
+	if _windows["works"].visible:
+		_refresh_works()
 	if _windows["ranking"].visible:
 		_refresh_ranking()
 	if _windows["politics"].visible:
@@ -2210,6 +2214,17 @@ func _on_law_pressed(gi: int, oi: int) -> void:
 	_refresh_windows()
 
 
+func _refresh_works() -> void:
+	var body: VBoxContainer = _win_bodies["works"]
+	UIKit.clear(body)
+	var c := Game.countries[Game.player_country]
+	_add_works_card(body, c)
+	var card := _card(body, "Como ampliar a capacidade", "hammer")
+	var tip := UIKit.label("Canteiros de obras (Infraestrutura) dão +%d pontos/mês por nível. Cada província comporta até %d níveis de cada edifício. Obras paradas por falta de ouro retomam sozinhas quando o tesouro se recupera; use ↑ para colocar a mais importante na frente." % [Game.WORK_PER_SITE, Province.MAX_BUILDING], 15, UIKit.TEXT_DIM)
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(tip)
+
+
 func _refresh_politics() -> void:
 	var body: VBoxContainer = _win_bodies["politics"]
 	UIKit.clear(body)
@@ -2234,7 +2249,6 @@ func _refresh_politics() -> void:
 	_add_groups_card(body, c, pol)
 	_add_unrest_card(body, c)
 	_add_order_card(body, c)
-	_add_works_card(body, c)
 	_add_admin_card(body, c)
 	_add_welfare_card(body, c)
 	_add_culture_card(body, c)

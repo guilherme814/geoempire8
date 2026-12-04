@@ -70,8 +70,8 @@ Não serão usados retratos, bandeiras reais nem imagens do mockup; todo o visua
 | C1 | Tema visual: paleta, molduras e bandeira ondulando | feita no código (v0.28.0), falta ver no aparelho |
 | C1b | Gráfico do mapa-múndi: oceano, costas, fronteiras, cores | feita no código (v0.29.0), falta ver no aparelho |
 | C8a | Desempenho: resolução 720p, IA diária, suprimentos | feita no código (v0.30.0), falta medir no aparelho |
-| C2 | Barra superior com indicadores e controle de velocidade | pendente |
-| C3 | Ficha do país à esquerda, recolhível | pendente |
+| C2 | Barra superior com indicadores e controle de velocidade | feita no código (v0.53.0): miséria, obras, alertas de agitação |
+| C3 | Ficha do país à esquerda, recolhível | feita parcialmente (v0.53.0): lista de painéis rolável e recolhível + painel Obras |
 | C4 | Eventos e província selecionada à direita | pendente |
 | C5 | Barra inferior de 8 categorias, cada uma abrindo seu painel | pendente |
 | C6 | Painéis Governo, Sociedade e Estatísticas reorganizados | pendente |

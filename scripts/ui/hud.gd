@@ -92,6 +92,10 @@ var _wars_sig: String = ""
 
 # Província
 var _info_panel: PanelContainer
+var _info_scroll: ScrollContainer
+var _info_inner: VBoxContainer
+var _info_head: Control
+var _dock_panel: PanelContainer
 var _info_flag: FlagRect
 var _info_title: Label
 var _info_sub: Label
@@ -355,6 +359,8 @@ func _build_sidebar() -> void:
 	panel.offset_top = MARGIN
 	_body.add_child(panel)
 	_blockers.append(panel)
+	_dock_panel = panel
+	panel.resized.connect(_place_info_panel)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 6)
 	panel.add_child(outer)
@@ -2449,18 +2455,33 @@ func _build_info_panel() -> void:
 	tcol.add_child(_info_title)
 	_info_sub = UIKit.label("", 15, UIKit.TEXT)
 	tcol.add_child(_info_sub)
+	var closeb := UIKit.button("✕", Vector2(48, 44), "FlatButton")
+	closeb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	closeb.tooltip_text = "Fechar"
+	closeb.pressed.connect(func(): Events.province_selected.emit(-1))
+	hrow.add_child(closeb)
+	_info_head = head
+
+	_info_scroll = ScrollContainer.new()
+	_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_info_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(_info_scroll)
+	_info_inner = VBoxContainer.new()
+	_info_inner.add_theme_constant_override("separation", 6)
+	_info_inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info_scroll.add_child(_info_inner)
 
 	_info_scene = ProvinceScene.new()
-	col.add_child(_info_scene)
+	_info_inner.add_child(_info_scene)
 	_info_body = UIKit.label("", 17, UIKit.TEXT)
 	_info_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(_info_body)
+	_info_inner.add_child(_info_body)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	col.add_child(grid)
+	_info_inner.add_child(grid)
 
 	var bsize := Vector2(164, 44)
 	_btn_recruit = _info_button("Recrutar", bsize, _on_recruit_pressed, grid)
@@ -2472,6 +2493,27 @@ func _build_info_panel() -> void:
 	_btn_ally = _info_button("Propor aliança", bsize, _on_ally_pressed, grid)
 	_btn_diplo = _info_button("Diplomacia", bsize, _on_diplo_pressed, grid)
 	_btn_annex = _info_button("Anexar (debug)", bsize, _on_annex_pressed, grid)
+
+
+## Posiciona o cartão da província logo à direita da lista de painéis (que muda de largura).
+func _place_info_panel() -> void:
+	if _info_panel == null or _dock_panel == null:
+		return
+	var left: float = _dock_panel.position.x + _dock_panel.size.x + MARGIN
+	var w: float = _info_panel.offset_right - _info_panel.offset_left
+	_info_panel.offset_left = left
+	_info_panel.offset_right = left + w
+
+
+## Limita a altura do cartão da província ao espaço livre (rola o resto) para nunca cobrir a barra superior.
+func _fit_info_panel() -> void:
+	await get_tree().process_frame
+	if _info_panel == null or not _info_panel.visible:
+		return
+	_place_info_panel()
+	var avail: float = _body.size.y - 2.0 * MARGIN - _info_head.size.y - 16.0
+	var need: float = _info_inner.get_combined_minimum_size().y
+	_info_scroll.custom_minimum_size.y = clampf(need, 80.0, maxf(120.0, avail))
 
 
 func _info_button(text: String, size: Vector2, cb: Callable, parent: Control) -> Button:
@@ -2826,6 +2868,7 @@ func _refresh_info() -> void:
 	var mine := has_owner and p.owner_id == Game.player_country
 	_info_panel.visible = true
 	_info_scene.set_province(p)
+	_fit_info_panel()
 	_info_title.text = p.name
 	var sub := "%s%s" % ["★ " if p.capital_city else "", p.city] if p.city != "" else ""
 	if has_owner and p.core_owner >= 0 and p.core_owner != p.owner_id and p.core_owner < Game.countries.size():

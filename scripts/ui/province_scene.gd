@@ -32,7 +32,7 @@ var _timer: Timer
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 124)
+	custom_minimum_size = Vector2(0, 96)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

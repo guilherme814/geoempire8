@@ -130,6 +130,12 @@ const ERRORS := {
 	"hash": "O hash SHA-256 do manifesto é inválido.",
 	"tamanho": "O tamanho do APK no manifesto é inválido.",
 	"canal": "Canal de atualização desconhecido.",
+	"espaco": "Espaço livre insuficiente para baixar a atualização.",
+	"sem_retomada": "O servidor não aceitou continuar o download (resposta parcial inválida). Reinicie o download.",
+	"disco": "Não foi possível gravar o arquivo no armazenamento do aparelho.",
+	"tamanho_divergente": "O arquivo baixado tem tamanho diferente do publicado e foi descartado.",
+	"hash_divergente": "O arquivo baixado não confere com o SHA-256 publicado e foi descartado.",
+	"interrompido": "O download foi interrompido. O que já foi baixado foi guardado: toque em continuar.",
 }
 
 
@@ -230,3 +236,36 @@ static func manifest_is_newer(m: Dictionary, local_version: String, local_build:
 ## A versão instalada já ficou abaixo do mínimo suportado (atualização obrigatória)?
 static func is_below_minimum(m: Dictionary, local_version: String) -> bool:
 	return is_newer(str(m.get("minimum_supported_version", "0.0.0")), local_version)
+
+
+# ---------------------------------------------------------------- download retomável (U2)
+const CHUNK_BYTES := 2097152   # 2 MiB por requisição parcial (Range)
+
+
+## Cabeçalho Range do próximo pedaço: "bytes=a-b" (b limitado ao fim do arquivo).
+static func chunk_range(offset: int, total: int, chunk: int = CHUNK_BYTES) -> String:
+	var last: int = mini(offset + chunk, total) - 1
+	return "bytes=%d-%d" % [offset, last]
+
+
+## "bytes 0-2097151/52428800" -> {start,end,total}; {} se inválido.
+static func parse_content_range(h: String) -> Dictionary:
+	var re := RegEx.new()
+	re.compile("^bytes\\s+(\\d+)-(\\d+)/(\\d+)$")
+	var m := re.search(h.strip_edges())
+	if m == null:
+		return {}
+	return {"start": int(m.get_string(1)), "end": int(m.get_string(2)), "total": int(m.get_string(3))}
+
+
+## Há espaço para `need` bytes (com folga de 10% + 8 MiB)? free<=0 = o sistema não informou: não bloqueia.
+static func space_ok(free: int, need: int) -> bool:
+	if free <= 0:
+		return true
+	return free >= need + need / 10 + 8388608
+
+
+static func format_bytes(n: int) -> String:
+	if n >= 1048576:
+		return "%.1f MB" % (float(n) / 1048576.0)
+	return "%d KB" % maxi(1, n / 1024)

@@ -1,8 +1,13 @@
 {
- "version": "0.55.0",
- "title": "GeoEmpire 8 — v0.55.0 (Atualizador U1: manifesto confiável)",
- "body": "## Atualizador mais confiável\n- Cada build publica um **manifesto** (versão, build, canal, tamanho e SHA-256 do APK) num endereço fixo; o jogo compara versão **e build** para saber se há novidade.\n- **Erros específicos**: sem internet, tempo esgotado, atualização ainda não publicada, limite do GitHub, manifesto corrompido ou com endereço não permitido.\n- A instalação manual pela página oficial continua funcionando.\n- Ainda não baixa nem instala dentro do jogo (etapas U2/U3). Não validado no aparelho.",
+ "version": "0.56.0",
+ "title": "GeoEmpire 8 — v0.56.0 (Atualizador U2: aba única e download retomável)",
+ "body": "## Atualização dentro do jogo\n- **Aba única** que muda conforme o estado: em dia, disponível, baixando, verificando, pronto ou erro.\n- **Download retomável** em pedaços de 2 MB: se o jogo fechar ou a rede cair, continua de onde parou.\n- Confere **tamanho e SHA-256** antes de aceitar o arquivo; se não bater, descarta e avisa o motivo.\n- Verifica **espaço livre** antes de baixar. Sua instalação atual nunca é tocada.\n- A instalação pelo Android vem na próxima etapa; por enquanto, instale pela página oficial. Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.55.0",
+   "title": "GeoEmpire 8 — v0.55.0 (Atualizador U1: manifesto confiável)",
+   "body": "## Atualizador mais confiável\n- Cada build publica um **manifesto** (versão, build, canal, tamanho e SHA-256 do APK) num endereço fixo; o jogo compara versão **e build** para saber se há novidade.\n- **Erros específicos**: sem internet, tempo esgotado, atualização ainda não publicada, limite do GitHub, manifesto corrompido ou com endereço não permitido.\n- A instalação manual pela página oficial continua funcionando.\n- Ainda não baixa nem instala dentro do jogo (etapas U2/U3). Não validado no aparelho."
+  },
   {
    "version": "0.54.0",
    "title": "GeoEmpire 8 — v0.54.0 (Taxa de quadros estável)",

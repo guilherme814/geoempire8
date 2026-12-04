@@ -693,6 +693,7 @@ func run_all() -> void:
 	_new_structures()
 	_frame_pacer()
 	_update_manifest()
+	_update_download()
 	_money()
 
 
@@ -2375,3 +2376,52 @@ func _update_manifest() -> void:
 		if not UpdateRules.ERRORS.has(k):
 			all_msgs = false
 	check("erros: todo codigo tem mensagem propria", all_msgs)
+
+
+func _update_download() -> void:
+	check("download: Range do primeiro pedaco", UpdateRules.chunk_range(0, 50000000) == "bytes=0-2097151")
+	check("download: Range do ultimo pedaco limitado ao fim", UpdateRules.chunk_range(2097152, 2500000) == "bytes=2097152-2499999")
+	var cr := UpdateRules.parse_content_range("bytes 2097152-4194303/52428800")
+	check("download: Content-Range lido", cr.get("start", -1) == 2097152 and cr.get("end", -1) == 4194303 and cr.get("total", -1) == 52428800)
+	check("download: Content-Range invalido -> vazio", UpdateRules.parse_content_range("bytes */100").is_empty() and UpdateRules.parse_content_range("lixo").is_empty())
+	check("download: espaco suficiente aceito, curto recusado, desconhecido nao bloqueia",
+		UpdateRules.space_ok(500000000, 50000000) and not UpdateRules.space_ok(52000000, 50000000) and UpdateRules.space_ok(0, 50000000))
+	var dl := UpdateDownloader.new()
+	var dir := "user://updates"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var data := PackedByteArray()
+	for i in 1000:
+		data.append(i % 251)
+	# arquivo completo ja baixado e correto -> READY sem rede
+	var f := FileAccess.open(dir + "/t.apk", FileAccess.WRITE)
+	f.store_buffer(data)
+	f.close()
+	var sha: String = FileAccess.get_sha256(dir + "/t.apk")
+	dl.prepare({"filename": "t.apk", "size": 1000, "sha256": sha, "url": "https://github.com/guilherme814/geoempire8/x"})
+	check("download: APK ja verificado vira READY", dl.state == UpdateDownloader.State.READY and dl.done == 1000)
+	# arquivo final com hash errado -> descartado
+	dl.prepare({"filename": "t.apk", "size": 1000, "sha256": "00".repeat(32), "url": "https://github.com/guilherme814/geoempire8/x"})
+	check("download: APK com hash errado nao vira READY e e removido", dl.state == UpdateDownloader.State.IDLE and not FileAccess.file_exists(dir + "/t.apk"))
+	# parcial aproveitado
+	f = FileAccess.open(dir + "/t.apk.part", FileAccess.WRITE)
+	f.store_buffer(data.slice(0, 400))
+	f.close()
+	var off := dl.prepare({"filename": "t.apk", "size": 1000, "sha256": sha, "url": "https://github.com/guilherme814/geoempire8/x"})
+	check("download: parcial de 400 bytes e retomado de onde parou", off == 400 and dl.state == UpdateDownloader.State.IDLE)
+	# parcial maior que o total -> descartado
+	f = FileAccess.open(dir + "/t.apk.part", FileAccess.WRITE)
+	f.store_buffer(data)
+	f.store_buffer(data)
+	f.close()
+	off = dl.prepare({"filename": "t.apk", "size": 1000, "sha256": sha, "url": "https://github.com/guilherme814/geoempire8/x"})
+	check("download: parcial maior que o total e descartado", off == 0 and not FileAccess.file_exists(dir + "/t.apk.part"))
+	# restos de outra versao sao limpos
+	f = FileAccess.open(dir + "/velho.apk", FileAccess.WRITE)
+	f.store_buffer(data)
+	f.close()
+	dl.prepare({"filename": "t.apk", "size": 1000, "sha256": sha, "url": "https://github.com/guilherme814/geoempire8/x"})
+	check("download: arquivo de versao antiga removido", not FileAccess.file_exists(dir + "/velho.apk"))
+	for n in ["t.apk", "t.apk.part"]:
+		if FileAccess.file_exists(dir + "/" + n):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + "/" + n))
+	dl.free()

@@ -25,6 +25,7 @@ var history: Array = []                # versões embutidas (mais novas primeiro
 var has_remote_update: bool = false
 var just_updated: bool = false
 var _http: HTTPRequest
+var downloader: UpdateDownloader
 
 
 func _ready() -> void:
@@ -74,8 +75,13 @@ func _load_cache() -> void:
 
 func _apply_manifest(m: Dictionary) -> void:
 	manifest = m
+	if downloader == null:
+		downloader = UpdateDownloader.new()
+		add_child(downloader)
 	has_remote_update = UpdateRules.manifest_is_newer(m, current_version, current_build)
 	below_minimum = UpdateRules.is_below_minimum(m, current_version)
+	if has_remote_update and downloader.state != UpdateDownloader.State.DOWNLOADING and downloader.state != UpdateDownloader.State.VERIFYING:
+		downloader.prepare(m["apk"])
 	if has_remote_update:
 		var clean := UpdateRules.clean_payload({
 			"version": m["version"], "title": m["title"], "body": m["notes"],

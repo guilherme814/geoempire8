@@ -452,7 +452,7 @@ func _build_footer() -> void:
 	_ver_btn.offset_right = -22
 	_ver_btn.offset_top = 7
 	_ver_btn.offset_bottom = 45
-	_ver_btn.pressed.connect(_show_version_notes)
+	_ver_btn.pressed.connect(_show_update_panel)
 	bar.add_child(_ver_btn)
 	_badge = ColorRect.new()
 	_badge.color = Color(0.95, 0.35, 0.25)
@@ -567,6 +567,124 @@ func _show_version_notes(just_updated: bool = false) -> void:
 		buttons.append({"text": "Ver na página oficial", "keep": true, "cb": func(): UpdateManager.open_release_page()})
 	buttons.append({"text": "Fechar", "primary": true})
 	m.show_text(title, sub, body, buttons)
+
+## Aba única de atualização: o conteúdo muda conforme o estado (em dia, disponível, baixando,
+## verificando, pronto, erro). Nunca mexe na instalação atual.
+var _upd_body: VBoxContainer
+
+
+func _show_update_panel() -> void:
+	_upd_body = _open_panel("Atualização")
+	_add_close()
+	var dl := UpdateManager.downloader
+	if dl != null:
+		if not dl.state_changed.is_connected(_upd_refresh):
+			dl.state_changed.connect(_upd_refresh)
+		if not dl.progress.is_connected(_upd_progress):
+			dl.progress.connect(_upd_progress)
+	if not UpdateManager.update_check_completed.is_connected(_upd_checked):
+		UpdateManager.update_check_completed.connect(_upd_checked)
+	_upd_refresh(0)
+
+
+func _upd_checked(_a: bool, _b: Dictionary) -> void:
+	_upd_refresh(0)
+
+
+var _upd_bar: ProgressBar
+var _upd_bar_lbl: Label
+
+
+func _upd_progress(done: int, total: int) -> void:
+	if _upd_bar != null and is_instance_valid(_upd_bar):
+		_upd_bar.max_value = float(total)
+		_upd_bar.value = float(done)
+	if _upd_bar_lbl != null and is_instance_valid(_upd_bar_lbl):
+		_upd_bar_lbl.text = "%s de %s (%d%%)" % [UpdateRules.format_bytes(done), UpdateRules.format_bytes(total), done * 100 / maxi(1, total)]
+
+
+func _upd_refresh(_s: int) -> void:
+	if _upd_body == null or not is_instance_valid(_upd_body):
+		return
+	UIKit.clear(_upd_body)
+	_upd_bar = null
+	_upd_bar_lbl = null
+	var dl := UpdateManager.downloader
+	var m: Dictionary = UpdateManager.manifest
+	_upd_body.add_child(UIKit.kv_row("Versão instalada", "v%s (build %d)" % [UpdateManager.current_version, UpdateManager.current_build]))
+	if not UpdateManager.has_remote_update or m.is_empty():
+		if UpdateManager.last_error != "":
+			_upd_note("Não foi possível verificar: " + UpdateManager.last_error_text, Color(0.95, 0.55, 0.45))
+		else:
+			_upd_note("Seu jogo está em dia.", UIKit.GOLD_BRIGHT)
+		var cur: Dictionary = UpdateManager.current_notes()
+		_upd_notes(str(cur.get("body", "")))
+		_upd_button("Verificar agora", func():
+			UpdateManager.last_error = ""
+			UpdateManager.check_for_update(true)
+			_upd_note("Verificando…", UIKit.TEXT))
+		_upd_button("Página oficial", func(): UpdateManager.open_release_page())
+		return
+	var apk: Dictionary = m["apk"]
+	_upd_body.add_child(UIKit.kv_row("Nova versão", "v%s (build %d, %s)" % [m["version"], m["build"], m["channel"]], UIKit.GOLD_BRIGHT))
+	_upd_body.add_child(UIKit.kv_row("Tamanho", UpdateRules.format_bytes(int(apk["size"]))))
+	if UpdateManager.below_minimum:
+		_upd_note("Esta versão não é mais suportada: atualize para continuar jogando online.", Color(0.95, 0.55, 0.45))
+	_upd_notes(str(m.get("notes", "")))
+	match dl.state:
+		UpdateDownloader.State.DOWNLOADING:
+			_upd_note("Baixando…", UIKit.TEXT)
+			_upd_bar = UIKit.bar(float(dl.done), float(dl.total), UIKit.GOLD_BRIGHT, 16.0)
+			_upd_body.add_child(_upd_bar)
+			_upd_bar_lbl = UIKit.label("", 17, UIKit.TEXT)
+			_upd_body.add_child(_upd_bar_lbl)
+			_upd_progress(dl.done, dl.total)
+			_upd_button("Pausar", func(): dl.pause())
+		UpdateDownloader.State.VERIFYING:
+			_upd_note("Verificando integridade (SHA-256)…", UIKit.TEXT)
+		UpdateDownloader.State.READY:
+			_upd_note("Download concluído e verificado (SHA-256 confere).", UIKit.GOLD_BRIGHT)
+			_upd_note("A instalação dentro do jogo chega na próxima etapa. Por enquanto, instale pela página oficial; sua versão atual continua intacta.", UIKit.TEXT)
+			_upd_button("Página oficial (instalar)", func(): UpdateManager.open_release_page())
+			_upd_button("Apagar download", func(): dl.discard(); dl.prepare(apk))
+		UpdateDownloader.State.ERROR:
+			_upd_note(dl.error_text, Color(0.95, 0.55, 0.45))
+			if dl.error_code != "espaco":
+				_upd_button("Continuar download" if dl.done > 0 else "Tentar de novo", func(): dl.start())
+			if dl.done > 0:
+				_upd_button("Descartar o que foi baixado", func(): dl.discard(); dl.prepare(apk))
+			_upd_button("Página oficial (instalação manual)", func(): UpdateManager.open_release_page())
+		_:
+			if dl.done > 0:
+				_upd_note("Já baixado: %s de %s." % [UpdateRules.format_bytes(dl.done), UpdateRules.format_bytes(dl.total)], UIKit.TEXT)
+			_upd_button(("Continuar download" if dl.done > 0 else "Baixar atualização (%s)" % UpdateRules.format_bytes(int(apk["size"]))), func(): dl.start())
+			_upd_button("Página oficial (instalação manual)", func(): UpdateManager.open_release_page())
+
+
+func _upd_note(text: String, color: Color) -> void:
+	var l := UIKit.label(text, 18, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(560, 0)
+	_upd_body.add_child(l)
+
+
+func _upd_notes(md: String) -> void:
+	if md.strip_edges() == "":
+		return
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.custom_minimum_size = Vector2(560, 0)
+	r.text = UpdateRules.to_bbcode(md)
+	_upd_body.add_child(r)
+
+
+func _upd_button(text: String, cb: Callable) -> void:
+	var b := UIKit.button(text, Vector2(0, 54))
+	b.pressed.connect(cb)
+	_upd_body.add_child(b)
+
 
 
 func _show_options() -> void:

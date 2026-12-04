@@ -115,6 +115,6 @@ Pesquisa de referência (Victoria 3 e história econômica): `docs/ECONOMIA_PESQ
 | Etapa | Descrição | Estado |
 |---|---|---|
 | U1 | Manifesto (versão/build/canal/APK+SHA-256), detecção e erros específicos | feita no código (v0.55.0); falta ver a release real publicada |
-| U2 | Aba única de estados + download retomável + SHA-256 + espaço livre | pendente |
+| U2 | Aba única de estados + download retomável + SHA-256 + espaço livre | feita no código (v0.56.0); falta testar download real no aparelho |
 | U3 | Instalação pelo Android (plugin, FileProvider, permissão) | pendente |
 | U4 | Assinatura digital do manifesto (chave privada só no CI) | pendente |

@@ -68,6 +68,13 @@ var _inset: Vector4 = Vector4.ZERO   # esquerda, topo, direita, base (área segu
 
 # Barra superior
 var _bar: PanelContainer
+var _top_row: HBoxContainer
+var _top_frame: PanelContainer
+var _density := 0
+var _fit_busy := false
+var _fit_last_ms := 0
+const LOW_PRIORITY_CHIPS := ["lit", "sol", "tech"]
+const KEEP_SUB := ["gold"]
 var _flag: FlagRect
 var _country_label: Label
 var _country_sub: Label
@@ -87,6 +94,7 @@ var _side_panel: PanelContainer
 var _side_armies: VBoxContainer
 var _side_wars: VBoxContainer
 var _side_head: Label
+var _side_folded := false
 var _army_rows: Dictionary = {}
 var _wars_sig: String = ""
 
@@ -205,6 +213,8 @@ func _ready() -> void:
 	Events.state_loaded.connect(_refresh_all)
 	Events.outcome_reached.connect(_on_outcome, CONNECT_DEFERRED)
 	_refresh_all()
+	get_viewport().size_changed.connect(_on_viewport_resized)
+	_fit_top_bar.call_deferred()
 
 
 ## Usado pela câmera para não tratar toques sobre a UI como toques no mapa.
@@ -226,6 +236,7 @@ func set_ui_visible(v: bool) -> void:
 # Construção
 # ---------------------------------------------------------------------------
 func _compute_safe_area() -> void:
+	_inset = UiLayout.clamp_inset(Vector4.ZERO)
 	if not (OS.has_feature("android") or OS.has_feature("ios")):
 		return
 	var screen := DisplayServer.screen_get_size()
@@ -241,6 +252,7 @@ func _compute_safe_area() -> void:
 		float(screen.x - safe.end.x) * sx,
 		float(screen.y - safe.end.y) * sy
 	)
+	_inset = UiLayout.clamp_inset(_inset)
 
 
 func _make_button(text: String, min_size: Vector2 = Vector2(64, 46)) -> Button:
@@ -258,8 +270,10 @@ func _build_top_bar() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	_bar.add_child(row)
+	_top_row = row
 
 	var frame := PanelContainer.new()
+	_top_frame = frame
 	frame.theme_type_variation = "FlagFrame"
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(frame)
@@ -323,6 +337,54 @@ func _on_bar_resized() -> void:
 	_body.offset_top = _bar.size.y
 
 
+## Densidade da barra superior: 0 completa, 1 compacta (sem legendas), 2 mínima (sem indicadores secundários).
+func _set_density(d: int) -> void:
+	_density = d
+	for k in _chips.keys():
+		var ch: Dictionary = _chips[k]
+		(ch["box"] as Control).visible = not (d >= 2 and LOW_PRIORITY_CHIPS.has(k))
+		(ch["sub"] as Control).visible = d == 0 or KEEP_SUB.has(k)
+	_top_row.add_theme_constant_override("separation", 14 if d == 0 else (9 if d == 1 else 7))
+	_country_label.custom_minimum_size.x = 190.0 if d == 0 else (150.0 if d == 1 else 120.0)
+	_date_label.custom_minimum_size.x = 200.0 if d == 0 else (150.0 if d == 1 else 130.0)
+	_flag.custom_minimum_size = Vector2(84, 54) if d == 0 else (Vector2(72, 46) if d == 1 else Vector2(60, 40))
+
+
+## Mede a largura necessária em cada densidade e escolhe a mais completa que cabe na tela.
+func _fit_top_bar() -> void:
+	if _fit_busy or _top_row == null:
+		return
+	_fit_busy = true
+	var needed: Array = []
+	for d in 3:
+		_set_density(d)
+		await get_tree().process_frame
+		needed.append(_bar.get_combined_minimum_size().x)
+	_set_density(UiLayout.pick_density(needed, _ui.size.x))
+	_fit_busy = false
+	_fit_last_ms = Time.get_ticks_msec()
+
+
+## Se o conteúdo cresceu e a barra estourou a tela, reavalia (no máximo uma vez a cada 3 s).
+func _check_top_overflow() -> void:
+	if _fit_busy or _top_row == null or _ui == null:
+		return
+	if _bar.get_combined_minimum_size().x > _ui.size.x + 1.0 and Time.get_ticks_msec() - _fit_last_ms > 3000:
+		_fit_top_bar()
+
+
+## Tela mudou (rotação, janela): refaz margens seguras, largura dos cartões e densidade.
+func _on_viewport_resized() -> void:
+	_compute_safe_area()
+	_ui.offset_left = _inset.x
+	_ui.offset_top = _inset.y
+	_ui.offset_right = -_inset.z
+	_ui.offset_bottom = -_inset.w
+	var vp := get_viewport().get_visible_rect().size
+	_side_panel.offset_left = -(MARGIN + UiLayout.side_card_w(vp.x))
+	_fit_top_bar()
+
+
 func _add_chip(row: HBoxContainer, key: String, icon_kind: String, tip: String) -> void:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 5)
@@ -340,7 +402,7 @@ func _add_chip(row: HBoxContainer, key: String, icon_kind: String, tip: String) 
 	var s := UIKit.label("", 13, UIKit.TEXT_DIM)
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(s)
-	_chips[key] = {"value": v, "sub": s}
+	_chips[key] = {"value": v, "sub": s, "box": box}
 
 
 func _set_chip(key: String, value: String, sub: String, sub_color: Color = UIKit.TEXT_DIM, value_color: Color = UIKit.TEXT) -> void:
@@ -364,14 +426,16 @@ func _build_sidebar() -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 6)
 	panel.add_child(outer)
-	var fold := UIKit.button("‹ Recolher", Vector2(78, 34), "FlatButton")
+	var vh0: float = get_viewport().get_visible_rect().size.y
+	var bsz: Vector2 = UiLayout.side_button_size(vh0)
+	var fold := UIKit.button("‹ Recolher", Vector2(bsz.x, 30), "FlatButton")
 	fold.add_theme_font_size_override("font_size", 13)
 	fold.tooltip_text = "Recolher ou abrir a lista de painéis"
 	outer.add_child(fold)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var vh: float = get_viewport().get_visible_rect().size.y
-	scroll.custom_minimum_size = Vector2(86, minf(10.0 * 70.0, maxf(160.0, vh - 190.0)))
+	scroll.custom_minimum_size = Vector2(bsz.x + 8.0, minf(10.0 * (bsz.y + 8.0), maxf(160.0, vh - 190.0)))
 	outer.add_child(scroll)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -393,7 +457,7 @@ func _build_sidebar() -> void:
 	]
 	for d in defs:
 		var key: String = d[0]
-		var b := UIKit.caption_button(str(d[1]), str(d[3]), Vector2(78, 62), "DockButton")
+		var b := UIKit.caption_button(str(d[1]), str(d[3]), bsz, "DockButton")
 		b.tooltip_text = str(d[2])
 		b.toggle_mode = key != "map"
 		b.pressed.connect(_on_side_pressed.bind(key))
@@ -406,7 +470,7 @@ func _build_side_list() -> void:
 	_side_panel.theme_type_variation = "CardPanel"
 	_side_panel.anchor_left = 1.0
 	_side_panel.anchor_right = 1.0
-	_side_panel.offset_left = -(MARGIN + 290)
+	_side_panel.offset_left = -(MARGIN + UiLayout.side_card_w(get_viewport().get_visible_rect().size.x))
 	_side_panel.offset_right = -MARGIN
 	_side_panel.offset_top = MARGIN
 	_side_panel.visible = false
@@ -416,6 +480,14 @@ func _build_side_list() -> void:
 	col.add_theme_constant_override("separation", 4)
 	_side_panel.add_child(col)
 	_side_head = UIKit.serif_label("Exércitos", 19, UIKit.GOLD)
+	_side_head.mouse_filter = Control.MOUSE_FILTER_STOP
+	_side_head.tooltip_text = "Toque para recolher ou expandir a lista"
+	_side_head.gui_input.connect(func(ev: InputEvent):
+		var mb := ev as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			_side_folded = not _side_folded
+			_side_armies.visible = not _side_folded
+			_side_wars.visible = not _side_folded)
 	col.add_child(_side_head)
 	_side_armies = VBoxContainer.new()
 	_side_armies.add_theme_constant_override("separation", 2)
@@ -495,7 +567,7 @@ func _build_dock() -> void:
 	row.add_theme_constant_override("separation", 6)
 	box.add_child(row)
 	for tab in TAB_ORDER:
-		var b := UIKit.icon_button(str(TAB_ICON[tab]), str(TAB_PT[tab]), Vector2(120, 60), "DockButton")
+		var b := UIKit.icon_button(str(TAB_ICON[tab]), str(TAB_PT[tab]), Vector2(110, UiLayout.dock_button_h(get_viewport().get_visible_rect().size.y)), "DockButton")
 		b.toggle_mode = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_on_build_tab_pressed.bind(tab))
@@ -2754,6 +2826,7 @@ func _refresh_all() -> void:
 
 
 func _refresh_top() -> void:
+	_check_top_overflow.call_deferred()
 	var c := Game.countries[Game.player_country]
 	_flag.set_country(c.tag, c.color)
 	_country_label.text = c.name

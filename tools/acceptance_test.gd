@@ -695,6 +695,7 @@ func run_all() -> void:
 	_update_manifest()
 	_update_download()
 	_update_compat()
+	_ui_layout()
 	_money()
 
 
@@ -2443,3 +2444,13 @@ func _update_compat() -> void:
 		if not UpdateRules.ERRORS.has(k):
 			all = false
 	check("instalador: todo codigo de erro tem mensagem", all)
+
+
+func _ui_layout() -> void:
+	check("layout: escolhe a densidade mais completa que cabe", UiLayout.pick_density([1900.0, 1500.0, 1100.0], 2000.0) == 0 and UiLayout.pick_density([1900.0, 1500.0, 1100.0], 1600.0) == 1 and UiLayout.pick_density([1900.0, 1500.0, 1100.0], 1200.0) == 2)
+	check("layout: se nada cabe usa a mais compacta", UiLayout.pick_density([1900.0, 1500.0, 1100.0], 800.0) == 2)
+	var ins := UiLayout.clamp_inset(Vector4(0, 0, 0, 0))
+	check("layout: margem segura minima (base e laterais)", ins.w >= 16.0 and ins.x >= 8.0 and ins.z >= 8.0)
+	check("layout: margem do aparelho maior que o piso e mantida", UiLayout.clamp_inset(Vector4(40, 30, 40, 30)) == Vector4(40, 30, 40, 30))
+	check("layout: tela baixa usa botoes menores", UiLayout.dock_button_h(720) < UiLayout.dock_button_h(1080) and UiLayout.side_button_size(720).y < UiLayout.side_button_size(1080).y)
+	check("layout: cartao lateral limitado a 38% da tela", UiLayout.side_card_w(600.0) < 290.0 and UiLayout.side_card_w(1600.0) == 290.0)

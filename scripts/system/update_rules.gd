@@ -135,6 +135,14 @@ const ERRORS := {
 	"disco": "Não foi possível gravar o arquivo no armazenamento do aparelho.",
 	"tamanho_divergente": "O arquivo baixado tem tamanho diferente do publicado e foi descartado.",
 	"hash_divergente": "O arquivo baixado não confere com o SHA-256 publicado e foi descartado.",
+	"java_indisponivel": "Este aparelho não expôs a ponte com o Android; use a instalação manual.",
+	"android_antigo": "A instalação dentro do jogo exige Android 10 ou mais novo; use a instalação manual.",
+	"sem_permissao": "Falta liberar a instalação de apps para o GeoEmpire (configuração do Android).",
+	"mediastore_falhou": "O Android recusou criar o arquivo em Downloads.",
+	"gravacao_falhou": "A cópia do APK para Downloads não terminou.",
+	"intent_falhou": "Não foi possível abrir a tela do Android.",
+	"incompativel_sdk": "Esta atualização exige uma versão do Android mais nova que a do seu aparelho.",
+	"incompativel_abi": "Esta atualização não tem versão para a arquitetura do seu aparelho.",
 	"interrompido": "O download foi interrompido. O que já foi baixado foi guardado: toque em continuar.",
 }
 
@@ -220,6 +228,8 @@ static func parse_manifest(text: String) -> Dictionary:
 		"notes": str(d.get("notes", "")).substr(0, MAX_BODY),
 		"release_url": rel,
 		"apk": {"filename": fname, "size": size, "sha256": sha.to_lower(), "url": url},
+		"min_android_sdk": clampi(int(d.get("min_android_sdk", 0)), 0, 99),
+		"abis": _clean_abis(d.get("abis", [])),
 	}}
 
 
@@ -269,3 +279,26 @@ static func format_bytes(n: int) -> String:
 	if n >= 1048576:
 		return "%.1f MB" % (float(n) / 1048576.0)
 	return "%d KB" % maxi(1, n / 1024)
+
+
+const ABIS := ["arm64-v8a", "armeabi-v7a", "x86_64", "x86"]
+
+
+static func _clean_abis(v: Variant) -> Array:
+	var out: Array = []
+	if v is Array:
+		for a in v:
+			if ABIS.has(str(a)) and not out.has(str(a)):
+				out.append(str(a))
+	return out
+
+
+## Compatibilidade com o aparelho: "" = ok, senão código de erro. sdk/abi 0/"" = desconhecido (não bloqueia).
+static func compat_error(m: Dictionary, device_sdk: int, device_abi: String) -> String:
+	var need := int(m.get("min_android_sdk", 0))
+	if need > 0 and device_sdk > 0 and device_sdk < need:
+		return "incompativel_sdk"
+	var abis: Array = m.get("abis", [])
+	if not abis.is_empty() and device_abi != "" and not abis.has(device_abi):
+		return "incompativel_abi"
+	return ""

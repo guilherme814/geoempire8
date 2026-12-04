@@ -694,6 +694,7 @@ func run_all() -> void:
 	_frame_pacer()
 	_update_manifest()
 	_update_download()
+	_update_compat()
 	_money()
 
 
@@ -2425,3 +2426,20 @@ func _update_download() -> void:
 		if FileAccess.file_exists(dir + "/" + n):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(dir + "/" + n))
 	dl.free()
+
+
+func _update_compat() -> void:
+	var m: Dictionary = UpdateRules.parse_manifest(_manifest_text({"min_android_sdk": 29, "abis": ["arm64-v8a", "bogus"]}))["manifest"]
+	check("compat: abis desconhecidas sao filtradas", m["abis"] == ["arm64-v8a"] and m["min_android_sdk"] == 29)
+	check("compat: aparelho compativel", UpdateRules.compat_error(m, 33, "arm64-v8a") == "")
+	check("compat: Android antigo demais", UpdateRules.compat_error(m, 26, "arm64-v8a") == "incompativel_sdk")
+	check("compat: arquitetura sem build", UpdateRules.compat_error(m, 33, "x86_64") == "incompativel_abi")
+	check("compat: desconhecido nao bloqueia", UpdateRules.compat_error(m, 0, "") == "")
+	check("compat: manifesto sem campos nao bloqueia", UpdateRules.compat_error(UpdateRules.parse_manifest(_manifest_text())["manifest"], 24, "x86") == "")
+	check("instalador: fora do Android nao esta disponivel", not AndroidInstaller.available() and AndroidInstaller.sdk_int() == 0)
+	check("instalador: install sem Android devolve codigo", AndroidInstaller.install("user://x.apk")["code"] == "java_indisponivel")
+	var all := true
+	for k in ["java_indisponivel", "android_antigo", "sem_permissao", "mediastore_falhou", "gravacao_falhou", "intent_falhou", "incompativel_sdk", "incompativel_abi"]:
+		if not UpdateRules.ERRORS.has(k):
+			all = false
+	check("instalador: todo codigo de erro tem mensagem", all)

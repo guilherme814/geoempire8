@@ -1,8 +1,13 @@
 {
- "version": "0.56.0",
- "title": "GeoEmpire 8 — v0.56.0 (Atualizador U2: aba única e download retomável)",
- "body": "## Atualização dentro do jogo\n- **Aba única** que muda conforme o estado: em dia, disponível, baixando, verificando, pronto ou erro.\n- **Download retomável** em pedaços de 2 MB: se o jogo fechar ou a rede cair, continua de onde parou.\n- Confere **tamanho e SHA-256** antes de aceitar o arquivo; se não bater, descarta e avisa o motivo.\n- Verifica **espaço livre** antes de baixar. Sua instalação atual nunca é tocada.\n- A instalação pelo Android vem na próxima etapa; por enquanto, instale pela página oficial. Não validado no aparelho.",
+ "version": "0.57.0",
+ "title": "GeoEmpire 8 — v0.57.0 (Atualizador U3: instalação pelo Android)",
+ "body": "## Instalar de dentro do jogo\n- Depois do download verificado, o botão **Instalar agora** copia o APK para Downloads/GeoEmpire e abre o instalador do Android, que pede a sua confirmação. Seus saves são mantidos; cancelar não muda nada.\n- Guia a liberação de **instalar apps desconhecidos** e atualiza a tela quando você volta.\n- Confere **versão do Android e arquitetura** antes de oferecer a atualização.\n- Se algo falhar, a mensagem diz o passo e a **instalação manual** continua disponível.\n- **Atenção:** esta etapa usa a ponte Java do Godot e ainda não foi testada no aparelho.",
  "history": [
+  {
+   "version": "0.56.0",
+   "title": "GeoEmpire 8 — v0.56.0 (Atualizador U2: aba única e download retomável)",
+   "body": "## Atualização dentro do jogo\n- **Aba única** que muda conforme o estado: em dia, disponível, baixando, verificando, pronto ou erro.\n- **Download retomável** em pedaços de 2 MB: se o jogo fechar ou a rede cair, continua de onde parou.\n- Confere **tamanho e SHA-256** antes de aceitar o arquivo; se não bater, descarta e avisa o motivo.\n- Verifica **espaço livre** antes de baixar. Sua instalação atual nunca é tocada.\n- A instalação pelo Android vem na próxima etapa; por enquanto, instale pela página oficial. Não validado no aparelho."
+  },
   {
    "version": "0.55.0",
    "title": "GeoEmpire 8 — v0.55.0 (Atualizador U1: manifesto confiável)",

@@ -123,6 +123,12 @@ jobs:
           godot --headless --path . --export-debug "Android" build/geoempire-debug.apk
         fi
 
+    - name: Verificar permissoes do APK (informativo)
+      run: |
+        AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+        "$AAPT" dump permissions build/geoempire-debug.apk | tee perms.log || true
+        grep -q "REQUEST_INSTALL_PACKAGES" perms.log && echo "REQUEST_INSTALL_PACKAGES presente" || echo "::warning::REQUEST_INSTALL_PACKAGES ausente no APK (instalacao dentro do jogo nao vai funcionar)"
+
     - name: Upload APK
       uses: actions/upload-artifact@v4
       if: always()

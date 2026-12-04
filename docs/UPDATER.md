@@ -12,3 +12,10 @@
 - Ao completar: confere tamanho e SHA-256; divergência descarta o parcial. Só então renomeia para `.apk`. Restos de outras versões são apagados.
 - Antes de baixar: confere espaço livre (folga de 10% + 8 MiB; se o sistema não informar, não bloqueia). Até 3 tentativas por pedaço.
 - Não verificado ainda: versão do Android e arquitetura (planejado para U3).
+
+## U3 — instalação pelo Android (sem plugin nativo)
+- O preset de exportação pede `REQUEST_INSTALL_PACKAGES`; o CI confere com `aapt dump permissions` (aviso se faltar).
+- `AndroidInstaller` (JavaClassWrapper): confere `canRequestPackageInstalls`, abre `MANAGE_UNKNOWN_APP_SOURCES` se preciso, copia o APK verificado para `Download/GeoEmpire` via MediaStore (API 29+) e abre `ACTION_VIEW` com o `content://` resultante. O Android faz a confirmação e a troca; a versão atual só é substituída se o jogador confirmar.
+- Compatibilidade: o manifesto traz `min_android_sdk` (24) e `abis` (`arm64-v8a`); o app compara com o aparelho e esconde a instalação se não servir.
+- Riscos conhecidos (não testados): resolução de métodos sobrecarregados do JavaClassWrapper (`ContentValues.put`, `Intent`), leitura de `Build.VERSION.SDK_INT`, comportamento do instalador de cada fabricante. Cada passo vai para o log (tag `atualizacao`). Se falhar de forma persistente, o caminho robusto é um plugin Android nativo (exige build com Gradle).
+- Cancelamento pelo jogador não é detectável; a tela só informa que cancelar não muda nada.

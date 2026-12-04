@@ -587,6 +587,11 @@ func _show_update_panel() -> void:
 	_upd_refresh(0)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and _upd_body != null and is_instance_valid(_upd_body):
+		_upd_refresh(0)   # voltou da tela de permissão do Android
+
+
 func _upd_checked(_a: bool, _b: Dictionary) -> void:
 	_upd_refresh(0)
 
@@ -644,8 +649,28 @@ func _upd_refresh(_s: int) -> void:
 			_upd_note("Verificando integridade (SHA-256)…", UIKit.TEXT)
 		UpdateDownloader.State.READY:
 			_upd_note("Download concluído e verificado (SHA-256 confere).", UIKit.GOLD_BRIGHT)
-			_upd_note("A instalação dentro do jogo chega na próxima etapa. Por enquanto, instale pela página oficial; sua versão atual continua intacta.", UIKit.TEXT)
-			_upd_button("Página oficial (instalar)", func(): UpdateManager.open_release_page())
+			var bad := UpdateRules.compat_error(m, AndroidInstaller.sdk_int(), AndroidInstaller.abi())
+			if bad != "":
+				_upd_note(UpdateRules.error_text(bad), Color(0.95, 0.55, 0.45))
+			elif AndroidInstaller.available():
+				if AndroidInstaller.can_install():
+					_upd_note("Ao instalar, o Android pede sua confirmação. Seus dados e saves são mantidos; se cancelar, nada muda.", UIKit.TEXT)
+					_upd_button("Instalar agora", func():
+						var r: Dictionary = AndroidInstaller.install(dl.apk_path)
+						Events.trace.emit("atualizacao", "Instalar: " + ("ok" if r["ok"] else str(r["code"])) + " | " + " > ".join(PackedStringArray(r["steps"])))
+						if r["ok"]:
+							_upd_note("Instalador aberto. Confirme na tela do Android.", UIKit.GOLD_BRIGHT)
+						else:
+							_upd_note(UpdateRules.error_text(str(r["code"])), Color(0.95, 0.55, 0.45)))
+				else:
+					_upd_note("Para instalar de dentro do jogo, libere \"instalar apps desconhecidos\" para o GeoEmpire e volte aqui.", UIKit.TEXT)
+					_upd_button("Liberar instalação", func():
+						var code := AndroidInstaller.open_install_settings()
+						if code != "":
+							_upd_note(UpdateRules.error_text(code), Color(0.95, 0.55, 0.45)))
+			else:
+				_upd_note("A instalação dentro do jogo só existe no Android. Use a página oficial.", UIKit.TEXT)
+			_upd_button("Página oficial (instalação manual)", func(): UpdateManager.open_release_page())
 			_upd_button("Apagar download", func(): dl.discard(); dl.prepare(apk))
 		UpdateDownloader.State.ERROR:
 			_upd_note(dl.error_text, Color(0.95, 0.55, 0.45))

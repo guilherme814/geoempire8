@@ -31,6 +31,8 @@ m = {
         "sha256": a.sha256,
         "url": "https://github.com/%s/releases/download/latest-apk/%s" % (a.repo, fname),
     },
+    "min_android_sdk": 24,
+    "abis": ["arm64-v8a"],
     "signature": "",  # reservado: assinatura digital do manifesto (etapa futura)
 }
 json.dump(m, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

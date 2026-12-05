@@ -696,6 +696,7 @@ func run_all() -> void:
 	_update_download()
 	_update_compat()
 	_ui_layout()
+	_war_central()
 	_money()
 
 
@@ -2454,3 +2455,48 @@ func _ui_layout() -> void:
 	check("layout: margem do aparelho maior que o piso e mantida", UiLayout.clamp_inset(Vector4(40, 30, 40, 30)) == Vector4(40, 30, 40, 30))
 	check("layout: tela baixa usa botoes menores", UiLayout.dock_button_h(720) < UiLayout.dock_button_h(1080) and UiLayout.side_button_size(720).y < UiLayout.side_button_size(1080).y)
 	check("layout: cartao lateral limitado a 38% da tela", UiLayout.side_card_w(600.0) < 290.0 and UiLayout.side_card_w(1600.0) == 290.0)
+
+
+func _war_central() -> void:
+	var me: int = g.player_country
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var tgt := -1
+	for c in g.countries:
+		if c.is_alive() and c.id != me and not g.at_war(me, c.id) and g.can_declare_war(me, c.id):
+			tgt = c.id
+			break
+	check("guerra: ha alvo para o teste", tgt >= 0)
+	if tgt < 0:
+		return
+	g._start_war(me, tgt)
+	var a := Army.new()
+	a.id = 9999
+	a.owner_id = me
+	a.province_id = int(g.countries[me].province_ids[0])
+	a.regiments = 3
+	a.supply = 50
+	g.armies[a.id] = a
+	var rows := WarData.army_rows(g, me)
+	var mine := {}
+	for r in rows:
+		if int(r["id"]) == 9999:
+			mine = r
+	check("guerra: exercito aparece na central com homens e abastecimento", not mine.is_empty() and mine["men"] == 3000 and mine["supply"] == 50 and mine["supply_label"] == "baixo" and bool(mine["attrition"]))
+	var wr := WarData.war_rows(g, me)
+	var w := {}
+	for r in wr:
+		if int(r["enemy"]) == tgt:
+			w = r
+	check("guerra: conflito listado com placar do motor", not w.is_empty() and w["score_me"] == g.war_score(me, tgt) and w["score_them"] == g.war_score(tgt, me))
+	check("guerra: quatro termos de paz vindos do motor", not w.is_empty() and w["terms_me"].size() == 4 and w["can_peace"] == g.can_make_peace(me, tgt))
+	var peace_ok := true
+	for t in w["terms_me"]:
+		if bool(t["ok"]) != g.can_peace_term(me, tgt, str(t["id"])):
+			peace_ok = false
+	check("guerra: termos seguem can_peace_term (sem regra paralela)", peace_ok)
+	var lg := WarData.logistics(g, me)
+	check("guerra: logistica conta exercito com abastecimento baixo", int(lg["low"]) >= 1 and int(lg["regiments"]) >= 3 and int(lg["avg_supply"]) <= 100)
+	check("guerra: logistica lista os mais pressionados", lg["worst"].size() >= 1 and int(lg["worst"][0]["supply"]) <= 50)
+	check("guerra: regimentos de um pais somam seus exercitos", WarData.regiments_of(g, me) >= 3)
+	g.armies.erase(9999)
+	g.load_state(blob)

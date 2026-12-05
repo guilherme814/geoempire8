@@ -68,6 +68,7 @@ var _inset: Vector4 = Vector4.ZERO   # esquerda, topo, direita, base (área segu
 
 # Barra superior
 var _bar: PanelContainer
+var _war_hub: WarHub
 var _top_row: HBoxContainer
 var _top_frame: PanelContainer
 var _density := 0
@@ -448,6 +449,7 @@ func _build_sidebar() -> void:
 		["leaders", "crown", "Governantes: líder atual e sucessores", "Governo"],
 		["laws", "scroll", "Leis: estrutura de poder, economia e direitos", "Leis"],
 		["diplo", "flag", "Diplomacia: relações, alianças, guerra, paz e vassalos", "Diplomacia"],
+		["war", "sword", "Guerra: exércitos, conflitos em curso e logística", "Guerra"],
 		["tech", "bulb", "Pesquisa: tecnologia, financiamento e desbloqueios", "Pesquisa"],
 		["eco", "coin", "Economia: orçamento e impostos", "Economia"],
 		["market", "bars", "Mercado: oferta, demanda e preços", "Mercado"],
@@ -836,6 +838,13 @@ func _build_windows() -> void:
 	_make_window("leaders", "Governantes", Vector2(1000, 640), "crown")
 	_make_window("laws", "Leis", Vector2(1040, 560), "scroll")
 	_make_window("diplo", "Diplomacia", Vector2(980, 600), "flag")
+	var war_body := _make_window("war", "Central de Guerra", Vector2(940, 600), "sword")
+	_war_hub = WarHub.new()
+	_war_hub.focus_army.connect(func(aid: int):
+		_toggle_window("war")
+		_on_army_row_pressed(aid))
+	_war_hub.open_diplomacy.connect(_open_diplomacy)
+	war_body.add_child(_war_hub)
 	_make_window("tech", "Pesquisa tecnológica", Vector2(1060, 680), "bulb")
 	_make_window("eco", "Economia", Vector2(860, 520), "coin")
 	_make_window("market", "Mercado nacional", Vector2(760, 540), "bars")
@@ -940,6 +949,8 @@ func _refresh_windows(force: bool = true) -> void:
 		_refresh_laws()
 	if _windows["diplo"].visible:
 		_refresh_diplomacy()
+	if _windows["war"].visible:
+		_war_hub.refresh()
 
 
 func _on_side_pressed(key: String) -> void:

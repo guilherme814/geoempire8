@@ -118,3 +118,15 @@ Pesquisa de referência (Victoria 3 e história econômica): `docs/ECONOMIA_PESQ
 | U2 | Aba única de estados + download retomável + SHA-256 + espaço livre | feita no código (v0.56.0); falta testar download real no aparelho |
 | U3 | Instalação pelo Android (JavaClassWrapper + MediaStore, permissão, compatibilidade) | feita no código (v0.57.0); NÃO testada no aparelho |
 | U4 | Assinatura digital do manifesto (chave privada só no CI) | pendente |
+
+## Guerra e Relações Exteriores (G)
+| Fase | Entrega | Estado |
+|---|---|---|
+| G1 | Central de Guerra + componentes compartilhados (abas, cartões) | feita no código (v0.59.0); falta validar no aparelho |
+| G2 | Cartões e detalhes dos exércitos (comandante, composição) | pendente |
+| G3 | Central de conflitos (aliados, objetivos, histórico) | pendente: o motor não guarda histórico de batalhas nem objetivos |
+| G4 | Redesign das Relações Exteriores | pendente |
+| G5 | Dossiês diplomáticos | pendente |
+| G6 | Mapa/atlas diplomático (relações, alianças, guerras, tratados, vassalagem, infâmia) | pendente |
+| G7 | Responsividade e testes no Android | pendente |
+

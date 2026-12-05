@@ -2571,7 +2571,12 @@ func _diplomacy_central() -> void:
 	check("diplomacia: requisito de aliança mostra a opinião do motor", str(by_id["alliance"]["hint"]).contains(str(g.ALLIANCE_MIN_OPINION)))
 	var sm0 := DiplomacyData.summary(g, me)
 	g._start_war(me, tgt)
-	check("diplomacia: guerra muda situacao, resumo e filtro Em guerra", DiplomacyData.status(g, me, tgt)["kind"] == "war" and int(DiplomacyData.summary(g, me)["wars"]) == int(sm0["wars"]) + 1 and DiplomacyData.directory(g, me, 2).size() >= 1 and int(DiplomacyData.directory(g, me, 2)[0]["id"]) in g.wars_of(me))
+	var war_dir := DiplomacyData.directory(g, me, 2)
+	var in_war_filter := false
+	for r in war_dir:
+		if int(r["id"]) == tgt:
+			in_war_filter = true
+	check("diplomacia: guerra muda situacao, resumo e filtro Em guerra", DiplomacyData.status(g, me, tgt)["kind"] == "war" and int(DiplomacyData.summary(g, me)["wars"]) > int(sm0["wars"]) and in_war_filter and war_dir.size() == g.wars_of(me).size())
 	check("diplomacia: em guerra o primeiro da lista e o inimigo", int(DiplomacyData.directory(g, me, 0)[0]["pr"]) == 0)
 	var peace := DiplomacyData.peace_rows(g, me, tgt)
 	var peace_ok := peace.size() == 4

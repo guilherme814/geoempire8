@@ -699,6 +699,8 @@ func run_all() -> void:
 	_war_central()
 	_diplomacy_central()
 	_atlas()
+	_multiplayer_rules()
+	_multiplayer_lockstep()
 	_money()
 
 
@@ -2642,3 +2644,115 @@ func _atlas() -> void:
 	check("atlas: infamia maxima t=1, zero t=0", abs(float(inf[a]["t"]) - 1.0) < 0.001 and float(inf[b]["t"]) == 0.0)
 	check("atlas: degrade tem pontas e meio distintos", DiplomacyData.atlas_gradient(0, 0.0) != DiplomacyData.atlas_gradient(0, 1.0) and DiplomacyData.atlas_gradient(4, 0.0) != DiplomacyData.atlas_gradient(4, 1.0))
 	g.load_state(blob)
+
+
+func _multiplayer_rules() -> void:
+	# nomes
+	check("net: nome sem controles e limitado", NetRules.sanitize_name("  Lu\n\tis  ") == "Luis" and NetRules.sanitize_name("x".repeat(60)).length() == NetRules.MAX_NAME)
+	check("net: nome vazio vira Jogador", NetRules.sanitize_name("  \n ") == "Jogador")
+	# valores
+	check("net: valor simples aceito", NetRules.value_ok({"type": "a", "n": 3, "l": [1, 2.5, "x"]}))
+	check("net: texto enorme recusado", not NetRules.value_ok("y".repeat(NetRules.MAX_STR + 1)))
+	check("net: NaN recusado", not NetRules.value_ok(NAN))
+	check("net: aninhamento profundo recusado", not NetRules.value_ok([[[[[1]]]]]))
+	var tmp_node := Node.new()
+	check("net: objeto recusado", not NetRules.value_ok(tmp_node))
+	tmp_node.free()
+	var big := {}
+	for i in NetRules.MAX_CMD_KEYS + 1:
+		big[str(i)] = i
+	check("net: dicionario grande recusado", not NetRules.value_ok(big))
+	# validação de comando de cliente
+	var players := {1: {"name": "A", "country": 5}, 2: {"name": "B", "country": 9}}
+	var ho := ["set_speed"]
+	var fb := ["transfer_province"]
+	check("net: comando valido aceito", NetRules.check_client_command({"type": "set_tax", "issuer": 9, "pct": 20}, 2, players, ho, fb) == "")
+	check("net: remetente desconhecido", NetRules.check_client_command({"type": "set_tax", "issuer": 9}, 7, players, ho, fb) != "")
+	check("net: emissor falsificado", NetRules.check_client_command({"type": "set_tax", "issuer": 5}, 2, players, ho, fb) != "")
+	check("net: set_speed so do host", NetRules.check_client_command({"type": "set_speed", "issuer": 9}, 2, players, ho, fb) != "" and NetRules.check_client_command({"type": "set_speed", "issuer": 5}, 1, players, ho, fb) == "")
+	check("net: comando proibido recusado", NetRules.check_client_command({"type": "transfer_province", "issuer": 9}, 2, players, ho, fb) != "")
+	check("net: comando interno recusado", NetRules.check_client_command({"type": NetRules.NET_HUMANS, "issuer": 9}, 2, players, ho, fb) != "")
+	check("net: comando sem tipo recusado", NetRules.check_client_command({"issuer": 9}, 2, players, ho, fb) != "")
+	# vagas
+	var alive := [3, 5, 9, 12]
+	check("net: pais preferido livre", NetRules.pick_country({}, alive, 9) == 9)
+	check("net: preferido ocupado cai no primeiro livre", NetRules.pick_country(players, alive, 5) == 3)
+	check("net: sem paises livres", NetRules.pick_country({1: {"country": 3}, 2: {"country": 5}, 3: {"country": 9}, 4: {"country": 12}}, alive) == -1)
+	check("net: preferido morto e ignorado", NetRules.pick_country({}, alive, 99) == 3)
+	check("net: humanos ordenados e unicos", NetRules.humans_of({1: {"country": 9}, 2: {"country": 3}, 3: {"country": 9}}) == [3, 9])
+	# commits
+	check("net: commit no frame certo aplica", NetRules.classify_commit(10, 10) == NetRules.Commit.APPLY)
+	check("net: commit duplicado descarta", NetRules.classify_commit(10, 7) == NetRules.Commit.DROP_OLD)
+	check("net: buraco pede resync", NetRules.classify_commit(10, 12) == NetRules.Commit.RESYNC)
+	var many: Array = []
+	for i in NetRules.MAX_CMDS_PER_COMMIT + 10:
+		many.append({"type": "x", "i": i})
+	check("net: lote limitado preservando ordem", NetRules.clamp_batch(many).size() == NetRules.MAX_CMDS_PER_COMMIT and int(NetRules.clamp_batch(many)[0]["i"]) == 0)
+	# latência
+	check("net: media movel de ping", NetRules.ewma_ms(0, 100) == 100 and NetRules.ewma_ms(100, 200) == 125)
+	check("net: rotulos de ping", NetRules.ping_label(40) == "ótima" and NetRules.ping_label(500) == "ruim" and NetRules.ping_label(0) == "—")
+	# endereço/porta
+	check("net: endereco valido", NetRules.valid_address("192.168.0.10") and NetRules.valid_address("meu-host.exemplo.com"))
+	check("net: endereco invalido", not NetRules.valid_address("") and not NetRules.valid_address("a b") and not NetRules.valid_address("x;rm"))
+	check("net: porta valida", NetRules.valid_port(7777) and not NetRules.valid_port(80) and not NetRules.valid_port(70000))
+	# autoload Net em repouso
+	var net: Node = root.get_node("Net")
+	check("net: protocolo do autoload = regras", int(net.get("PROTOCOL_VERSION")) == NetRules.PROTOCOL_VERSION)
+	check("net: offline por padrao", not net.is_online() and not net.is_host() and net.players.is_empty())
+
+
+func _multiplayer_lockstep() -> void:
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var was_lock: bool = g.lockstep
+	var ids: Array = []
+	for c in g.countries:
+		if c.is_alive():
+			ids.append(c.id)
+	var a: int = ids[0]
+	var b: int = ids[1]
+	g.lockstep = true
+	g.net_humans = []
+	# membros só mudam por comando do host
+	g.apply_command({"type": NetRules.NET_HUMANS, "issuer": a, "list": [a, b]})
+	check("net: cliente nao muda lista de humanos", g.net_humans.is_empty())
+	g.apply_command({"type": NetRules.NET_HUMANS, "issuer": NetRules.HOST_ISSUER, "list": [b, a, a, 99999, -4]})
+	check("net: lista do host ordenada, sem repetidos e valida", g.net_humans == [a, b], str(g.net_humans))
+	check("net: is_human segue a lista no lockstep", g.is_human(a) and g.is_human(b) and not g.is_human(ids[2]))
+	g.lockstep = false
+	check("net: offline is_human = pais do jogador", g.is_human(g.player_country) and not g.is_human(ids[2] if ids[2] != g.player_country else ids[3]))
+	g.lockstep = true
+	# lista entra no snapshot e no hash
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var h_with: int = g.state_hash()
+	g.net_humans = [a]
+	check("net: hash muda com a lista de humanos", g.state_hash() != h_with)
+	g.load_state(snap)
+	check("net: snapshot preserva humanos", g.net_humans == [a, b] and g.state_hash() == h_with)
+	# repetição determinística: mesmo snapshot + mesmos comandos = mesmo estado (como em outro par)
+	var script: Array = []
+	script.append([{"type": NetRules.NET_HUMANS, "issuer": NetRules.HOST_ISSUER, "list": [a, b]}])
+	script.append([{"type": "set_tax", "issuer": a, "country": a, "pct": 35}])
+	script.append([{"type": "set_tax", "issuer": b, "country": b, "pct": 20}])
+	for i in 40:
+		script.append([])
+	script.append([{"type": NetRules.NET_HUMANS, "issuer": NetRules.HOST_ISSUER, "list": [a]}])   # b "caiu": vira IA
+	for i in 35:
+		script.append([])
+	g.load_state(snap)
+	g.lockstep = true
+	g.speed = 1
+	for cmds in script:
+		g.step(cmds)
+	var h1: int = g.state_hash()
+	var frame1: int = g.frame
+	check("net: queda de jogador vira IA", g.net_humans == [a] and not g.is_human(b))
+	g.load_state(snap)
+	g.lockstep = true
+	g.speed = 1
+	for cmds in script:
+		g.step(cmds)
+	check("net: repeticao dos commits da o mesmo hash", g.state_hash() == h1 and g.frame == frame1, "%d x %d" % [h1, g.state_hash()])
+	# restaura o estado do teste
+	g.load_state(blob)
+	g.lockstep = was_lock
+	check("net: estado restaurado apos o teste", g.net_humans.is_empty() and not g.lockstep)

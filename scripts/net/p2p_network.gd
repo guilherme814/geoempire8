@@ -1,7 +1,8 @@
 extends Node
 ## PRÉ-ESTRUTURA DA CONEXÃO P2P (autoload "Net")
 ##
-## Status: esqueleto funcional, ainda NÃO testado em rede real. Serve de base
+## Status: v2 (M1) — lista de humanos deterministica, limites/validação em NetRules, ping, reconexão por nome.
+## Ainda NÃO testado em rede real. Serve de base
 ## para o modo online; o jogo offline não depende dele (is_online() == false).
 ##
 ## ---------------------------------------------------------------------------
@@ -43,11 +44,15 @@ signal state_changed(new_state: int)
 signal players_changed
 signal join_failed(reason: String)
 signal desync_detected(frame: int, peer_id: int)
+signal ping_updated
 
 enum State { OFFLINE, HOSTING, CONNECTING, CONNECTED }
 enum Transport { ENET_DIRECT, WEBRTC_MESH }   # WEBRTC_MESH: fase B
 
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := NetRules.PROTOCOL_VERSION
+const PING_EVERY := 2.0
+const HOST_ONLY_CMDS := ["set_speed"]
+const FORBIDDEN_CMDS := ["transfer_province"]
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := 8
 const IDLE_FRAME_HZ := 10.0
@@ -65,6 +70,13 @@ var _host_inbox: Array = []       # comandos aguardando o próximo commit (host)
 var _commit_queue: Array = []     # commits recebidos aguardando execução (cliente)
 var _frame_acc: float = 0.0
 var _hash_log: Dictionary = {}    # frame -> hash do host (para comparar com clientes)
+var _slots: Dictionary = {}       # nome -> país reservado (reconexão); só no host
+var _hello_deadline: Dictionary = {}   # peer_id -> ms limite para o hello (host)
+var _pending_count: Dictionary = {}    # peer_id -> comandos aceitos desde o último commit (host)
+var _resync_wait: bool = false
+var _ping_acc: float = 0.0
+## peer_id -> latência (ms, média móvel); no cliente só o próprio vem em players[id]["ping"]
+var ping_ms: Dictionary = {}
 
 
 func _ready() -> void:
@@ -100,9 +112,11 @@ func host_game(port: int = DEFAULT_PORT, country: int = 0) -> Error:
 		return err
 	_peer = peer
 	multiplayer.multiplayer_peer = peer
-	players = {1: {"name": local_name, "country": country}}
+	players = {1: {"name": NetRules.sanitize_name(local_name), "country": country, "ping": 0}}
+	_slots = {str(players[1]["name"]): country}
 	Game.set_player_country(country)
 	_reset_sync()
+	Game.net_humans = [country]
 	Game.lockstep = true
 	_set_state(State.HOSTING)
 	players_changed.emit()
@@ -139,7 +153,10 @@ func leave() -> void:
 	multiplayer.multiplayer_peer = null
 	_peer = null
 	players.clear()
+	_slots.clear()
+	ping_ms.clear()
 	_reset_sync()
+	Game.net_humans = []
 	Game.lockstep = false
 	_set_state(State.OFFLINE)
 	players_changed.emit()
@@ -161,8 +178,23 @@ func _process(delta: float) -> void:
 		return
 	if state == State.HOSTING:
 		_host_process(delta)
+		_host_housekeeping(delta)
 	elif state == State.CONNECTED:
 		_client_process()
+
+
+## Timeout de hello e ping periódico (só no host).
+func _host_housekeeping(delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	for id in _hello_deadline.keys():
+		if now > int(_hello_deadline[id]):
+			_hello_deadline.erase(id)
+			if _peer != null and not players.has(id):
+				_peer.disconnect_peer(id)
+	_ping_acc += delta
+	if _ping_acc >= PING_EVERY and players.size() > 1:
+		_ping_acc = 0.0
+		_rpc_ping.rpc(now)
 
 
 func _host_process(delta: float) -> void:
@@ -181,8 +213,9 @@ func _host_process(delta: float) -> void:
 
 
 func _commit_frame() -> void:
-	var cmds: Array = _host_inbox.duplicate()
-	_host_inbox.clear()
+	var cmds: Array = NetRules.clamp_batch(_host_inbox).duplicate()
+	_host_inbox = _host_inbox.slice(cmds.size())   # excedente fica para o próximo commit
+	_pending_count.clear()
 	var frame_id := Game.frame
 	_rpc_commit.rpc(frame_id, cmds)   # call_remote: só para os outros pares
 	Game.step(cmds)
@@ -193,10 +226,15 @@ func _commit_frame() -> void:
 func _client_process() -> void:
 	while not _commit_queue.is_empty():
 		var c: Dictionary = _commit_queue.pop_front()
-		if int(c["frame"]) != Game.frame:
-			push_warning("Net: frame fora de ordem (esperado %d, veio %d); pedindo resync" % [Game.frame, int(c["frame"])])
+		var verdict := NetRules.classify_commit(Game.frame, int(c["frame"]))
+		if verdict == NetRules.Commit.DROP_OLD:
+			continue
+		if verdict == NetRules.Commit.RESYNC:
+			push_warning("Net: buraco de frames (esperado %d, veio %d); pedindo resync" % [Game.frame, int(c["frame"])])
 			_commit_queue.clear()
-			_rpc_request_resync.rpc_id(1)
+			if not _resync_wait:
+				_resync_wait = true
+				_rpc_request_resync.rpc_id(1)
 			return
 		Game.step(c["cmds"])
 		if Game.frame % HASH_EVERY_FRAMES == 0:
@@ -212,18 +250,36 @@ func _rpc_hello(version: int, player_name: String) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
+	_hello_deadline.erase(id)
+	if players.has(id):
+		return   # hello repetido
 	if version != PROTOCOL_VERSION:
-		_kick(id, "Versão do protocolo incompatível")
+		_kick(id, "Versão do protocolo incompatível (host %d, você %d)" % [PROTOCOL_VERSION, version])
 		return
 	if players.size() >= MAX_PLAYERS:
 		_kick(id, "Sala cheia")
 		return
-	var country := _pick_free_country()
+	var pname := NetRules.sanitize_name(player_name)
+	var alive: Array = []
+	for c in Game.countries:
+		if c.is_alive():
+			alive.append(c.id)
+	# Reconexão: o mesmo nome recupera o país reservado, se ainda livre e vivo.
+	var country := NetRules.pick_country(players, alive, int(_slots.get(pname, -1)))
 	if country < 0:
 		_kick(id, "Sem países livres")
 		return
-	players[id] = {"name": player_name, "country": country}
-	_rpc_welcome.rpc_id(id, players, Game.serialize_state(), country)
+	var taken_name := false
+	for pid in players:
+		if str(players[pid]["name"]) == pname:
+			taken_name = true
+	if taken_name:
+		pname = "%s (%d)" % [pname, id % 100]
+	players[id] = {"name": pname, "country": country, "ping": 0}
+	_slots[pname] = country
+	var snapshot := Game.serialize_state()   # antes do comando de humanos: ele chega no próximo commit
+	_rpc_welcome.rpc_id(id, players, snapshot, country)
+	_queue_humans()
 	_rpc_players.rpc(players)
 	players_changed.emit()
 
@@ -263,15 +319,20 @@ func _rpc_submit(cmd: Dictionary) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if not players.has(sender):
 		return
-	# O emissor só pode agir pelo próprio país.
-	if int(cmd.get("issuer", -1)) != int(players[sender]["country"]):
+	var why := NetRules.check_client_command(cmd, sender, players, HOST_ONLY_CMDS, FORBIDDEN_CMDS)
+	if why != "":
+		push_warning("Net: comando recusado de %d (%s)" % [sender, why])
 		return
-	var t := str(cmd.get("type", ""))
-	if t == Cmd.SET_SPEED and sender != 1:
-		return   # só o host controla a velocidade (por enquanto)
-	if t == Cmd.TRANSFER_PROVINCE:
-		return   # comando de debug nunca vem de clientes
+	var n: int = int(_pending_count.get(sender, 0)) + 1
+	_pending_count[sender] = n
+	if n > NetRules.MAX_PENDING_PER_PEER:
+		return   # inundação: descarta o excesso até o próximo commit
 	_host_inbox.append(cmd)
+
+
+## Host: publica a lista de humanos NO fluxo de commits (todos aplicam no mesmo frame).
+func _queue_humans() -> void:
+	_host_inbox.append({"type": NetRules.NET_HUMANS, "issuer": NetRules.HOST_ISSUER, "list": NetRules.humans_of(players)})
 
 
 ## Host -> clientes: comandos de um frame.
@@ -302,27 +363,58 @@ func _rpc_request_resync() -> void:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_resync(snapshot: Dictionary) -> void:
 	_commit_queue.clear()
+	_resync_wait = false
 	Game.load_state(snapshot)
+	if players.has(multiplayer.get_unique_id()):
+		Game.set_player_country(int(players[multiplayer.get_unique_id()]["country"]))
+
+
+## Host -> clientes: sonda de latência.
+@rpc("authority", "call_remote", "reliable")
+func _rpc_ping(host_ms: int) -> void:
+	_rpc_pong.rpc_id(1, host_ms)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_pong(host_ms: int) -> void:
+	if not is_host():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id):
+		return
+	var rtt := Time.get_ticks_msec() - host_ms
+	ping_ms[id] = NetRules.ewma_ms(int(ping_ms.get(id, 0)), rtt)
+	players[id]["ping"] = int(ping_ms[id])
+	ping_ms[1] = 0
+	_rpc_players.rpc(players)
+	ping_updated.emit()
 
 
 # ---------------------------------------------------------------------------
 # Conexão
 # ---------------------------------------------------------------------------
-func _on_peer_connected(_id: int) -> void:
-	pass   # o host só registra o jogador quando chega o _rpc_hello
+func _on_peer_connected(id: int) -> void:
+	# O host só registra o jogador quando chega o _rpc_hello; sem ele em 5 s, desconecta.
+	if is_host():
+		_hello_deadline[id] = Time.get_ticks_msec() + NetRules.HELLO_TIMEOUT_MS
 
 
 func _on_peer_disconnected(id: int) -> void:
 	if not is_host():
 		return
+	_hello_deadline.erase(id)
+	_pending_count.erase(id)
+	ping_ms.erase(id)
+	if not players.has(id):
+		return
 	players.erase(id)
+	_queue_humans()   # o país vira IA em todos os pares no mesmo frame; a vaga segue reservada pelo nome
 	_rpc_players.rpc(players)
 	players_changed.emit()
-	# TODO: transformar o país do jogador desconectado em IA.
 
 
 func _on_connected_to_server() -> void:
-	_rpc_hello.rpc_id(1, PROTOCOL_VERSION, local_name)
+	_rpc_hello.rpc_id(1, PROTOCOL_VERSION, NetRules.sanitize_name(local_name))
 
 
 func _on_connection_failed() -> void:
@@ -342,20 +434,14 @@ func _kick(id: int, reason: String) -> void:
 		_peer.disconnect_peer(id)
 
 
-func _pick_free_country() -> int:
-	var taken: Array[int] = []
-	for pid in players:
-		taken.append(int(players[pid]["country"]))
-	for c in Game.countries:
-		if c.is_alive() and not taken.has(c.id):
-			return c.id
-	return -1
-
-
 func _reset_sync() -> void:
 	_host_inbox.clear()
 	_commit_queue.clear()
 	_hash_log.clear()
+	_hello_deadline.clear()
+	_pending_count.clear()
+	_resync_wait = false
+	_ping_acc = 0.0
 	_frame_acc = 0.0
 
 

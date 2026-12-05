@@ -274,6 +274,8 @@ var player_country: int = 0
 var ai_notes: Dictionary = {}
 ## Teatros de guerra calculados pela IA por país (só exibição; fora do save e do hash).
 var ai_theaters: Dictionary = {}
+## Países controlados por humanos no online. Muda SÓ por comando do host dentro do commit, no mesmo frame em todos os pares.
+var net_humans: Array = []
 var lockstep: bool = false   # true quando o Net controla o avanço do tempo
 var world_seed: int = 1836
 var history: Dictionary = {}       # dados históricos de 1836 por tag (data/history_1836.json)
@@ -956,6 +958,18 @@ func apply_command(cmd: Dictionary) -> void:
 	cmd_seq += 1
 	var t: String = str(cmd.get("type", ""))
 	var issuer: int = int(cmd.get("issuer", -1))
+
+	if t == NetRules.NET_HUMANS:
+		if issuer != NetRules.HOST_ISSUER:
+			return
+		var lst: Array = []
+		for v in cmd.get("list", []):
+			var cid := int(v)
+			if cid >= 0 and cid < countries.size() and not lst.has(cid):
+				lst.append(cid)
+		lst.sort()
+		net_humans = lst
+		return
 
 	if t == Cmd.SET_SPEED:
 		speed = clampi(int(cmd.get("speed", 1)), 0, MAX_SPEED)
@@ -2782,11 +2796,8 @@ func _advance_armies() -> void:
 # ---------------------------------------------------------------------------
 ## Países controlados por jogadores (no online, vem da lista de jogadores, igual em todos).
 func is_human(cid: int) -> bool:
-	if Net.is_online():
-		for pid in Net.players.keys():
-			if int(Net.players[pid]["country"]) == cid:
-				return true
-		return false
+	if lockstep:
+		return net_humans.has(cid)
 	return cid == player_country
 
 
@@ -5769,6 +5780,8 @@ func state_hash() -> int:
 	for cw in civil_wars:
 		h = _mix(h, int(cw[0]) * 1000 + int(cw[1]) + int(cw[2]) * 1000000)
 	h = _mix(h, speed)
+	for hc in net_humans:
+		h = _mix(h, int(hc) + 7)
 	h = _mix(h, next_army_id)
 	for p in provinces:
 		h = _mix(h, p.owner_id)
@@ -6075,6 +6088,7 @@ func serialize_state() -> Dictionary:
 		"version": 2,
 		"tick": tick,
 		"frame": frame,
+		"net_humans": net_humans.duplicate(),
 		"speed": speed,
 		"date": clock.to_dict(),
 		"player": player_country,
@@ -6539,6 +6553,9 @@ func load_state(d: Dictionary) -> bool:
 
 	tick = int(d.get("tick", 0))
 	frame = int(d.get("frame", 0))
+	net_humans = []
+	for v in d.get("net_humans", []):
+		net_humans.append(int(v))
 	speed = clampi(int(d.get("speed", 1)), 0, MAX_SPEED)
 	clock.from_dict(d.get("date", {}))
 	player_country = int(d.get("player", player_country))

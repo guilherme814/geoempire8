@@ -43,7 +43,7 @@ scripts/map/               MAPA
   map_overlay.gd           seleção, marcadores e rota de exércitos (camada dinâmica)
   map_camera.gd            pan/pinça/inércia/zoom, toque curto = tap
 scripts/ui/hud.gd          HUD (topo, painel de província, exército, evento, impostos)
-scripts/net/p2p_network.gd PRÉ-ESTRUTURA do multiplayer P2P (autoload Net)
+scripts/net/p2p_network.gd multiplayer P2P por ENet (autoload Net); scripts/net/net_rules.gd regras puras (testadas)
 ```
 
 ### Regerar o mapa

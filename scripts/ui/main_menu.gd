@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal new_game_pressed
 signal continue_pressed
+signal host_requested(player_name: String, port: int)
+signal online_joined
 
 const VERSION_SUFFIX := " · Notas"
 const DRIFT_SECS := 16.0
@@ -289,8 +291,8 @@ func _build_menu() -> void:
 	var b_new := _menu_card("globe", "Novo Jogo", "Comece uma nova campanha")
 	b_new.pressed.connect(func(): new_game_pressed.emit())
 	col.add_child(b_new)
-	var b_mp := _menu_card("people", "Multijogador", "Em breve")
-	b_mp.disabled = true
+	var b_mp := _menu_card("people", "Multijogador", "Hospedar ou entrar por IP")
+	b_mp.pressed.connect(_show_multiplayer)
 	col.add_child(b_mp)
 	var b_opt := _menu_card("gear", "Configurações", "Personalize sua experiência")
 	b_opt.pressed.connect(_show_options)
@@ -710,6 +712,74 @@ func _upd_button(text: String, cb: Callable) -> void:
 	b.pressed.connect(cb)
 	_upd_body.add_child(b)
 
+
+
+## Painel Multijogador: apresenta e pede ações; quem decide é o Net (e o motor).
+func _show_multiplayer() -> void:
+	var body := _open_panel("Multijogador")
+	var info := UIKit.label("Cada jogador comanda um país; o anfitrião dita o ritmo do tempo. Funciona na mesma rede Wi-Fi ou por VPN (Tailscale/ZeroTier) / porta aberta. Recurso novo, ainda não testado em aparelhos reais.", 15, UIKit.TEXT_DIM)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(info)
+	body.add_child(UIKit.label("Seu nome", 16, UIKit.TEXT_DIM))
+	var name_in := LineEdit.new()
+	name_in.text = Net.local_name
+	name_in.max_length = NetRules.MAX_NAME
+	name_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(name_in)
+	body.add_child(UIKit.label("Porta", 16, UIKit.TEXT_DIM))
+	var port_in := LineEdit.new()
+	port_in.text = str(Net.DEFAULT_PORT)
+	port_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(port_in)
+	var msg := UIKit.label("", 16, UIKit.WARN)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var read_port := func() -> int:
+		var p := int(port_in.text.strip_edges())
+		return p if NetRules.valid_port(p) else -1
+	var b_host := UIKit.button("Hospedar partida (escolher país)", Vector2(0, 56))
+	b_host.pressed.connect(func():
+		var p: int = read_port.call()
+		if p < 0:
+			msg.text = "Porta inválida (use 1024–65535)."
+			return
+		Net.local_name = NetRules.sanitize_name(name_in.text)
+		_close_panel()
+		host_requested.emit(Net.local_name, p))
+	body.add_child(b_host)
+	body.add_child(HSeparator.new())
+	body.add_child(UIKit.label("Endereço do anfitrião (IP)", 16, UIKit.TEXT_DIM))
+	var addr_in := LineEdit.new()
+	addr_in.placeholder_text = "ex.: 192.168.0.10"
+	addr_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(addr_in)
+	var b_join := UIKit.button("Entrar na partida", Vector2(0, 56))
+	b_join.pressed.connect(func():
+		var p: int = read_port.call()
+		if p < 0:
+			msg.text = "Porta inválida (use 1024–65535)."
+			return
+		if not NetRules.valid_address(addr_in.text):
+			msg.text = "Endereço inválido."
+			return
+		Net.local_name = NetRules.sanitize_name(name_in.text)
+		var err: int = Net.join_game(addr_in.text.strip_edges(), p)
+		if err != OK:
+			msg.text = "Não foi possível iniciar a conexão (%s)." % error_string(err)
+			return
+		msg.text = "Conectando…"
+		b_join.disabled = true
+		var on_fail := func(reason: String):
+			msg.text = reason
+			if is_instance_valid(b_join):
+				b_join.disabled = false
+		Net.join_failed.connect(on_fail, CONNECT_ONE_SHOT)
+		var on_state := func(s: int):
+			if s == Net.State.CONNECTED:
+				online_joined.emit()
+		Net.state_changed.connect(on_state, CONNECT_ONE_SHOT))
+	body.add_child(b_join)
+	body.add_child(msg)
+	_add_close()
 
 
 func _show_options() -> void:

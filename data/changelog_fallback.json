@@ -1,8 +1,13 @@
 {
- "version": "0.65.0",
- "title": "GeoEmpire 8 — v0.65.0 (Correções e organização)",
- "body": "## Correções e organização\n- Efeitos de clima e detalhe de construções agora ativam na qualidade Alta (antes dependiam de um nível inexistente).\n- Removido código morto da interface de diplomacia.\n- Scripts geradores de dados movidos para `tools/data_gen/`; `__pycache__` ignorado.\n- Não validado no aparelho.",
+ "version": "0.66.0",
+ "title": "GeoEmpire 8 — v0.66.0 (Multijogador M1)",
+ "body": "## Multijogador (M1)\n- Novo painel **Multijogador** no menu: hospedar (escolhendo o país) ou entrar por IP e porta.\n- Lista de jogadores humanos agora vai dentro dos commits: quem cai vira IA no mesmo frame para todos; quem volta com o mesmo nome recupera o país.\n- Host mais robusto: valida e limita comandos, descarta commits repetidos, desconecta quem não se apresenta e mede o ping.\n- Testes automáticos das regras de rede e da repetição determinística.\n- Recurso novo, não testado em rede real nem no aparelho.",
  "history": [
+  {
+   "version": "0.65.0",
+   "title": "GeoEmpire 8 — v0.65.0 (Correções e organização)",
+   "body": "## Correções e organização\n- Efeitos de clima e detalhe de construções agora ativam na qualidade Alta (antes dependiam de um nível inexistente).\n- Removido código morto da interface de diplomacia.\n- Scripts geradores de dados movidos para `tools/data_gen/`; `__pycache__` ignorado.\n- Não validado no aparelho."
+  },
   {
    "version": "0.64.0",
    "title": "GeoEmpire 8 — v0.64.0 (Atlas diplomático, G6)",

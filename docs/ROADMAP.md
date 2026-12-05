@@ -139,3 +139,13 @@ Já existem `data/history_1836.json` (35 países + guerras iniciais), `real_econ
 | H3 | Ampliar países e campos (população urbana, dívida, comércio, doutrina militar) a partir de fontes com licença verificada | pendente |
 Atenção: fontes como Correlates of War, Maddison, Clio Infra e V-Dem têm condições de uso próprias (inclusive restrição a uso comercial); nenhum arquivo externo entra no jogo sem verificar a licença. A simulação continua livre para divergir da história real.
 
+
+## Multijogador (M)
+Modelo: lockstep determinístico; o host sequencia comandos (ENet por IP:porta). Regras puras e testáveis em `scripts/net/net_rules.gd`; transporte em `scripts/net/p2p_network.gd` (autoload `Net`).
+| Etapa | Entrega | Estado |
+|---|---|---|
+| M1 | Painel Multijogador; humanos deterministas no commit (`net_humans`, comando interno do host); queda vira IA; reconexão por nome; validação/limites no host; commits duplicados descartados; timeout de hello; ping; testes das regras e da repetição de commits | feita no código (v0.66.0); NÃO testada em rede real |
+| M2 | Lobby com lista de jogadores/ping na interface, chat, pausa/velocidade por votação | pendente |
+| M3 | Teste real LAN/VPN entre dois aparelhos; relato de latência e dessincronização | pendente (precisa do aparelho) |
+| M4 | WebRTC/sinalização para atravessar NAT; migração de host | pendente |
+Limites conhecidos: só o host muda a velocidade; sem chat; alianças com jogadores não existem no motor; save/continuar online não é suportado.

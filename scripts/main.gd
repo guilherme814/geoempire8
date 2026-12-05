@@ -13,6 +13,8 @@ var camera: MapCamera
 var hud: HUD
 var select: CountrySelect
 var menu: MainMenu
+var _host_port: int = 0
+var _known_players: Dictionary = {}
 var _splash: SplashScreen
 
 
@@ -75,6 +77,8 @@ func _boot(splash: SplashScreen) -> void:
 	Events.focus_province.connect(_on_focus_province)
 	hud.country_select_requested.connect(_open_country_select)
 	hud.main_menu_requested.connect(_open_main_menu)
+	Net.players_changed.connect(_on_net_players_changed)
+	Net.join_failed.connect(func(reason: String): Events.notice.emit(reason))
 
 	if Net.is_online():
 		# Online o país vem do lobby: enquadra a capital direto.
@@ -102,6 +106,9 @@ func _is_over_ui(pos: Vector2) -> bool:
 
 func _open_main_menu() -> void:
 	Events.trace.emit("tela", "Menu principal")
+	if Net.state != Net.State.OFFLINE:
+		Net.leave()
+		Game.slice_months = true
 	if menu != null and is_instance_valid(menu) and menu.active:
 		return
 	if select != null and is_instance_valid(select):
@@ -114,6 +121,8 @@ func _open_main_menu() -> void:
 	menu.camera = camera
 	menu.new_game_pressed.connect(_on_menu_new_game)
 	menu.continue_pressed.connect(_on_menu_continue)
+	menu.host_requested.connect(_on_menu_host)
+	menu.online_joined.connect(_on_menu_joined)
 	add_child(menu)
 	camera.focus_rect(Rect2(Vector2.ZERO, Game.map_size), 1.0)
 
@@ -123,6 +132,38 @@ func _on_menu_new_game() -> void:
 	if menu != null and is_instance_valid(menu):
 		menu.close()
 	_open_country_select()
+
+
+func _on_menu_host(_player_name: String, port: int) -> void:
+	Events.trace.emit("tela", "Hospedar partida (porta %d)" % port)
+	_host_port = port
+	if menu != null and is_instance_valid(menu):
+		menu.close()
+	_open_country_select()
+
+
+func _on_menu_joined() -> void:
+	Events.trace.emit("tela", "Entrou na partida online")
+	if menu != null and is_instance_valid(menu):
+		menu.close()
+	Game.slice_months = false
+	hud.set_ui_visible(true)
+	_on_player_changed(Game.player_country)
+	Events.notice.emit("Conectado. Você governa %s." % Game.countries[Game.player_country].name)
+
+
+## Avisa quando alguém entra ou sai (a lista vem do host).
+func _on_net_players_changed() -> void:
+	var now := {}
+	for pid in Net.players:
+		now[int(pid)] = str(Net.players[pid]["name"])
+	for pid in now:
+		if not _known_players.has(pid) and _known_players.size() > 0:
+			Events.notice.emit("%s entrou na partida." % now[pid])
+	for pid in _known_players:
+		if not now.has(pid) and now.size() > 0:
+			Events.notice.emit("%s saiu; o país passa para a IA." % _known_players[pid])
+	_known_players = now
 
 
 func _on_menu_continue() -> void:
@@ -145,6 +186,16 @@ func _open_country_select() -> void:
 
 
 func _on_select_finished() -> void:
+	if _host_port > 0:
+		var port := _host_port
+		_host_port = 0
+		Game.slice_months = false
+		var err: int = Net.host_game(port, Game.player_country)
+		if err != OK:
+			Game.slice_months = true
+			Events.notice.emit("Não foi possível hospedar (%s)." % error_string(err))
+		else:
+			Events.notice.emit("Partida hospedada na porta %d. Os outros entram pelo seu IP." % port)
 	Events.trace.emit("tela", "País escolhido: %s" % Game.countries[Game.player_country].tag)
 	select = null
 	if not Onboarding.tutorial_done():

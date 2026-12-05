@@ -123,7 +123,7 @@ Pesquisa de referência (Victoria 3 e história econômica): `docs/ECONOMIA_PESQ
 | Fase | Entrega | Estado |
 |---|---|---|
 | G1 | Central de Guerra + componentes compartilhados (abas, cartões) | feita no código (v0.59.0); falta validar no aparelho |
-| G2 | Cartões e detalhes dos exércitos (comandante, composição) | pendente |
+| G2 | Detalhes dos exércitos (rota, vizinhança, cerco, custo) | feita no código (v0.60.0); comandante/composição não existem no motor |
 | G3 | Central de conflitos (aliados, objetivos, histórico) | pendente: o motor não guarda histórico de batalhas nem objetivos |
 | G4 | Redesign das Relações Exteriores | pendente |
 | G5 | Dossiês diplomáticos | pendente |

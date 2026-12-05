@@ -69,6 +69,7 @@ var _inset: Vector4 = Vector4.ZERO   # esquerda, topo, direita, base (área segu
 # Barra superior
 var _bar: PanelContainer
 var _war_hub: WarHub
+var _info_lift := 0.0
 var _top_row: HBoxContainer
 var _top_frame: PanelContainer
 var _density := 0
@@ -2586,6 +2587,15 @@ func _place_info_panel() -> void:
 	var w: float = _info_panel.offset_right - _info_panel.offset_left
 	_info_panel.offset_left = left
 	_info_panel.offset_right = left + w
+	# Se o cartão invade horizontalmente a barra inferior (Governo/Recursos/...), sobe acima dela.
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var dock_left: float = vp.x * 0.5 - minf(290.0, vp.x * 0.4) - _inset.x
+	var lift: float = 0.0
+	if left + w > dock_left:
+		lift = UiLayout.dock_button_h(vp.y) + 14.0
+	_info_lift = lift
+	_info_panel.offset_top = -(MARGIN + lift)
+	_info_panel.offset_bottom = -(MARGIN + lift)
 
 
 ## Limita a altura do cartão da província ao espaço livre (rola o resto) para nunca cobrir a barra superior.
@@ -2594,7 +2604,7 @@ func _fit_info_panel() -> void:
 	if _info_panel == null or not _info_panel.visible:
 		return
 	_place_info_panel()
-	var avail: float = _body.size.y - 2.0 * MARGIN - _info_head.size.y - 16.0
+	var avail: float = _body.size.y - 2.0 * MARGIN - _info_lift - _info_head.size.y - 16.0
 	var need: float = _info_inner.get_combined_minimum_size().y
 	_info_scroll.custom_minimum_size.y = clampf(need, 80.0, maxf(120.0, avail))
 

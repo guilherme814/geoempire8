@@ -97,3 +97,47 @@ static func logistics(g: Object, me: int) -> Dictionary:
 		"avg_supply": (weighted / regs) if regs > 0 else 100,
 		"depots": depots, "worst": worst.slice(0, 5),
 	}
+
+
+## Detalhe de um exército (só leitura): rota, vizinhança hostil, cerco e custo médio por regimento.
+static func army_detail(g: Object, aid: int) -> Dictionary:
+	var a: Army = g.armies.get(aid)
+	if a == null:
+		return {}
+	var me: int = a.owner_id
+	var p: Province = g.provinces[a.province_id]
+	var route: Array = []
+	for pid in a.path:
+		route.append(str(g.provinces[int(pid)].name))
+	var enemy_here := 0
+	var enemy_near := 0
+	for o in g.armies.values():
+		var oa: Army = o
+		if oa.owner_id == me or not g.at_war(me, oa.owner_id):
+			continue
+		if oa.province_id == a.province_id:
+			enemy_here += oa.regiments
+		elif p.neighbors.has(oa.province_id):
+			enemy_near += oa.regiments
+	var siege: Dictionary = {}
+	if g.sieges.has(a.province_id):
+		var sg: Dictionary = g.sieges[a.province_id]
+		siege = {"by": int(sg["by"]), "days": int(sg.get("days", 0)), "by_name": str(g.countries[int(sg["by"])].name)}
+	var e: Dictionary = g.estimate_monthly(g.countries[me])
+	var regs_total: int = maxi(1, regiments_of(g, me))
+	var hostile_border := false
+	for qi in p.neighbors:
+		var q: Province = g.provinces[int(qi)]
+		if q.owner_id >= 0 and q.owner_id != me and g.at_war(me, q.owner_id):
+			hostile_border = true
+	return {
+		"id": aid, "regs": a.regiments, "men": a.men(), "prov_name": str(p.name),
+		"prov_owner": str(g.countries[p.owner_id].name) if p.owner_id >= 0 else "sem dono",
+		"own_land": p.owner_id == me, "manpower": int(p.manpower),
+		"route": route, "eta": int(g.eta_days(a)) if a.is_moving() else 0,
+		"enemy_here": enemy_here, "enemy_near": enemy_near, "siege": siege,
+		"hostile_border": hostile_border,
+		"upkeep_each": int(e["upkeep_army"]) / regs_total,
+		"order": str(g.ai_notes.get(aid, "")) if g.countries[me].auto_front else "",
+		"supply": a.supply, "supply_label": str(g.supply_label(a.supply)),
+	}

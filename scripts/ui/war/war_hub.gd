@@ -10,6 +10,7 @@ var _tabs: SegmentedTabs
 var _summary: HBoxContainer
 var _content: VBoxContainer
 var _confirm_disband := -1
+var _open_army := -1
 
 
 func _ready() -> void:
@@ -85,10 +86,17 @@ func _armies_tab(me: int) -> void:
 		srow.add_child(UIKit.label("%d%% (%s)" % [int(r["supply"]), str(r["supply_label"])], 15, StatusCard.color_for_ratio(int(r["supply"]))))
 		if bool(r["attrition"]):
 			col.add_child(StatusCard.note("Abaixo de 75%: o exército perde regimentos todo mês.", UIKit.NEG, 14))
+		if _open_army == int(r["id"]):
+			_army_detail(col, int(r["id"]))
 		var brow := HBoxContainer.new()
 		brow.add_theme_constant_override("separation", 6)
 		col.add_child(brow)
 		var aid: int = int(r["id"])
+		var det := UIKit.button("Ocultar detalhes" if _open_army == aid else "Detalhes", Vector2(0, 42))
+		det.pressed.connect(func():
+			_open_army = -1 if _open_army == aid else aid
+			refresh())
+		brow.add_child(det)
 		var see := UIKit.button("Ver no mapa", Vector2(130, 42))
 		see.pressed.connect(func(): focus_army.emit(aid))
 		brow.add_child(see)
@@ -183,3 +191,31 @@ func _logistics_tab(lg: Dictionary) -> void:
 		var see := UIKit.button("Ver", Vector2(70, 38))
 		see.pressed.connect(func(): focus_army.emit(aid))
 		line.add_child(see)
+
+
+func _army_detail(col: VBoxContainer, aid: int) -> void:
+	var d := WarData.army_detail(Game, aid)
+	if d.is_empty():
+		return
+	col.add_child(HSeparator.new())
+	col.add_child(UIKit.kv_row("Local", "%s (%s)" % [str(d["prov_name"]), "seu território" if bool(d["own_land"]) else str(d["prov_owner"])], UIKit.TEXT, 16))
+	col.add_child(UIKit.kv_row("Mão de obra local", "%d" % int(d["manpower"]), UIKit.TEXT, 16))
+	col.add_child(UIKit.kv_row("Custo médio", "%s por regimento/mês (média nacional)" % Money.fmt(int(d["upkeep_each"])), UIKit.TEXT, 16))
+	var route: Array = d["route"]
+	if route.is_empty():
+		col.add_child(StatusCard.note("Parado. Toque numa província no mapa para marchar.", UIKit.TEXT_DIM, 14))
+	else:
+		var shown: Array = route.slice(0, 6)
+		col.add_child(StatusCard.note("Rota (%d dias): %s%s" % [int(d["eta"]), " → ".join(PackedStringArray(shown)), " → …" if route.size() > 6 else ""], UIKit.TEXT, 15))
+	if int(d["enemy_here"]) > 0:
+		col.add_child(StatusCard.note("Inimigos na mesma província: %d regimento(s)." % int(d["enemy_here"]), UIKit.NEG, 15))
+	if int(d["enemy_near"]) > 0:
+		col.add_child(StatusCard.note("Inimigos em províncias vizinhas: %d regimento(s)." % int(d["enemy_near"]), UIKit.GOLD, 15))
+	if bool(d["hostile_border"]) and int(d["enemy_here"]) == 0 and int(d["enemy_near"]) == 0:
+		col.add_child(StatusCard.note("Em fronteira com território inimigo.", UIKit.GOLD, 15))
+	var sg: Dictionary = d["siege"]
+	if not sg.is_empty():
+		col.add_child(StatusCard.note("Província sob cerco de %s há %d dias." % [str(sg["by_name"]), int(sg["days"])], UIKit.NEG, 15))
+	if str(d["order"]) != "":
+		col.add_child(StatusCard.note("Ordem da frente automática: %s" % str(d["order"]), UIKit.GOLD, 15))
+	col.add_child(StatusCard.note("Comandantes e tipos de unidade ainda não existem no motor: todo regimento é igual.", UIKit.TEXT_DIM, 13))

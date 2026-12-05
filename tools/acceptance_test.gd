@@ -2498,5 +2498,18 @@ func _war_central() -> void:
 	check("guerra: logistica conta exercito com abastecimento baixo", int(lg["low"]) >= 1 and int(lg["regiments"]) >= 3 and int(lg["avg_supply"]) <= 100)
 	check("guerra: logistica lista os mais pressionados", lg["worst"].size() >= 1 and int(lg["worst"][0]["supply"]) <= 50)
 	check("guerra: regimentos de um pais somam seus exercitos", WarData.regiments_of(g, me) >= 3)
+	var det := WarData.army_detail(g, 9999)
+	check("guerra: detalhe do exercito traz local, custo e rota vazia", not det.is_empty() and det["regs"] == 3 and det["route"].is_empty() and int(det["upkeep_each"]) >= 0 and det["prov_name"] == str(g.provinces[a.province_id].name))
+	var foe := Army.new()
+	foe.id = 9998
+	foe.owner_id = tgt
+	foe.province_id = a.province_id
+	foe.regiments = 4
+	g.armies[foe.id] = foe
+	check("guerra: detalhe conta inimigos na mesma provincia", int(WarData.army_detail(g, 9999)["enemy_here"]) == 4)
+	foe.province_id = int(g.provinces[a.province_id].neighbors[0])
+	check("guerra: detalhe conta inimigos em provincia vizinha", int(WarData.army_detail(g, 9999)["enemy_near"]) == 4 and int(WarData.army_detail(g, 9999)["enemy_here"]) == 0)
+	check("guerra: detalhe de exercito inexistente e vazio", WarData.army_detail(g, 123456).is_empty())
+	g.armies.erase(9998)
 	g.armies.erase(9999)
 	g.load_state(blob)

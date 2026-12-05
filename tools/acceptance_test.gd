@@ -697,6 +697,7 @@ func run_all() -> void:
 	_update_compat()
 	_ui_layout()
 	_war_central()
+	_diplomacy_central()
 	_money()
 
 
@@ -2536,4 +2537,53 @@ func _war_central() -> void:
 	check("guerra: lista de cercos traz dias e lado", sl.size() == 1 and bool(sl[0]["by_me"]) and int(sl[0]["days"]) == 12)
 	check("guerra: cerco marcado no mapa", WarData.war_map(g, me).get(int(sl[0]["pid"]), "") == "siege")
 	g.armies.erase(9999)
+	g.load_state(blob)
+
+
+func _diplomacy_central() -> void:
+	var me: int = g.player_country
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var tgt := -1
+	for c in g.countries:
+		if c.is_alive() and c.id != me and not g.at_war(me, c.id) and g.can_declare_war(me, c.id):
+			tgt = c.id
+			break
+	check("diplomacia: ha alvo para o teste", tgt >= 0)
+	if tgt < 0:
+		return
+	check("diplomacia: situacao neutra antes da guerra", DiplomacyData.status(g, me, tgt)["kind"] in ["neutral", "embargo", "truce"])
+	var all := DiplomacyData.directory(g, me, 0)
+	var sorted_ok := true
+	for i in range(1, all.size()):
+		if int(all[i - 1]["pr"]) > int(all[i]["pr"]):
+			sorted_ok = false
+	check("diplomacia: diretorio lista todos vivos, em ordem de prioridade", all.size() >= 5 and sorted_ok)
+	var groups := DiplomacyData.action_groups(g, me, tgt)
+	var titles: Array = []
+	var by_id := {}
+	for gr in groups:
+		titles.append(str(gr["title"]))
+		for a in gr["actions"]:
+			by_id[str(a["id"])] = a
+	check("diplomacia: grupos Relacoes, Tratados, Estrategia e Guerra", titles == ["Relações", "Tratados e alianças", "Estratégia", "Guerra e vassalagem"])
+	check("diplomacia: disponibilidade vem dos can_* do motor", bool(by_id["improve"]["enabled"]) == g.can_improve(me, tgt) and bool(by_id["aid"]["enabled"]) == g.can_send_aid(me, tgt) and bool(by_id["declare"]["enabled"]) == g.can_declare_war(me, tgt) and bool(by_id["treaty_0"]["enabled"]) == g.can_treaty(me, tgt, 0) and bool(by_id["embargo"]["enabled"]) == g.can_embargo(me, tgt) and bool(by_id["justify"]["enabled"]) == g.can_justify(me, tgt))
+	check("diplomacia: comandos sao os de Cmd", by_id["declare"]["cmd"] == Cmd.declare_war(tgt) and by_id["improve"]["cmd"] == Cmd.improve_relations(tgt))
+	check("diplomacia: requisito de aliança mostra a opinião do motor", str(by_id["alliance"]["hint"]).contains(str(g.ALLIANCE_MIN_OPINION)))
+	var sm0 := DiplomacyData.summary(g, me)
+	g._start_war(me, tgt)
+	check("diplomacia: guerra muda situacao, resumo e filtro Em guerra", DiplomacyData.status(g, me, tgt)["kind"] == "war" and int(DiplomacyData.summary(g, me)["wars"]) == int(sm0["wars"]) + 1 and DiplomacyData.directory(g, me, 2).size() >= 1 and int(DiplomacyData.directory(g, me, 2)[0]["id"]) in g.wars_of(me))
+	check("diplomacia: em guerra o primeiro da lista e o inimigo", int(DiplomacyData.directory(g, me, 0)[0]["pr"]) == 0)
+	var peace := DiplomacyData.peace_rows(g, me, tgt)
+	var peace_ok := peace.size() == 4
+	for pr in peace:
+		if bool(pr["ok"]) != g.can_peace_term(me, tgt, str(pr["id"])):
+			peace_ok = false
+	check("diplomacia: termos de paz seguem o motor", peace_ok)
+	var gr2 := DiplomacyData.action_groups(g, me, tgt)
+	var has_declare := false
+	for gr in gr2:
+		for a in gr["actions"]:
+			if str(a["id"]) == "declare":
+				has_declare = true
+	check("diplomacia: em guerra nao oferece declarar guerra", not has_declare)
 	g.load_state(blob)

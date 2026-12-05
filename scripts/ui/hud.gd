@@ -128,7 +128,7 @@ var _build_panel: PanelContainer
 var _build_head: Label
 var _build_rows: VBoxContainer
 var _build_tab_btns: Dictionary = {}
-var _diplo_target: int = -1
+var _dip_hub: DiplomacyHub
 var _win_sizes: Dictionary = {}   # janela -> tamanho desejado
 var _build_scroll: ScrollContainer
 var _build_open: Dictionary = {}   # kind -> detalhes expandidos
@@ -840,7 +840,9 @@ func _build_windows() -> void:
 	_make_window("politics", "Política interna", Vector2(900, 540), "scales")
 	_make_window("leaders", "Governantes", Vector2(1000, 640), "crown")
 	_make_window("laws", "Leis", Vector2(1040, 560), "scroll")
-	_make_window("diplo", "Diplomacia", Vector2(980, 600), "flag")
+	var dip_body := _make_window("diplo", "Relações Exteriores", Vector2(1040, 620), "flag")
+	_dip_hub = DiplomacyHub.new()
+	dip_body.add_child(_dip_hub)
 	var war_body := _make_window("war", "Central de Guerra", Vector2(940, 600), "sword")
 	_war_hub = WarHub.new()
 	_war_hub.focus_army.connect(func(aid: int):
@@ -3352,7 +3354,7 @@ func _on_diplo_pressed() -> void:
 
 
 func _open_diplomacy(target: int) -> void:
-	_diplo_target = target
+	_dip_hub.target = target
 	if not _windows["diplo"].visible:
 		_toggle_window("diplo")
 	else:
@@ -3402,203 +3404,8 @@ func _on_ally_pressed() -> void:
 # ---------------------------------------------------------------------------
 # Diplomacia: relações, alianças, guerra, paz com termos, vassalos e anexação
 # ---------------------------------------------------------------------------
-func _diplo_status(me: int, t: int) -> Array:
-	var tc := Game.countries[t]
-	if Game.at_war(me, t):
-		return ["Em guerra", UIKit.NEG]
-	if tc.overlord == me:
-		return ["Seu vassalo", UIKit.GOLD_BRIGHT]
-	if Game.countries[me].overlord == t:
-		return ["Seu suserano", UIKit.GOLD_BRIGHT]
-	if tc.overlord >= 0:
-		return ["Vassalo de %s" % Game.countries[tc.overlord].name, UIKit.GOLD]
-	if Game.allied(me, t):
-		return ["Aliado", UIKit.POS]
-	if Game.embargoes.has(me * 1000 + t) or Game.embargoes.has(t * 1000 + me):
-		return ["Embargo", UIKit.WARN]
-	if Game.truce_left(me, t) > 0:
-		return ["Trégua (%d dias)" % Game.truce_left(me, t), UIKit.TEXT_DIM]
-	return ["Neutro", UIKit.TEXT]
-
-
-func _war_block_reason(me: int, t: int) -> String:
-	if Game.countries[me].overlord >= 0:
-		return "Vassalos não declaram guerra."
-	if Game.countries[t].overlord == me:
-		return "Não se ataca o próprio vassalo."
-	if Game.allied(me, t):
-		return "Rompa a aliança antes."
-	if Game.truce_left(me, t) > 0:
-		return "Trégua por mais %d dias." % Game.truce_left(me, t)
-	return ""
-
-
 func _refresh_diplomacy() -> void:
-	var body: VBoxContainer = _win_bodies["diplo"]
-	UIKit.clear(body)
-	var me := Game.player_country
-	var mc := Game.countries[me]
-	var line := PackedStringArray()
-	if mc.overlord >= 0:
-		line.append("Vassalo de %s (tributo de %d%% da renda)" % [Game.countries[mc.overlord].name, Game.VASSAL_TRIBUTE_PCT])
-	var vs := Game.vassals_of(me)
-	if not vs.is_empty():
-		line.append("%d vassalo(s)" % vs.size())
-	line.append("%d aliado(s)" % Game.allies_of(me).size())
-	line.append("%d guerra(s)" % Game.wars_of(me).size())
-	body.add_child(UIKit.label(" · ".join(line), 16, UIKit.TEXT_DIM))
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 12)
-	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(cols)
-
-	var left := _card(cols, "Países", "globe")
-	left.get_parent().custom_minimum_size = Vector2(330, 0)
-	var rows: Array = []
-	for c in Game.countries:
-		if c.id == me or not c.is_alive():
-			continue
-		var st := _diplo_status(me, c.id)
-		var pr := 3
-		if Game.at_war(me, c.id):
-			pr = 0
-		elif c.overlord == me or mc.overlord == c.id:
-			pr = 1
-		elif Game.allied(me, c.id):
-			pr = 2
-		rows.append({"id": c.id, "pr": pr, "op": Game.opinion(me, c.id), "st": st})
-	rows.sort_custom(_diplo_less)
-	if _diplo_target < 0 or _diplo_target == me or not Game.countries[_diplo_target].is_alive():
-		_diplo_target = int(rows[0]["id"]) if not rows.is_empty() else -1
-	for r in rows:
-		var rc := Game.countries[int(r["id"])]
-		var b := Button.new()
-		b.flat = true
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = "%s — %s (%+d)" % [rc.name, str((r["st"] as Array)[0]), int(r["op"])]
-		b.add_theme_font_size_override("font_size", 16)
-		b.add_theme_color_override("font_color", (r["st"] as Array)[1])
-		if int(r["id"]) == _diplo_target:
-			b.add_theme_color_override("font_color", UIKit.GOLD_BRIGHT)
-			b.text = "▶ " + b.text
-		b.pressed.connect(_on_diplo_pick.bind(int(r["id"])))
-		left.add_child(b)
-
-	var right_box := VBoxContainer.new()
-	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_box.add_theme_constant_override("separation", 10)
-	cols.add_child(right_box)
-	if _diplo_target >= 0:
-		_diplo_detail(right_box, me, _diplo_target)
-
-
-func _diplo_less(x: Dictionary, y: Dictionary) -> bool:
-	if int(x["pr"]) != int(y["pr"]):
-		return int(x["pr"]) < int(y["pr"])
-	if int(x["op"]) != int(y["op"]):
-		return int(x["op"]) > int(y["op"])
-	return int(x["id"]) < int(y["id"])
-
-
-func _on_diplo_pick(id: int) -> void:
-	_diplo_target = id
-	_refresh_diplomacy()
-
-
-func _diplo_detail(parent: VBoxContainer, me: int, t: int) -> void:
-	var tc := Game.countries[t]
-	var st := _diplo_status(me, t)
-	var card := _card(parent, tc.name, "flag")
-	card.add_child(UIKit.kv_row("Situação", str(st[0]), st[1]))
-	var op := Game.opinion(me, t)
-	card.add_child(UIKit.kv_row("Opinião sobre você", "%+d" % op, UIKit.POS if op > 10 else (UIKit.NEG if op < -10 else UIKit.TEXT)))
-	var inf: int = tc.infamy
-	var inf_state := "pária" if inf >= Game.INFAMY_PARIAH else ("mal visto" if inf >= Game.INFAMY_BAD else "respeitado")
-	card.add_child(UIKit.kv_row("Infâmia", "%d (%s)" % [inf, inf_state], UIKit.NEG if inf >= Game.INFAMY_BAD else UIKit.TEXT))
-	card.add_child(UIKit.kv_row("Províncias · exércitos · navios", "%d · %d · %d" % [tc.province_ids.size(), Game.regiments_of(t), tc.ships]))
-	card.add_child(UIKit.kv_row("Seu exército · navios", "%d · %d" % [Game.regiments_of(me), Game.countries[me].ships]))
-	if tc.overlord == me:
-		var left_days := maxi(0, Game.ANNEX_MIN_DAYS - (Game.tick - tc.overlord_since))
-		card.add_child(UIKit.kv_row("Tributo mensal", Money.fmt(maxi(0, tc.last_income) * Game.VASSAL_TRIBUTE_PCT / 100), UIKit.POS))
-		card.add_child(UIKit.kv_row("Anexação", "pronta" if left_days == 0 else "em %d dias" % left_days))
-
-	var acts := _card(parent, "Ações", "scroll")
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	acts.add_child(grid)
-	var bs := Vector2(210, 46)
-	var at_war := Game.at_war(me, t)
-	var b1 := _info_button("Melhorar relações (%d)" % Game.IMPROVE_COST, bs, _diplo_cmd.bind(Cmd.improve_relations(t)), grid)
-	b1.disabled = not Game.can_improve(me, t)
-	var b1b := _info_button("Enviar ajuda (%d)" % Game.AID_COST, bs, _diplo_cmd.bind(Cmd.send_aid(t)), grid)
-	b1b.disabled = not Game.can_send_aid(me, t)
-	b1b.tooltip_text = "O país recebe %d de ouro e a opinião dele sobre você sobe %d." % [Game.AID_GIFT, Game.AID_OPINION]
-	var spy_names := ["Roubar tecnologia", "Sabotar economia", "Insuflar revolta"]
-	for oi in 3:
-		var sb := _info_button("%s (%d)" % [spy_names[oi], Game.SPY_COST], bs, _diplo_cmd.bind(Cmd.spy(t, oi)), grid)
-		sb.disabled = not Game.can_spy(me, t)
-		sb.tooltip_text = "Espionagem: chance base %d%% (alfabetização pesa). Falhar custa %d de opinião. Espera: %d meses (restam %d)." % [int(Game.SPY_CHANCE[oi]), Game.SPY_CAUGHT_OPINION, Game.SPY_COOLDOWN, Game.countries[me].spy_cd]
-	var jb := _info_button("Justificar guerra (%d)" % Game.JUSTIFY_COST, bs, _diplo_cmd.bind(Cmd.justify(t)), grid)
-	jb.disabled = not Game.can_justify(me, t)
-	if Game.has_cb(me, t):
-		jb.text = "Casus belli pronto"
-	elif Game.cb_pending_days(me, t) > 0:
-		jb.text = "Justificando (%d dias)" % Game.cb_pending_days(me, t)
-	jb.tooltip_text = "Com casus belli, declarar guerra não gera infâmia e as potências não formam coalizão contra você. Pronto em %d dias, vale %d dias." % [Game.JUSTIFY_DAYS, Game.CB_VALID_DAYS]
-	for tk in 2:
-		var active: bool = Game.treaty_active(me, t, tk)
-		var tb: Button
-		if active:
-			tb = _info_button("Romper: %s" % Game.TREATY_NAMES[tk], bs, _diplo_cmd.bind(Cmd.break_treaty(t, tk)), grid)
-			tb.tooltip_text = "Vence em %d dias. Romper o pacto custa %d de infâmia e %d de opinião." % [int(Game.treaties.get(Game._pair(me, t) * 10 + tk, 0)) - Game.tick, Game.PACT_BREAK_INFAMY, Game.PACT_BREAK_OPINION] if tk == 0 else "Vence em %d dias." % (int(Game.treaties.get(Game._pair(me, t) * 10 + tk, 0)) - Game.tick)
-		else:
-			tb = _info_button("%s (%d)" % [Game.TREATY_NAMES[tk], int(Game.TREATY_COST[tk])], bs, _diplo_cmd.bind(Cmd.propose_treaty(t, tk)), grid)
-			tb.disabled = not Game.can_treaty(me, t, tk)
-			tb.tooltip_text = "Exige opinião %d. Dura %d dias. %s" % [int(Game.TREATY_MIN_OPINION[tk]), Game.TREATY_DAYS, "Bloqueia declarações de guerra entre os dois." if tk == 0 else "+%d%% de comércio para cada lado (máx. 3 acordos)." % Game.TREATY_TRADE_PCT]
-	var is_ally := Game.allied(me, t)
-	var vassal_pair := tc.overlord == me or Game.countries[me].overlord == t
-	var b2 := _info_button("Romper aliança" if is_ally else "Propor aliança", bs,
-		_diplo_cmd.bind(Cmd.break_alliance(t) if is_ally else Cmd.propose_alliance(t)), grid)
-	b2.disabled = vassal_pair or (not is_ally and not Game.can_ally(me, t))
-	var has_emb := Game.embargoes.has(me * 1000 + t)
-	var b3 := _info_button("Suspender embargo" if has_emb else "Embargar", bs,
-		_diplo_cmd.bind(Cmd.lift_embargo(t) if has_emb else Cmd.embargo(t)), grid)
-	b3.disabled = not has_emb and not Game.can_embargo(me, t)
-	if not at_war:
-		var b4 := _info_button("Declarar guerra", bs, _diplo_cmd.bind(Cmd.declare_war(t)), grid)
-		b4.disabled = not Game.can_declare_war(me, t)
-		var why := _war_block_reason(me, t)
-		if why != "":
-			acts.add_child(UIKit.label(why, 14, UIKit.TEXT_DIM))
-	if tc.overlord == me:
-		var b5 := _info_button("Anexar vassal (%s)" % Money.fmt(Game.annex_cost(t)), bs, _diplo_cmd.bind(Cmd.annex_vassal(t)), grid)
-		b5.disabled = not Game.can_annex_vassal(me, t)
-		_info_button("Libertar vassal", bs, _diplo_cmd.bind(Cmd.release_vassal(t)), grid)
-
-	if at_war:
-		var wc := _card(parent, "Guerra e paz", "sword")
-		var mine_sc := Game.war_score(me, t)
-		var their_sc := Game.war_score(t, me)
-		wc.add_child(UIKit.kv_row("Pontuação de guerra (você × eles)", "%d × %d" % [mine_sc, their_sc], UIKit.POS if mine_sc > their_sc else UIKit.NEG))
-		if not Game.is_human(t):
-			var wl: String = AiDiplomacy.willingness(Game, t, me)
-			wc.add_child(UIKit.kv_row("Disposição a negociar", wl.capitalize(), UIKit.POS if wl == "alta" else (UIKit.TEXT if wl == "média" else UIKit.NEG)))
-		var left_d := Game.WAR_MIN_DAYS - Game.war_days(me, t)
-		if left_d > 0:
-			wc.add_child(UIKit.label("Paz possível em %d dias." % left_d, 15, UIKit.TEXT_DIM))
-		var wg := GridContainer.new()
-		wg.columns = 2
-		wg.add_theme_constant_override("h_separation", 8)
-		wg.add_theme_constant_override("v_separation", 8)
-		wc.add_child(wg)
-		for o in Game.peace_options(me, t):
-			var need := int(o["need"])
-			var label := str(o["label"]) + ("" if need == 0 else " (≥%d)" % need)
-			var pb := _info_button(label, bs, _diplo_cmd.bind(Cmd.make_peace(t, str(o["id"]))), wg)
-			pb.disabled = not bool(o["ok"])
-		wc.add_child(UIKit.label("Conquistar províncias, cercar e tomar a capital aumenta a pontuação.", 14, UIKit.TEXT_DIM))
+	_dip_hub.refresh()
 
 
 func _diplo_cmd(cmd: Dictionary) -> void:

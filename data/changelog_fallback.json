@@ -1,8 +1,13 @@
 {
- "version": "0.61.0",
- "title": "GeoEmpire 8 — v0.61.0 (Guerra G3: central de conflitos)",
- "body": "## Central de conflitos\n- A aba **Guerras** abre com o **conflito**: os dois lados com participantes (você, aliados, vassalos), regimentos e navios.\n- Cada frente mostra **territórios tomados** por cada lado, **cercos** (dias e regimentos no local), placar e termos de paz.\n- Novo modo de mapa **Guerra** (botão \"Mostrar no mapa\" ou o botão Mapa): seu território, aliados, inimigo, tomados e cercos em cores, com **legenda recolhível**.\n- Sem histórico de batalhas nem objetivos de guerra (o motor não guarda). Não validado no aparelho.",
+ "version": "0.62.0",
+ "title": "GeoEmpire 8 — v0.62.0 (Relações Exteriores, G4)",
+ "body": "## Relações Exteriores redesenhadas\n- Janela **Relações Exteriores** com resumo (aliados, vassalos, guerras, tratados, embargos, infâmia) e **diretório com filtros** (Todos, Aliados, Guerra, Tratados) e rolagem própria.\n- Ficha do país com abas: **Visão geral** (relação, poder comparado, acordos vigentes, vassalagem), **Ações** em grupos (Relações, Tratados e alianças, Estratégia, Guerra e vassalagem) e **Guerra e paz**.\n- Cada ação mostra o requisito ou efeito logo abaixo (não depende de tooltip) e explica por que está indisponível. Aliança com jogador humano avisa que o motor ainda não suporta.\n- Mesmos comandos e regras de antes. Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.61.0",
+   "title": "GeoEmpire 8 — v0.61.0 (Guerra G3: central de conflitos)",
+   "body": "## Central de conflitos\n- A aba **Guerras** abre com o **conflito**: os dois lados com participantes (você, aliados, vassalos), regimentos e navios.\n- Cada frente mostra **territórios tomados** por cada lado, **cercos** (dias e regimentos no local), placar e termos de paz.\n- Novo modo de mapa **Guerra** (botão \"Mostrar no mapa\" ou o botão Mapa): seu território, aliados, inimigo, tomados e cercos em cores, com **legenda recolhível**.\n- Sem histórico de batalhas nem objetivos de guerra (o motor não guarda). Não validado no aparelho."
+  },
   {
    "version": "0.60.0",
    "title": "GeoEmpire 8 — v0.60.0 (Guerra G2: detalhes do exército)",

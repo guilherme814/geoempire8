@@ -125,7 +125,7 @@ Pesquisa de referência (Victoria 3 e história econômica): `docs/ECONOMIA_PESQ
 | G1 | Central de Guerra + componentes compartilhados (abas, cartões) | feita no código (v0.59.0); falta validar no aparelho |
 | G2 | Detalhes dos exércitos (rota, vizinhança, cerco, custo) | feita no código (v0.60.0); comandante/composição não existem no motor |
 | G3 | Central de conflitos (lados, tomados, cercos, mapa de guerra) | feita no código (v0.61.0); sem histórico/objetivos (motor não tem) |
-| G4 | Redesign das Relações Exteriores | pendente |
+| G4 | Redesign das Relações Exteriores (resumo, diretório com filtros, ficha por abas, ações em grupos) | feita no código (v0.62.0); falta validar no aparelho |
 | G5 | Dossiês diplomáticos | pendente |
 | G6 | Mapa/atlas diplomático (relações, alianças, guerras, tratados, vassalagem, infâmia) | pendente |
 | G7 | Responsividade e testes no Android | pendente |

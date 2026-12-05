@@ -232,6 +232,19 @@ static func dossier(g: Object, me: int, t: int) -> Dictionary:
 	}
 
 
+const GRAD_LOW := Color(0.82, 0.18, 0.16)
+const GRAD_MID := Color(0.40, 0.42, 0.46)
+const GRAD_HIGH := Color(0.30, 0.78, 0.45)
+
+
+## Cor do degradê do atlas: relações (vermelho→cinza→verde) e infâmia (verde→amarelo→vermelho).
+static func atlas_gradient(kind: int, t: float) -> Color:
+	if kind == 4:
+		var mid := Color(0.95, 0.78, 0.20)
+		return GRAD_HIGH.lerp(mid, t * 2.0) if t < 0.5 else mid.lerp(GRAD_LOW, (t - 0.5) * 2.0)
+	return GRAD_LOW.lerp(GRAD_MID, t * 2.0) if t < 0.5 else GRAD_MID.lerp(GRAD_HIGH, (t - 0.5) * 2.0)
+
+
 const ATLAS_KINDS := ["Relações", "Alianças", "Tratados", "Vassalagem", "Infâmia"]
 
 

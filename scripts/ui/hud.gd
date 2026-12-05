@@ -3330,7 +3330,7 @@ func _rebuild_atlas_legend() -> void:
 	var items: Array = []
 	match map_view.atlas_kind:
 		0:
-			items = [[MapView.GRAD_LOW, "Hostil"], [MapView.GRAD_MID, "Neutra"], [MapView.GRAD_HIGH, "Amistosa"], [MapView.ATLAS_COLORS["me"], "Você"]]
+			items = [[DiplomacyData.GRAD_LOW, "Hostil"], [DiplomacyData.GRAD_MID, "Neutra"], [DiplomacyData.GRAD_HIGH, "Amistosa"], [MapView.ATLAS_COLORS["me"], "Você"]]
 		1:
 			items = [[MapView.ATLAS_COLORS["me"], "Você"], [MapView.ATLAS_COLORS["ally"], "Aliado"], [MapView.ATLAS_COLORS["war"], "Em guerra"], [MapView.ATLAS_COLORS["none"], "Sem aliança"]]
 		2:
@@ -3338,7 +3338,7 @@ func _rebuild_atlas_legend() -> void:
 		3:
 			items = [[MapView.ATLAS_COLORS["me"], "Você"], [MapView.ATLAS_COLORS["vassal"], "Seu vassalo"], [MapView.ATLAS_COLORS["overlord"], "Seu suserano"], [MapView.ATLAS_COLORS["other_vassal"], "Outro vassalo"], [MapView.ATLAS_COLORS["independent"], "Independente"]]
 		_:
-			items = [[MapView.atlas_gradient(4, 0.0), "Respeitado"], [MapView.atlas_gradient(4, 0.5), "Mal visto"], [MapView.atlas_gradient(4, 1.0), "Pária"], [MapView.ATLAS_COLORS["me"], "Você"]]
+			items = [[DiplomacyData.atlas_gradient(4, 0.0), "Respeitado"], [DiplomacyData.atlas_gradient(4, 0.5), "Mal visto"], [DiplomacyData.atlas_gradient(4, 1.0), "Pária"], [MapView.ATLAS_COLORS["me"], "Você"]]
 	for it in items:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 8)

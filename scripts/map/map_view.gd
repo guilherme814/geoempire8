@@ -348,19 +348,6 @@ const ATLAS_COLORS := {
 	"vassal": Color(0.92, 0.78, 0.25), "overlord": Color(0.78, 0.45, 0.90), "other_vassal": Color(0.62, 0.55, 0.40),
 	"independent": Color(0.30, 0.34, 0.40), "none": Color(0.22, 0.25, 0.30),
 }
-const GRAD_LOW := Color(0.82, 0.18, 0.16)
-const GRAD_MID := Color(0.40, 0.42, 0.46)
-const GRAD_HIGH := Color(0.30, 0.78, 0.45)
-
-
-## Cor do degradê do atlas: relações (vermelho→cinza→verde) e infâmia (verde→amarelo→vermelho).
-static func atlas_gradient(kind: int, t: float) -> Color:
-	if kind == 4:
-		var mid := Color(0.95, 0.78, 0.20)
-		return GRAD_HIGH.lerp(mid, t * 2.0) if t < 0.5 else mid.lerp(GRAD_LOW, (t - 0.5) * 2.0)
-	return GRAD_LOW.lerp(GRAD_MID, t * 2.0) if t < 0.5 else GRAD_MID.lerp(GRAD_HIGH, (t - 0.5) * 2.0)
-
-
 func set_atlas(kind: int) -> void:
 	atlas_kind = clampi(kind, 0, DiplomacyData.ATLAS_KINDS.size() - 1)
 	if mode != Mode.ATLAS:
@@ -379,7 +366,7 @@ func _province_color(p: Province) -> Color:
 		var info: Dictionary = _atlas[p.owner_id]
 		var rl: String = str(info["role"])
 		if rl == "gradient":
-			return atlas_gradient(atlas_kind, float(info["t"])).darkened(shade)
+			return DiplomacyData.atlas_gradient(atlas_kind, float(info["t"])).darkened(shade)
 		return (ATLAS_COLORS.get(rl, ATLAS_COLORS["none"]) as Color).darkened(shade)
 	if mode == Mode.WAR:
 		var role: String = str(_war_roles.get(p.id, ""))

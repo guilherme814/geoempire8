@@ -2640,5 +2640,5 @@ func _atlas() -> void:
 	g.countries[b].infamy = 0
 	var inf := DiplomacyData.atlas_map(g, me, 4)
 	check("atlas: infamia maxima t=1, zero t=0", abs(float(inf[a]["t"]) - 1.0) < 0.001 and float(inf[b]["t"]) == 0.0)
-	check("atlas: degrade tem pontas e meio distintos", MapView.atlas_gradient(0, 0.0) != MapView.atlas_gradient(0, 1.0) and MapView.atlas_gradient(4, 0.0) != MapView.atlas_gradient(4, 1.0))
+	check("atlas: degrade tem pontas e meio distintos", DiplomacyData.atlas_gradient(0, 0.0) != DiplomacyData.atlas_gradient(0, 1.0) and DiplomacyData.atlas_gradient(4, 0.0) != DiplomacyData.atlas_gradient(4, 1.0))
 	g.load_state(blob)

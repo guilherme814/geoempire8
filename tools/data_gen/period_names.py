@@ -3,7 +3,7 @@
 Idempotente (flag period_names_v1). Só toca em texto exibido; ids e geometria ficam iguais."""
 import json, sys, os
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 PATH = os.path.join(ROOT, "data", "world.json")
 
 # nome moderno -> nome de 1836 (PT-BR). Vale para 'name' e 'city'.

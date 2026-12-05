@@ -3484,11 +3484,6 @@ func _refresh_diplomacy() -> void:
 	_dip_hub.refresh()
 
 
-func _diplo_cmd(cmd: Dictionary) -> void:
-	Game.submit_command(cmd)
-	_refresh_diplomacy()
-
-
 func _on_annex_pressed() -> void:
 	if _selected >= 0:
 		Game.submit_command(Cmd.transfer_province(_selected, Game.player_country))

@@ -69,7 +69,7 @@ func _paint() -> void:
 	if mv == null or mv.zoom_level < MIN_ZOOM or AppSettings.gfx_quality() < 2:
 		return
 	var z: float = mv.zoom_level
-	_detail = z >= DETAIL_ZOOM and AppSettings.gfx_quality() >= 3
+	_detail = z >= DETAIL_ZOOM and AppSettings.gfx_quality() >= 2
 	var view: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
 	var s: float = 9.0 / z
 	var drawn := 0

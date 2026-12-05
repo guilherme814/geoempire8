@@ -29,8 +29,8 @@ O mapa é **original**: a Terra em 1836, gerada a partir de dados abertos do Nat
 ```
 data/world.json            mundo 1836 (1140 províncias, grade marítima 256x117, 74 países, 3072x1394) - gerado
 data/events.json           eventos do jogo (texto, condições e efeitos)
-tools/generate_world_1836.py  gera world.json a partir do Natural Earth (ver abaixo)
-tools/world1836_data.py    tabela histórica: países, dono de cada região, densidade
+tools/data_gen/generate_world_1836.py  gera world.json a partir do Natural Earth (ver abaixo)
+tools/data_gen/world1836_data.py    tabela histórica: países, dono de cada região, densidade
 scenes/main.tscn           cena mínima; os nós são montados por código em scripts/main.gd
 scripts/core/              ENGINE
   events.gd                barramento de sinais (autoload Events)
@@ -50,7 +50,7 @@ scripts/net/p2p_network.gd PRÉ-ESTRUTURA do multiplayer P2P (autoload Net)
 
 ```
 git clone --depth 1 https://github.com/nvkelso/natural-earth-vector
-python3 tools/generate_world_1836.py --ne natural-earth-vector/geojson \
+python3 tools/data_gen/generate_world_1836.py --ne natural-earth-vector/geojson \
         --width 3072 --density 1.3 --out data/world.json
 ```
 
@@ -171,9 +171,9 @@ Requer `numpy`, `scipy`, `Pillow` e `scikit-image`. `--density` maior = menos pr
 - `scripts/ui/touch_scroll.gd` (`TouchScroll`): todas as listas e janelas rolam arrastando o dedo em qualquer ponto (inclusive sobre botões e cartões), com inércia. Toque curto continua acionando botões; ao arrastar, o botão pressionado é cancelado.
 
 ## Governantes e nomes de época (passo 1 da imersão)
-- **Governantes**: `data/leaders_1836.json` (gerado por `tools/gen_leaders.py`) traz, para os 78 países, o governante de 1836 e seus sucessores históricos (nome, título, ano). A janela **Governantes** (botão de coroa na barra lateral) mostra o líder atual e os **6 próximos sucessores**, no estilo de Age of History 2. Quando o governante do seu país muda na linha do tempo, aparece um aviso de sucessão.
+- **Governantes**: `data/leaders_1836.json` (gerado por `tools/data_gen/gen_leaders.py`) traz, para os 78 países, o governante de 1836 e seus sucessores históricos (nome, título, ano). A janela **Governantes** (botão de coroa na barra lateral) mostra o líder atual e os **6 próximos sucessores**, no estilo de Age of History 2. Quando o governante do seu país muda na linha do tempo, aparece um aviso de sucessão.
 - **Retratos**: `scripts/ui/leader_portrait.gd` desenha cada retrato em código (arte original, sem fotos): ombros com a indumentária do país, rosto, cabelo, barba e coroa/chapéu. O cartão de seleção de país também mostra o governante de 1836.
-- **Nomes de época**: `tools/period_names.py` troca nomes modernos de províncias e cidades por nomes de 1836 (Constantinopla, Edo, Pequim, Bombaim, Batávia…) e ajusta cidades-capitais. Só altera texto exibido.
+- **Nomes de época**: `tools/data_gen/period_names.py` troca nomes modernos de províncias e cidades por nomes de 1836 (Constantinopla, Edo, Pequim, Bombaim, Batávia…) e ajusta cidades-capitais. Só altera texto exibido.
 - Os governantes são só apresentação (não entram no estado da simulação nem no hash).
 
 ## Árvore de tecnologias (estilo Victoria 3)
@@ -198,7 +198,7 @@ Efeitos: imposto provincial, produção, mão de obra, crescimento populacional,
 Exércitos precisam de suprimentos: a capital e os **Depósitos de suprimentos** (construção, req. tecnologia 9) são as fontes. O abastecimento (0–100%) é recalculado a cada 5 dias por uma busca de rota limitada (custo de marcha: metade em terra própria, ferrovia ajuda, dobro em terra alheia, mar custa o dobro). Cada fonte atende um número limitado de regimentos. Abaixo de 75% há desgaste mensal; o abastecimento baixo também aumenta as perdas em batalha. Estado determinístico, salvo e incluído no hash.
 
 ## Briefings por país
-`data/briefings_1836.json` (gerado por `tools/gen_briefings.py`): situação histórica em 1836 e objetivo sugerido, exibidos no cartão de seleção de país.
+`data/briefings_1836.json` (gerado por `tools/data_gen/gen_briefings.py`): situação histórica em 1836 e objetivo sugerido, exibidos no cartão de seleção de país.
 
 ## Tela de abertura
 `scripts/ui/splash_screen.gd`: brasão, título sobre rosa dos ventos, dicas históricas, barra de carregamento ligada às etapas reais de `main.gd` (`_boot`) e "Toque para começar" antes do menu principal. Pulada no modo online.

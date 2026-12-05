@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera data/briefings_1836.json: situação histórica em 1836 e desafio sugerido por país."""
 import json, os
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 B = {
 "GBR": ("Oficina e banco do mundo, senhora dos mares. A Revolução Industrial acelera e a Rainha Vitória ainda não reina.", "Mantenha a hegemonia naval, proteja a Índia e lidere a industrialização."),
 "FRA": ("A Monarquia de Julho do Rei Burguês consolida-se; a conquista da Argélia está em curso.", "Dispute a Europa com os britânicos e transforme a Argélia em colônia produtiva."),

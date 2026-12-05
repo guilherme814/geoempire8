@@ -1,8 +1,13 @@
 {
- "version": "0.64.0",
- "title": "GeoEmpire 8 — v0.64.0 (Atlas diplomático, G6)",
- "body": "## Atlas diplomático\n- Novo modo de mapa **Atlas diplomático**, aberto pelo botão da janela Relações Exteriores (ou pelo botão Mapa).\n- Cinco visões, trocadas pela legenda recolhível: **Relações** (opinião em degradê), **Alianças**, **Tratados e embargos**, **Vassalagem** e **Infâmia** (degradê).\n- Usa só dados já existentes no jogo; nenhuma regra diplomática nova. Não validado no aparelho.",
+ "version": "0.65.0",
+ "title": "GeoEmpire 8 — v0.65.0 (Correções e organização)",
+ "body": "## Correções e organização\n- Efeitos de clima e detalhe de construções agora ativam na qualidade Alta (antes dependiam de um nível inexistente).\n- Removido código morto da interface de diplomacia.\n- Scripts geradores de dados movidos para `tools/data_gen/`; `__pycache__` ignorado.\n- Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.64.0",
+   "title": "GeoEmpire 8 — v0.64.0 (Atlas diplomático, G6)",
+   "body": "## Atlas diplomático\n- Novo modo de mapa **Atlas diplomático**, aberto pelo botão da janela Relações Exteriores (ou pelo botão Mapa).\n- Cinco visões, trocadas pela legenda recolhível: **Relações** (opinião em degradê), **Alianças**, **Tratados e embargos**, **Vassalagem** e **Infâmia** (degradê).\n- Usa só dados já existentes no jogo; nenhuma regra diplomática nova. Não validado no aparelho."
+  },
   {
    "version": "0.63.0",
    "title": "GeoEmpire 8 — v0.63.0 (Dossiê diplomático, G5)",

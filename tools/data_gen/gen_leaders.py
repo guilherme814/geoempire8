@@ -7,7 +7,7 @@ Formato por linha: Nome|Título|ano|mês|cabelo|barba|chapéu
 Dado estático: não entra no hash da simulação."""
 import json, os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "leaders_1836.json")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "leaders_1836.json")
 
 D = {}
 def C(tag, skin, garb, text):

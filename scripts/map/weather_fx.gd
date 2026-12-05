@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_to_group("fx_layers")
 	_timer.timeout.connect(func():
 		var mv := get_parent() as MapView
-		if mv != null and mv.zoom_level >= MIN_ZOOM and AppSettings.gfx_quality() >= 3 and is_visible_in_tree():
+		if mv != null and mv.zoom_level >= MIN_ZOOM and AppSettings.gfx_quality() >= 2 and is_visible_in_tree():
 			_t = float(Time.get_ticks_msec()) * 0.001
 			queue_redraw())
 	add_child(_timer)

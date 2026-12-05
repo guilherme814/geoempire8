@@ -37,7 +37,7 @@ import world1836_data as D  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--ne", required=True)
-ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "world.json"))
+ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "world.json"))
 ap.add_argument("--preview")
 ap.add_argument("--seed", type=int, default=1836)
 ap.add_argument("--cache")

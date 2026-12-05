@@ -1,6 +1,6 @@
 # Auditoria histórica — GeoEmpire 1836
 
-Aplicada por `tools/historical_fixes.py` (idempotente) sobre `data/world.json`, `data/history_1836.json`,
+Aplicada por `tools/data_gen/historical_fixes.py` (idempotente) sobre `data/world.json`, `data/history_1836.json`,
 `data/flags.json` e `data/ai_profiles.json`. Fontes: Maddison Project 2020, censo dos EUA de 1840,
 censos britânicos de 1831/1841, estimativas provinciais Qing c.1850, literatura geral.
 
@@ -39,7 +39,7 @@ censos britânicos de 1831/1841, estimativas provinciais Qing c.1850, literatura
 - Rússia e Áustria usam PIB per capita estimado (Maddison não cobre o império inteiro).
 - Governos/ideologias de ~40 países pequenos usam o perfil padrão (sem entrada própria em `history_1836.json`).
 
-## Segunda leva (`tools/historical_fixes2.py`)
+## Segunda leva (`tools/data_gen/historical_fixes2.py`)
 
 - **República do Texas** (Texas I-III), **Imamado do Cáucaso** (Dagestan; Xamil) e **Principado de Montenegro** viram países.
 - Guerras que já existiam em 1º/1/1836 começam ativas: México × Texas, França × Abd al-Qadir, Rússia × Imamado (`_start_wars` em `history_1836.json`).

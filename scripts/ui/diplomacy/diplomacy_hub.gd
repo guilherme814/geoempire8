@@ -50,7 +50,7 @@ func _ready() -> void:
 	_detail = VBoxContainer.new()
 	_detail.add_theme_constant_override("separation", 6)
 	right.add_child(_detail)
-	_tabs = SegmentedTabs.new().setup(["Visão geral", "Ações", "Guerra e paz"])
+	_tabs = SegmentedTabs.new().setup(["Dossiê", "Ações", "Guerra e paz"])
 	_tabs.selected.connect(func(_i: int): refresh())
 	right.add_child(_tabs)
 	var sc2 := ScrollContainer.new()
@@ -157,33 +157,63 @@ func refresh() -> void:
 
 func _overview(me: int, t: int) -> void:
 	var tc: Country = Game.countries[t]
-	var card := StatusCard.card(_tab_content, "Relação bilateral", "flag")
+	var d := DiplomacyData.dossier(Game, me, t)
+	var rk: Dictionary = d["ranks"]
+	# relação bilateral
+	var card := StatusCard.card(_tab_content, "Relação com você", "flag")
 	var op: int = Game.opinion(me, t)
 	card.add_child(UIKit.kv_row("Opinião sobre você", "%+d" % op, UIKit.POS if op > 10 else (UIKit.NEG if op < -10 else UIKit.TEXT)))
 	var inf: int = tc.infamy
 	var inf_state := "pária" if inf >= Game.INFAMY_PARIAH else ("mal visto" if inf >= Game.INFAMY_BAD else "respeitado")
 	card.add_child(UIKit.kv_row("Infâmia dele", "%d (%s)" % [inf, inf_state], UIKit.NEG if inf >= Game.INFAMY_BAD else UIKit.TEXT))
-	var mil := StatusCard.card(_tab_content, "Poder comparado", "sword")
-	mil.add_child(UIKit.kv_row("Províncias", "%d × %d (você)" % [tc.province_ids.size(), Game.countries[me].province_ids.size()]))
-	mil.add_child(UIKit.kv_row("Regimentos", "%d × %d (você)" % [Game.regiments_of(t), Game.regiments_of(me)]))
-	mil.add_child(UIKit.kv_row("Navios", "%d × %d (você)" % [tc.ships, Game.countries[me].ships]))
-	var acc := StatusCard.card(_tab_content, "Acordos vigentes", "scroll")
-	var any := false
-	for tk in 2:
-		if Game.treaty_active(me, t, tk):
-			any = true
-			acc.add_child(UIKit.kv_row(Game.TREATY_NAMES[tk], "vence em %d dias" % (int(Game.treaties.get(Game._pair(me, t) * 10 + tk, 0)) - Game.tick)))
+	for tn in d["bilateral_treaties"]:
+		var tk := 0 if str(tn) == str(Game.TREATY_NAMES[0]) else 1
+		card.add_child(UIKit.kv_row(str(tn), "vence em %d dias" % (int(Game.treaties.get(Game._pair(me, t) * 10 + tk, 0)) - Game.tick)))
 	if Game.allied(me, t):
-		any = true
-		acc.add_child(UIKit.label("Aliança militar", 16, UIKit.POS))
+		card.add_child(UIKit.label("Aliança militar", 16, UIKit.POS))
 	if Game.embargoes.has(me * 1000 + t):
-		any = true
-		acc.add_child(UIKit.label("Você embargou este país", 16, UIKit.WARN))
+		card.add_child(UIKit.label("Você embargou este país", 16, UIKit.WARN))
 	if Game.embargoes.has(t * 1000 + me):
-		any = true
-		acc.add_child(UIKit.label("Este país embargou você", 16, UIKit.WARN))
-	if not any:
-		acc.add_child(StatusCard.note("Nenhum acordo vigente."))
+		card.add_child(UIKit.label("Este país embargou você", 16, UIKit.WARN))
+	if int(d["truce_left"]) > 0:
+		card.add_child(UIKit.kv_row("Trégua", "%d dias" % int(d["truce_left"])))
+	if bool(d["has_cb"]):
+		card.add_child(UIKit.label("Você tem casus belli contra ele", 16, UIKit.GOLD))
+	if (d["bilateral_treaties"] as Array).is_empty() and not Game.allied(me, t):
+		card.add_child(StatusCard.note("Nenhum acordo vigente.", UIKit.TEXT_DIM, 14))
+	# governo e regime
+	var gov := StatusCard.card(_tab_content, "Governo e regime", "crown")
+	gov.add_child(UIKit.kv_row("Capital", str(d["capital"])))
+	var labels := {"gov": "Sistema de governo", "press": "Imprensa", "military": "Serviço militar", "economy": "Política econômica", "trade": "Política comercial"}
+	for k in ["gov", "press", "military", "economy", "trade"]:
+		if (d["laws"] as Dictionary).has(k):
+			gov.add_child(UIKit.kv_row(str(labels[k]), str(d["laws"][k])))
+	gov.add_child(UIKit.kv_row("Cultura · religião de Estado", "%s · %s" % [str(d["culture"]), str(d["faith"])]))
+	gov.add_child(UIKit.kv_row("Estabilidade", "%d%%" % int(d["stability"]), StatusCard.color_for_ratio(int(d["stability"]))))
+	if str(d["overlord"]) != "":
+		gov.add_child(UIKit.kv_row("Suserano", str(d["overlord"]), UIKit.GOLD))
+	# sociedade e economia
+	var eco := StatusCard.card(_tab_content, "Sociedade e economia", "coin")
+	eco.add_child(UIKit.kv_row("População", "%s (nº %d)" % [_fmt_pop(int(d["population"])), int(rk["population"])]))
+	eco.add_child(UIKit.kv_row("Alfabetização", "%.1f%%" % (float(int(d["literacy_x10"])) / 10.0)))
+	eco.add_child(UIKit.kv_row("Miséria", "%d%%" % int(d["poverty"]), UIKit.NEG if int(d["poverty"]) >= 50 else UIKit.TEXT))
+	eco.add_child(UIKit.kv_row("Padrão de vida", "%.1f" % (float(int(d["standard_x10"])) / 10.0)))
+	eco.add_child(UIKit.kv_row("Receita · despesa (último mês)", "%s · %s" % [Money.fmt(int(d["income"])), Money.fmt(int(d["expense"]))]))
+	if int(d["debt"]) > 0:
+		eco.add_child(UIKit.kv_row("Dívida", Money.fmt(int(d["debt"])), UIKit.NEG))
+	eco.add_child(UIKit.kv_row("Tecnologias · pesquisa", "%d · %d%% da renda" % [int(d["techs"]), int(d["research_pct"])]))
+	# forças
+	var mil := StatusCard.card(_tab_content, "Poder comparado", "sword")
+	mil.add_child(UIKit.kv_row("Províncias", "%d (nº %d) × %d (você)" % [int(d["provinces"]), int(rk["provinces"]), Game.countries[me].province_ids.size()]))
+	mil.add_child(UIKit.kv_row("Regimentos", "%d (nº %d) × %d (você)" % [int(d["regiments"]), int(rk["regiments"]), Game.regiments_of(me)]))
+	mil.add_child(UIKit.kv_row("Navios", "%d (nº %d) × %d (você)" % [int(d["ships"]), int(rk["ships"]), Game.countries[me].ships]))
+	# alianças e conflitos
+	var net := StatusCard.card(_tab_content, "Alianças e conflitos", "globe")
+	net.add_child(UIKit.kv_row("Aliados", ", ".join(PackedStringArray(d["allies"])) if not (d["allies"] as Array).is_empty() else "nenhum", UIKit.POS if not (d["allies"] as Array).is_empty() else UIKit.TEXT_DIM))
+	net.add_child(UIKit.kv_row("Em guerra com", ", ".join(PackedStringArray(d["wars"])) if not (d["wars"] as Array).is_empty() else "ninguém", UIKit.NEG if not (d["wars"] as Array).is_empty() else UIKit.TEXT_DIM))
+	if not (d["vassals"] as Array).is_empty():
+		net.add_child(UIKit.kv_row("Vassalos", ", ".join(PackedStringArray(d["vassals"]))))
+	net.add_child(StatusCard.note("O motor não guarda o histórico de eventos diplomáticos; o dossiê mostra a situação atual.", UIKit.TEXT_DIM, 13))
 	if tc.overlord == me:
 		var vc := StatusCard.card(_tab_content, "Vassalagem", "crown")
 		var left_days := maxi(0, Game.ANNEX_MIN_DAYS - (Game.tick - tc.overlord_since))
@@ -232,3 +262,9 @@ func _war(me: int, t: int, at_war: bool) -> void:
 			refresh())
 		wc.add_child(b)
 	wc.add_child(StatusCard.note("Conquistar províncias, cercar e tomar a capital aumenta a pontuação.", UIKit.TEXT_DIM, 14))
+
+
+static func _fmt_pop(n: int) -> String:
+	if n >= 1000000:
+		return "%.2f mi" % (float(n) / 1000000.0)
+	return "%.1f mil" % (float(n) / 1000.0)

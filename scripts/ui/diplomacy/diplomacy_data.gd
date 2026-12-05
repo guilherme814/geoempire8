@@ -163,3 +163,70 @@ static func peace_rows(g: Object, me: int, t: int) -> Array:
 	for o in g.peace_options(me, t):
 		out.append({"id": str(o["id"]), "label": str(o["label"]), "need": int(o["need"]), "ok": bool(o["ok"]), "cmd": Cmd.make_peace(t, str(o["id"]))})
 	return out
+
+
+static func _names(g: Object, ids: Array) -> Array:
+	var out: Array = []
+	for i in ids:
+		out.append(str(g.countries[int(i)].name))
+	out.sort()
+	return out
+
+
+## Posição (1 = maior) de `cid` entre os países vivos, pela métrica dada (population, provinces, regiments, ships).
+static func rank_of(g: Object, cid: int, metric: String) -> int:
+	var mine := _metric(g, cid, metric)
+	var better := 0
+	for c in g.countries:
+		if c.is_alive() and c.id != cid and _metric(g, c.id, metric) > mine:
+			better += 1
+	return better + 1
+
+
+static func _metric(g: Object, cid: int, metric: String) -> int:
+	var c = g.countries[cid]
+	match metric:
+		"population":
+			return g.population_of(c)
+		"provinces":
+			return c.province_ids.size()
+		"regiments":
+			return g.regiments_of(cid)
+		"ships":
+			return c.ships
+	return 0
+
+
+## Dossiê de um país (só leitura): governo e regime, sociedade, economia, forças, alianças/conflitos e ranking.
+static func dossier(g: Object, me: int, t: int) -> Dictionary:
+	var c = g.countries[t]
+	var e: Dictionary = g.estimate_monthly(c)
+	var laws := {}
+	for id in ["gov", "press", "military", "economy", "trade"]:
+		var gi: int = Laws.group_index(id)
+		var oi: int = int(c.laws[gi]) if gi >= 0 and gi < c.laws.size() else -1
+		if gi >= 0 and oi >= 0:
+			laws[id] = str(Laws.option(gi, oi)["name"])
+	var allies: Array = g.allies_of(t)
+	var foes: Array = g.wars_of(t)
+	var vassals: Array = g.vassals_of(t)
+	var bilateral_treaties: Array = []
+	for tk in g.TREATY_COST.size():
+		if g.treaty_active(me, t, tk):
+			bilateral_treaties.append(str(g.TREATY_NAMES[tk]))
+	return {
+		"name": str(c.name), "capital": str(g.provinces[c.capital].name) if c.capital >= 0 and c.capital < g.provinces.size() else "—",
+		"laws": laws, "culture": Cultures.cname(c.culture) if c.culture >= 0 else "—", "faith": Cultures.rname(c.faith) if c.faith >= 0 else "—",
+		"stability": int(c.stability), "overlord": str(g.countries[c.overlord].name) if c.overlord >= 0 else "",
+		"population": int(g.population_of(c)), "literacy_x10": int(c.literacy), "poverty": int(c.poverty),
+		"income": int(c.last_income), "expense": int(c.last_expense), "debt": int(c.debt),
+		"standard_x10": int(g.standard_of_living_x10(c, e)), "techs": c.techs.size(), "research_pct": int(c.research_pct),
+		"provinces": c.province_ids.size(), "regiments": int(g.regiments_of(t)), "ships": int(c.ships),
+		"allies": _names(g, allies), "wars": _names(g, foes), "vassals": _names(g, vassals),
+		"bilateral_treaties": bilateral_treaties,
+		"truce_left": int(g.truce_left(me, t)), "has_cb": bool(g.has_cb(me, t)),
+		"ranks": {
+			"population": rank_of(g, t, "population"), "provinces": rank_of(g, t, "provinces"),
+			"regiments": rank_of(g, t, "regiments"), "ships": rank_of(g, t, "ships"),
+		},
+	}

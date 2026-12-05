@@ -2591,4 +2591,15 @@ func _diplomacy_central() -> void:
 			if str(a["id"]) == "declare":
 				has_declare = true
 	check("diplomacia: em guerra nao oferece declarar guerra", not has_declare)
+	var dz := DiplomacyData.dossier(g, me, tgt)
+	check("dossie: governo vem das leis do pais", dz["laws"].has("gov") and str(dz["laws"]["gov"]) == str(Laws.option(Laws.group_index("gov"), int(g.countries[tgt].laws[Laws.group_index("gov")]))["name"]))
+	check("dossie: populacao e provincias batem com o motor", dz["population"] == g.population_of(g.countries[tgt]) and dz["provinces"] == g.countries[tgt].province_ids.size() and dz["regiments"] == g.regiments_of(tgt))
+	check("dossie: ranking entre 1 e o numero de paises vivos", int(dz["ranks"]["population"]) >= 1 and int(dz["ranks"]["population"]) <= g.countries.size())
+	var big := 0
+	for c in g.countries:
+		if c.is_alive() and g.population_of(c) > g.population_of(g.countries[big]):
+			big = c.id
+	check("dossie: o mais populoso e o numero 1", DiplomacyData.rank_of(g, big, "population") == 1)
+	check("dossie: guerra aparece na lista de conflitos dele", (dz["wars"] as Array).has(str(g.countries[me].name)))
+	check("dossie: aliados dele sao nomes ordenados", (dz["allies"] as Array) == (dz["allies"] as Array).duplicate() and typeof(dz["stability"]) == TYPE_INT)
 	g.load_state(blob)

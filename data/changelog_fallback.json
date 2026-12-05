@@ -1,8 +1,13 @@
 {
- "version": "0.62.0",
- "title": "GeoEmpire 8 — v0.62.0 (Relações Exteriores, G4)",
- "body": "## Relações Exteriores redesenhadas\n- Janela **Relações Exteriores** com resumo (aliados, vassalos, guerras, tratados, embargos, infâmia) e **diretório com filtros** (Todos, Aliados, Guerra, Tratados) e rolagem própria.\n- Ficha do país com abas: **Visão geral** (relação, poder comparado, acordos vigentes, vassalagem), **Ações** em grupos (Relações, Tratados e alianças, Estratégia, Guerra e vassalagem) e **Guerra e paz**.\n- Cada ação mostra o requisito ou efeito logo abaixo (não depende de tooltip) e explica por que está indisponível. Aliança com jogador humano avisa que o motor ainda não suporta.\n- Mesmos comandos e regras de antes. Não validado no aparelho.",
+ "version": "0.63.0",
+ "title": "GeoEmpire 8 — v0.63.0 (Dossiê diplomático, G5)",
+ "body": "## Dossiê diplomático\n- A aba **Dossiê** de cada país reúne: **relação com você** (opinião, infâmia, acordos, trégua, casus belli), **governo e regime** (capital, sistema de governo, imprensa, serviço militar, políticas econômica e comercial, cultura e religião de Estado, estabilidade), **sociedade e economia** (população, alfabetização, miséria, padrão de vida, receita e despesa, dívida, tecnologias), **poder comparado** com **ranking** e **alianças e conflitos**.\n- Só mostra o que o motor já calcula; o histórico de eventos diplomáticos não existe e a tela avisa. Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.62.0",
+   "title": "GeoEmpire 8 — v0.62.0 (Relações Exteriores, G4)",
+   "body": "## Relações Exteriores redesenhadas\n- Janela **Relações Exteriores** com resumo (aliados, vassalos, guerras, tratados, embargos, infâmia) e **diretório com filtros** (Todos, Aliados, Guerra, Tratados) e rolagem própria.\n- Ficha do país com abas: **Visão geral** (relação, poder comparado, acordos vigentes, vassalagem), **Ações** em grupos (Relações, Tratados e alianças, Estratégia, Guerra e vassalagem) e **Guerra e paz**.\n- Cada ação mostra o requisito ou efeito logo abaixo (não depende de tooltip) e explica por que está indisponível. Aliança com jogador humano avisa que o motor ainda não suporta.\n- Mesmos comandos e regras de antes. Não validado no aparelho."
+  },
   {
    "version": "0.61.0",
    "title": "GeoEmpire 8 — v0.61.0 (Guerra G3: central de conflitos)",

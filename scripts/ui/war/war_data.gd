@@ -141,3 +141,113 @@ static func army_detail(g: Object, aid: int) -> Dictionary:
 		"order": str(g.ai_notes.get(aid, "")) if g.countries[me].auto_front else "",
 		"supply": a.supply, "supply_label": str(g.supply_label(a.supply)),
 	}
+
+
+## Províncias tomadas na guerra x–y: id -> quem as tomou (registro do motor, `held`).
+static func war_held(g: Object, x: int, y: int) -> Dictionary:
+	for w in g.wars:
+		var a: int = int(w["a"])
+		var b: int = int(w["b"])
+		if (a == x and b == y) or (a == y and b == x):
+			return (w.get("held", {}) as Dictionary).duplicate()
+	return {}
+
+
+## Conflitos em que o país está: componentes conectados das guerras, com os dois lados (2 cores a
+## partir do jogador). Cada membro: id, nome, lado (0 = nosso), regimentos, navios, aliado/suserano.
+static func conflicts(g: Object, me: int) -> Array:
+	var side := {me: 0}
+	var queue: Array = [me]
+	var members: Array = [me]
+	while not queue.is_empty():
+		var x: int = int(queue.pop_front())
+		for e in g.wars_of(x):
+			var ei: int = int(e)
+			if not side.has(ei):
+				side[ei] = 1 - int(side[x])
+				queue.append(ei)
+				members.append(ei)
+	if members.size() < 2:
+		return []
+	var out_members: Array = []
+	for m in members:
+		var c = g.countries[int(m)]
+		out_members.append({
+			"id": int(m), "name": str(c.name), "tag": str(c.tag), "side": int(side[m]),
+			"regs": regiments_of(g, int(m)), "ships": ships_of(g, int(m)),
+			"ally_of_me": bool(g.allied(me, int(m))), "overlord": int(c.overlord),
+		})
+	return [{"members": out_members, "fronts": war_rows(g, me)}]
+
+
+## Papel de cada província no mapa de guerra do jogador: "siege", "taken_me", "taken_foe",
+## "enemy", "mine", "ally". Só lê o estado; províncias neutras ficam de fora.
+static func war_map(g: Object, me: int) -> Dictionary:
+	var roles := {}
+	var foes: Array = g.wars_of(me)
+	if foes.is_empty():
+		return roles
+	var friends: Array = [me]
+	for al in g.allies_of(me):
+		friends.append(int(al))
+	for p in g.provinces:
+		if p.owner_id < 0:
+			continue
+		if foes.has(p.owner_id):
+			roles[p.id] = "enemy"
+		elif p.owner_id == me:
+			roles[p.id] = "mine"
+		elif friends.has(p.owner_id):
+			roles[p.id] = "ally"
+	for e in foes:
+		var held := war_held(g, me, int(e))
+		for pid in held.keys():
+			var by: int = int(held[pid])
+			var owner: int = g.provinces[int(pid)].owner_id
+			if by == me and owner == me:
+				roles[int(pid)] = "taken_me"
+			elif by == int(e) and owner == int(e):
+				roles[int(pid)] = "taken_foe"
+	for pid in g.sieges.keys():
+		var owner2: int = g.provinces[int(pid)].owner_id
+		var by2: int = int(g.sieges[pid]["by"])
+		if (by2 == me and foes.has(owner2)) or (foes.has(by2) and (owner2 == me or friends.has(owner2))):
+			roles[int(pid)] = "siege"
+	return roles
+
+
+## Lista de cercos de uma guerra: [{pid, name, by_me, days, regs}] com regimentos do sitiante ali.
+static func siege_list(g: Object, me: int, e: int) -> Array:
+	var out: Array = []
+	for pid in g.sieges.keys():
+		var owner: int = g.provinces[int(pid)].owner_id
+		var by: int = int(g.sieges[pid]["by"])
+		var mine := by == me and owner == e
+		var theirs := by == e and owner == me
+		if not (mine or theirs):
+			continue
+		var regs := 0
+		for a in g.armies.values():
+			if (a as Army).owner_id == by and (a as Army).province_id == int(pid):
+				regs += (a as Army).regiments
+		out.append({"pid": int(pid), "name": str(g.provinces[int(pid)].name), "by_me": mine, "days": int(g.sieges[pid]["days"]), "regs": regs})
+	out.sort_custom(func(a, b): return int(a["days"]) > int(b["days"]))
+	return out
+
+
+## Nomes das províncias tomadas nesta guerra por cada lado (somente as que ainda estão com quem tomou).
+static func taken_names(g: Object, me: int, e: int) -> Dictionary:
+	var held := war_held(g, me, e)
+	var mine: Array = []
+	var foes: Array = []
+	for pid in held.keys():
+		var owner: int = g.provinces[int(pid)].owner_id
+		var by: int = int(held[pid])
+		var nm: String = str(g.provinces[int(pid)].name)
+		if by == me and owner == me:
+			mine.append(nm)
+		elif by == e and owner == e:
+			foes.append(nm)
+	mine.sort()
+	foes.sort()
+	return {"me": mine, "foe": foes}

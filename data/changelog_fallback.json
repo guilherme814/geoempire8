@@ -1,8 +1,13 @@
 {
- "version": "0.60.0",
- "title": "GeoEmpire 8 — v0.60.0 (Guerra G2: detalhes do exército)",
- "body": "## Detalhes do exército\n- Cada exército na Central de Guerra tem **Detalhes**: local e dono do território, mão de obra local, custo médio por regimento, rota até o destino, inimigos na província e nas vizinhas, fronteira hostil, cerco e a ordem da frente automática.\n- O **cartão de província** agora sobe acima da barra inferior (Governo/Recursos/Indústria/Infra) quando ficariam sobrepostos.\n- Comandantes e tipos de unidade ainda não existem no motor; a tela avisa. Não validado no aparelho.",
+ "version": "0.61.0",
+ "title": "GeoEmpire 8 — v0.61.0 (Guerra G3: central de conflitos)",
+ "body": "## Central de conflitos\n- A aba **Guerras** abre com o **conflito**: os dois lados com participantes (você, aliados, vassalos), regimentos e navios.\n- Cada frente mostra **territórios tomados** por cada lado, **cercos** (dias e regimentos no local), placar e termos de paz.\n- Novo modo de mapa **Guerra** (botão \"Mostrar no mapa\" ou o botão Mapa): seu território, aliados, inimigo, tomados e cercos em cores, com **legenda recolhível**.\n- Sem histórico de batalhas nem objetivos de guerra (o motor não guarda). Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.60.0",
+   "title": "GeoEmpire 8 — v0.60.0 (Guerra G2: detalhes do exército)",
+   "body": "## Detalhes do exército\n- Cada exército na Central de Guerra tem **Detalhes**: local e dono do território, mão de obra local, custo médio por regimento, rota até o destino, inimigos na província e nas vizinhas, fronteira hostil, cerco e a ordem da frente automática.\n- O **cartão de província** agora sobe acima da barra inferior (Governo/Recursos/Indústria/Infra) quando ficariam sobrepostos.\n- Comandantes e tipos de unidade ainda não existem no motor; a tela avisa. Não validado no aparelho."
+  },
   {
    "version": "0.59.0",
    "title": "GeoEmpire 8 — v0.59.0 (Central de Guerra, fase 1)",

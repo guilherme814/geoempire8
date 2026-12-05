@@ -2511,5 +2511,29 @@ func _war_central() -> void:
 	check("guerra: detalhe conta inimigos em provincia vizinha", int(WarData.army_detail(g, 9999)["enemy_near"]) == 4 and int(WarData.army_detail(g, 9999)["enemy_here"]) == 0)
 	check("guerra: detalhe de exercito inexistente e vazio", WarData.army_detail(g, 123456).is_empty())
 	g.armies.erase(9998)
+	var cf := WarData.conflicts(g, me)
+	check("guerra: conflito agrupa os lados (voce de um, inimigo do outro)", cf.size() == 1 and cf[0]["members"].size() >= 2)
+	var sides_ok := false
+	for m in cf[0]["members"]:
+		if int(m["id"]) == me and int(m["side"]) == 0:
+			sides_ok = true
+		if int(m["id"]) == tgt and int(m["side"]) != 1:
+			sides_ok = false
+	check("guerra: lados corretos (eu = 0, alvo = 1)", sides_ok)
+	var roles := WarData.war_map(g, me)
+	var enemy_has := false
+	for pid in g.countries[tgt].province_ids:
+		if roles.get(int(pid), "") == "enemy":
+			enemy_has = true
+	check("guerra: mapa marca territorio inimigo e o meu", enemy_has and roles.get(int(g.countries[me].province_ids[0]), "") == "mine")
+	# tomada: registra pelo proprio motor e confere o papel
+	var pid_t: int = int(g.countries[tgt].province_ids[0])
+	g.provinces[pid_t].owner_id = me
+	g._record_conquest(me, tgt, pid_t)
+	check("guerra: provincia tomada aparece como taken_me", WarData.war_map(g, me).get(pid_t, "") == "taken_me" and WarData.taken_names(g, me, tgt)["me"].size() == 1)
+	g.sieges[int(g.countries[tgt].province_ids[1])] = {"by": me, "days": 12}
+	var sl := WarData.siege_list(g, me, tgt)
+	check("guerra: lista de cercos traz dias e lado", sl.size() == 1 and bool(sl[0]["by_me"]) and int(sl[0]["days"]) == 12)
+	check("guerra: cerco marcado no mapa", WarData.war_map(g, me).get(int(sl[0]["pid"]), "") == "siege")
 	g.armies.erase(9999)
 	g.load_state(blob)

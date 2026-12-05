@@ -7,9 +7,9 @@ extends Node2D
 ## A malha é uma única ArrayMesh (todas as províncias, triangulação feita uma vez em
 ## Province.from_dict), então zoom e pan não custam CPU.
 
-enum Mode { POLITICAL, TERRAIN, POPULATION, RESOURCE, UNREST, CULTURE, FAITH }
+enum Mode { POLITICAL, TERRAIN, POPULATION, RESOURCE, UNREST, CULTURE, FAITH, WAR }
 
-const MODE_NAMES: Array[String] = ["Político", "Terreno", "População", "Recursos", "Revolta", "Cultura", "Religião"]
+const MODE_NAMES: Array[String] = ["Político", "Terreno", "População", "Recursos", "Revolta", "Cultura", "Religião", "Guerra"]
 const GRID_SIZE := 100.0
 const OCEAN_COLOR := Color(0.045, 0.125, 0.185)  # azul petróleo escuro (borda do mapa)
 const OCEAN_CENTER := Color(0.10, 0.27, 0.36)    # azul mais claro no centro (vinheta)
@@ -206,6 +206,8 @@ func _on_gfx_changed() -> void:
 func _on_month_changed(_date: Dictionary) -> void:
 	if mode == Mode.POPULATION:
 		_recolor()
+	elif mode == Mode.WAR:
+		_recolor()
 	elif mode == Mode.CULTURE or mode == Mode.FAITH:
 		var cs := _calc_cult_sig()
 		if cs != _unrest_sig:
@@ -321,6 +323,8 @@ func _rebuild_borders() -> void:
 
 func _recolor() -> void:
 	_fills.clear()
+	if mode == Mode.WAR:
+		_war_roles = WarData.war_map(Game, Game.player_country)
 	_max_pop = 1
 	for p in Game.provinces:
 		_max_pop = maxi(_max_pop, p.population)
@@ -329,8 +333,20 @@ func _recolor() -> void:
 	_rebuild_mesh()
 
 
+const WAR_COLORS := {
+	"siege": Color(0.72, 0.30, 0.90), "taken_me": Color(0.35, 0.85, 0.40), "taken_foe": Color(0.95, 0.55, 0.12),
+	"enemy": Color(0.82, 0.18, 0.16), "mine": Color(0.20, 0.52, 0.85), "ally": Color(0.45, 0.70, 0.92),
+}
+var _war_roles: Dictionary = {}
+
+
 func _province_color(p: Province) -> Color:
 	var shade := float((p.id * 7) % 5) * 0.02   # variação sutil para distinguir províncias
+	if mode == Mode.WAR:
+		var role: String = str(_war_roles.get(p.id, ""))
+		if role == "":
+			return Color(0.17, 0.20, 0.24).darkened(shade)
+		return (WAR_COLORS[role] as Color).darkened(shade)
 	if mode == Mode.TERRAIN:
 		var tc: Color = _terrain_colors.get(p.terrain, Color.GRAY)
 		return tc.darkened(shade)

@@ -69,6 +69,7 @@ var _inset: Vector4 = Vector4.ZERO   # esquerda, topo, direita, base (área segu
 # Barra superior
 var _bar: PanelContainer
 var _war_hub: WarHub
+var _war_legend: PanelContainer
 var _info_lift := 0.0
 var _top_row: HBoxContainer
 var _top_frame: PanelContainer
@@ -189,6 +190,7 @@ func _ready() -> void:
 	_build_army_panel()
 	_build_dock()
 	_build_toast()
+	_build_war_legend()
 	_build_windows()
 	_build_event_popup()
 	_build_offer_panel()
@@ -845,6 +847,11 @@ func _build_windows() -> void:
 		_toggle_window("war")
 		_on_army_row_pressed(aid))
 	_war_hub.open_diplomacy.connect(_open_diplomacy)
+	_war_hub.show_on_map.connect(func():
+		_toggle_window("war")
+		if map_view != null:
+			map_view.set_mode(MapView.Mode.WAR)
+			_focus_first_front())
 	war_body.add_child(_war_hub)
 	_make_window("tech", "Pesquisa tecnológica", Vector2(1060, 680), "bulb")
 	_make_window("eco", "Economia", Vector2(860, 520), "coin")
@@ -3219,7 +3226,60 @@ func _on_player_changed(_cid: int) -> void:
 	_refresh_event()
 
 
+## Centraliza o mapa num cerco (ou no primeiro exército) do jogador ao abrir o mapa de guerra.
+func _focus_first_front() -> void:
+	var me: int = Game.player_country
+	for e in Game.wars_of(me):
+		var sl := WarData.siege_list(Game, me, int(e))
+		if not sl.is_empty():
+			Events.focus_province.emit(int(sl[0]["pid"]))
+			return
+	for r in WarData.army_rows(Game, me):
+		Events.focus_province.emit(int(r["prov"]))
+		return
+
+
+## Legenda do modo de mapa Guerra (recolhível ao tocar no título).
+func _build_war_legend() -> void:
+	_war_legend = PanelContainer.new()
+	_war_legend.theme_type_variation = "CardPanel"
+	_war_legend.anchor_left = 1.0
+	_war_legend.anchor_right = 1.0
+	_war_legend.anchor_top = 0.5
+	_war_legend.anchor_bottom = 0.5
+	_war_legend.offset_left = -(MARGIN + 210)
+	_war_legend.offset_right = -MARGIN
+	_war_legend.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_war_legend.visible = false
+	_body.add_child(_war_legend)
+	_blockers.append(_war_legend)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	_war_legend.add_child(col)
+	var head := UIKit.button("Mapa de guerra  ▾", Vector2(0, 36), "FlatButton")
+	col.add_child(head)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 3)
+	col.add_child(body)
+	var items: Array = [["mine", "Seu território"], ["ally", "Aliados"], ["enemy", "Inimigo"], ["taken_me", "Tomado por você"], ["taken_foe", "Tomado pelo inimigo"], ["siege", "Cerco"]]
+	for it in items:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 8)
+		var sw := ColorRect.new()
+		sw.color = MapView.WAR_COLORS[it[0]]
+		sw.custom_minimum_size = Vector2(18, 18)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(sw)
+		r.add_child(UIKit.label(str(it[1]), 14, UIKit.TEXT))
+		body.add_child(r)
+	head.pressed.connect(func():
+		body.visible = not body.visible
+		head.text = "Mapa de guerra  ▾" if body.visible else "Mapa de guerra  ▸")
+
+
 func _on_map_mode_changed(mode: int) -> void:
+	if _war_legend != null:
+		_war_legend.visible = mode == MapView.Mode.WAR
 	var b: Button = _side_btns.get("map")
 	if b != null:
 		b.tooltip_text = "Modo do mapa: %s (toque para alternar)" % MapView.MODE_NAMES[mode]

@@ -5,6 +5,7 @@ extends VBoxContainer
 
 signal focus_army(aid: int)
 signal open_diplomacy(enemy: int)
+signal show_on_map()
 
 var _tabs: SegmentedTabs
 var _summary: HBoxContainer
@@ -123,6 +124,7 @@ func _wars_tab(me: int) -> void:
 	if rows.is_empty():
 		_content.add_child(StatusCard.note("Seu país está em paz. Declarações de guerra são feitas pela janela de Diplomacia."))
 		return
+	_conflict_card(me)
 	for r in rows:
 		var e: int = int(r["enemy"])
 		var oc: Country = Game.countries[e]
@@ -145,6 +147,13 @@ func _wars_tab(me: int) -> void:
 		col.add_child(UIKit.bar(float(r["score_me"]), 100.0, UIKit.POS, 14.0))
 		col.add_child(UIKit.kv_row("Regimentos", "você %d  x  %d %s" % [int(r["my_regs"]), int(r["enemy_regs"]), str(r["name"])], UIKit.TEXT, 16))
 		col.add_child(UIKit.kv_row("Cercos", "seus: %d · contra você: %d" % [int(r["sieges_by_me"]), int(r["sieges_vs_me"])], UIKit.TEXT, 16))
+		var taken := WarData.taken_names(Game, me, e)
+		if not (taken["me"] as Array).is_empty():
+			col.add_child(StatusCard.note("Tomadas por você (%d): %s" % [(taken["me"] as Array).size(), ", ".join(PackedStringArray(taken["me"]))], UIKit.POS, 15))
+		if not (taken["foe"] as Array).is_empty():
+			col.add_child(StatusCard.note("Tomadas pelo inimigo (%d): %s" % [(taken["foe"] as Array).size(), ", ".join(PackedStringArray(taken["foe"]))], UIKit.NEG, 15))
+		for sg in WarData.siege_list(Game, me, e).slice(0, 6):
+			col.add_child(StatusCard.note("%s: %s há %d dias (%d regimento(s) no local)" % [("Seu cerco" if bool(sg["by_me"]) else "Cerco inimigo"), str(sg["name"]), int(sg["days"]), int(sg["regs"])], UIKit.POS if bool(sg["by_me"]) else UIKit.NEG, 15))
 		col.add_child(StatusCard.note("Termos de paz que você pode impor (regras do motor):", UIKit.TEXT_DIM, 14))
 		for term in r["terms_me"]:
 			var ok: bool = bool(term["ok"]) and bool(r["can_peace"])
@@ -219,3 +228,51 @@ func _army_detail(col: VBoxContainer, aid: int) -> void:
 	if str(d["order"]) != "":
 		col.add_child(StatusCard.note("Ordem da frente automática: %s" % str(d["order"]), UIKit.GOLD, 15))
 	col.add_child(StatusCard.note("Comandantes e tipos de unidade ainda não existem no motor: todo regimento é igual.", UIKit.TEXT_DIM, 13))
+
+
+## Cabeçalho do conflito: os dois lados com seus participantes, forças e o atalho para o mapa de guerra.
+func _conflict_card(me: int) -> void:
+	var confs := WarData.conflicts(Game, me)
+	if confs.is_empty():
+		return
+	var members: Array = confs[0]["members"]
+	var col := StatusCard.card(_content, "Conflito em curso", "sword")
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 14)
+	col.add_child(cols)
+	for sd in 2:
+		var box := VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 4)
+		cols.add_child(box)
+		box.add_child(UIKit.serif_label("Seu lado" if sd == 0 else "Inimigos", 17, UIKit.POS if sd == 0 else UIKit.NEG))
+		var total := 0
+		for m in members:
+			if int(m["side"]) != sd:
+				continue
+			total += int(m["regs"])
+			var r := HBoxContainer.new()
+			r.add_theme_constant_override("separation", 6)
+			var c: Country = Game.countries[int(m["id"])]
+			var fl := FlagRect.new()
+			fl.custom_minimum_size = Vector2(30, 20)
+			fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			fl.set_country(c.tag, c.color)
+			r.add_child(fl)
+			var tag := ""
+			if int(m["id"]) == me:
+				tag = " (você)"
+			elif bool(m["ally_of_me"]):
+				tag = " (aliado)"
+			elif int(m["overlord"]) == me:
+				tag = " (vassalo)"
+			var nm := UIKit.label("%s%s" % [str(m["name"]), tag], 15, UIKit.TEXT)
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			nm.clip_text = true
+			r.add_child(nm)
+			r.add_child(UIKit.label("%d reg." % int(m["regs"]), 14, UIKit.TEXT_DIM))
+			box.add_child(r)
+		box.add_child(UIKit.label("Total: %d regimentos" % total, 14, UIKit.TEXT_DIM))
+	var mapb := UIKit.button("Mostrar no mapa (modo Guerra)", Vector2(0, 44), "PrimaryButton")
+	mapb.pressed.connect(func(): show_on_map.emit())
+	col.add_child(mapb)

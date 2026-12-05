@@ -698,6 +698,7 @@ func run_all() -> void:
 	_ui_layout()
 	_war_central()
 	_diplomacy_central()
+	_atlas()
 	_money()
 
 
@@ -2602,4 +2603,42 @@ func _diplomacy_central() -> void:
 	check("dossie: o mais populoso e o numero 1", DiplomacyData.rank_of(g, big, "population") == 1)
 	check("dossie: guerra aparece na lista de conflitos dele", (dz["wars"] as Array).has(str(g.countries[me].name)))
 	check("dossie: aliados dele sao nomes ordenados", (dz["allies"] as Array) == (dz["allies"] as Array).duplicate() and typeof(dz["stability"]) == TYPE_INT)
+	g.load_state(blob)
+
+
+func _atlas() -> void:
+	var me: int = g.player_country
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var others: Array = []
+	for c in g.countries:
+		if c.is_alive() and c.id != me:
+			others.append(c.id)
+	check("atlas: ha paises para o teste", others.size() >= 4)
+	if others.size() < 4:
+		return
+	var a: int = others[0]
+	var b: int = others[1]
+	var v: int = others[2]
+	var w: int = others[3]
+	var rel := DiplomacyData.atlas_map(g, me, 0)
+	var rel_ok := true
+	for cid in rel.keys():
+		var t: float = float(rel[cid]["t"])
+		if t < 0.0 or t > 1.0:
+			rel_ok = false
+	check("atlas: relacoes em degrade 0..1 e voce marcado", rel_ok and rel[me]["role"] == "me" and abs(float(rel[a]["t"]) - (float(g.opinion(me, a)) + 100.0) / 200.0) < 0.001)
+	g.alliances.append(g._pair(me, a))
+	check("atlas: aliado aparece como ally", DiplomacyData.atlas_map(g, me, 1)[a]["role"] == "ally" and DiplomacyData.atlas_map(g, me, 1)[b]["role"] == "none")
+	g.treaties[g._pair(me, b) * 10 + 0] = g.tick + 100
+	check("atlas: tratado aparece como treaty", DiplomacyData.atlas_map(g, me, 2)[b]["role"] == "treaty")
+	g.embargoes.append(me * 1000 + w)
+	check("atlas: embargo aparece", DiplomacyData.atlas_map(g, me, 2)[w]["role"] == "embargo")
+	g.countries[v].overlord = me
+	var vas := DiplomacyData.atlas_map(g, me, 3)
+	check("atlas: vassalo seu e demais independentes", vas[v]["role"] == "vassal" and vas[a]["role"] == "independent")
+	g.countries[a].infamy = g.INFAMY_MAX
+	g.countries[b].infamy = 0
+	var inf := DiplomacyData.atlas_map(g, me, 4)
+	check("atlas: infamia maxima t=1, zero t=0", abs(float(inf[a]["t"]) - 1.0) < 0.001 and float(inf[b]["t"]) == 0.0)
+	check("atlas: degrade tem pontas e meio distintos", MapView.atlas_gradient(0, 0.0) != MapView.atlas_gradient(0, 1.0) and MapView.atlas_gradient(4, 0.0) != MapView.atlas_gradient(4, 1.0))
 	g.load_state(blob)

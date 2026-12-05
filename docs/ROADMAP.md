@@ -127,6 +127,15 @@ Pesquisa de referência (Victoria 3 e história econômica): `docs/ECONOMIA_PESQ
 | G3 | Central de conflitos (lados, tomados, cercos, mapa de guerra) | feita no código (v0.61.0); sem histórico/objetivos (motor não tem) |
 | G4 | Redesign das Relações Exteriores (resumo, diretório com filtros, ficha por abas, ações em grupos) | feita no código (v0.62.0); falta validar no aparelho |
 | G5 | Dossiês diplomáticos (governo, sociedade, economia, forças, ranking, alianças) | feita no código (v0.63.0); sem histórico de eventos (motor não guarda) |
-| G6 | Mapa/atlas diplomático (relações, alianças, guerras, tratados, vassalagem, infâmia) | pendente |
+| G6 | Atlas diplomático no mapa (relações, alianças, tratados, vassalagem, infâmia; guerras = modo Guerra) | feita no código (v0.64.0); falta validar no aparelho |
 | G7 | Responsividade e testes no Android | pendente |
+
+## Dados históricos (H) — proposta, ainda não iniciada
+Já existem `data/history_1836.json` (35 países + guerras iniciais), `real_economy_1836.json`, `leaders_1836.json`, `briefings_1836.json`, `cultures_1836.json`, `ai_profiles.json`.
+| Etapa | Entrega | Estado |
+|---|---|---|
+| H1 | Auditar a cobertura dos arquivos atuais por país (governo, economia, sociedade, forças, geopolítica) e documentar em `data/history/sources.json` a origem e a licença de cada campo | pendente |
+| H2 | Estrutura `data/history/<área>/<TAG>.json` lida por um carregador próprio (sem misturar com `game_state.gd`), servindo só de condição inicial e referência da IA | pendente |
+| H3 | Ampliar países e campos (população urbana, dívida, comércio, doutrina militar) a partir de fontes com licença verificada | pendente |
+Atenção: fontes como Correlates of War, Maddison, Clio Infra e V-Dem têm condições de uso próprias (inclusive restrição a uso comercial); nenhum arquivo externo entra no jogo sem verificar a licença. A simulação continua livre para divergir da história real.
 

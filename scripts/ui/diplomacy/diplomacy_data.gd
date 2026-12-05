@@ -230,3 +230,54 @@ static func dossier(g: Object, me: int, t: int) -> Dictionary:
 			"regiments": rank_of(g, t, "regiments"), "ships": rank_of(g, t, "ships"),
 		},
 	}
+
+
+const ATLAS_KINDS := ["Relações", "Alianças", "Tratados", "Vassalagem", "Infâmia"]
+
+
+## Papel/valor de cada país vivo para o atlas diplomático (só leitura do Game).
+## Devolve {país: {"role": String, "t": float}}; `t` (0..1) alimenta os mapas em degradê (relações, infâmia).
+## kind: 0 Relações (opinião), 1 Alianças, 2 Tratados e embargos, 3 Vassalagem, 4 Infâmia.
+static func atlas_map(g: Object, me: int, kind: int) -> Dictionary:
+	var out := {}
+	for c in g.countries:
+		if not c.is_alive():
+			continue
+		var role := "none"
+		var t := 0.5
+		if c.id == me:
+			role = "me"
+		else:
+			match kind:
+				0:
+					var op: int = int(g.opinion(me, c.id))
+					t = clampf((float(op) + 100.0) / 200.0, 0.0, 1.0)
+					role = "gradient"
+				1:
+					if g.at_war(me, c.id):
+						role = "war"
+					elif g.allied(me, c.id):
+						role = "ally"
+				2:
+					if g.at_war(me, c.id):
+						role = "war"
+					elif g.embargoes.has(me * 1000 + c.id) or g.embargoes.has(c.id * 1000 + me):
+						role = "embargo"
+					elif has_any_treaty(g, me, c.id):
+						role = "treaty"
+				3:
+					if c.overlord == me:
+						role = "vassal"
+					elif g.countries[me].overlord == c.id:
+						role = "overlord"
+					elif c.overlord >= 0:
+						role = "other_vassal"
+					else:
+						role = "independent"
+				4:
+					role = "gradient"
+		if kind == 4:
+			role = "gradient" if c.id != me else "me"
+			t = clampf(float(c.infamy) / float(g.INFAMY_MAX), 0.0, 1.0)
+		out[c.id] = {"role": role, "t": t}
+	return out

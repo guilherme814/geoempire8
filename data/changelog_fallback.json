@@ -1,8 +1,13 @@
 {
- "version": "0.63.0",
- "title": "GeoEmpire 8 — v0.63.0 (Dossiê diplomático, G5)",
- "body": "## Dossiê diplomático\n- A aba **Dossiê** de cada país reúne: **relação com você** (opinião, infâmia, acordos, trégua, casus belli), **governo e regime** (capital, sistema de governo, imprensa, serviço militar, políticas econômica e comercial, cultura e religião de Estado, estabilidade), **sociedade e economia** (população, alfabetização, miséria, padrão de vida, receita e despesa, dívida, tecnologias), **poder comparado** com **ranking** e **alianças e conflitos**.\n- Só mostra o que o motor já calcula; o histórico de eventos diplomáticos não existe e a tela avisa. Não validado no aparelho.",
+ "version": "0.64.0",
+ "title": "GeoEmpire 8 — v0.64.0 (Atlas diplomático, G6)",
+ "body": "## Atlas diplomático\n- Novo modo de mapa **Atlas diplomático**, aberto pelo botão da janela Relações Exteriores (ou pelo botão Mapa).\n- Cinco visões, trocadas pela legenda recolhível: **Relações** (opinião em degradê), **Alianças**, **Tratados e embargos**, **Vassalagem** e **Infâmia** (degradê).\n- Usa só dados já existentes no jogo; nenhuma regra diplomática nova. Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.63.0",
+   "title": "GeoEmpire 8 — v0.63.0 (Dossiê diplomático, G5)",
+   "body": "## Dossiê diplomático\n- A aba **Dossiê** de cada país reúne: **relação com você** (opinião, infâmia, acordos, trégua, casus belli), **governo e regime** (capital, sistema de governo, imprensa, serviço militar, políticas econômica e comercial, cultura e religião de Estado, estabilidade), **sociedade e economia** (população, alfabetização, miséria, padrão de vida, receita e despesa, dívida, tecnologias), **poder comparado** com **ranking** e **alianças e conflitos**.\n- Só mostra o que o motor já calcula; o histórico de eventos diplomáticos não existe e a tela avisa. Não validado no aparelho."
+  },
   {
    "version": "0.62.0",
    "title": "GeoEmpire 8 — v0.62.0 (Relações Exteriores, G4)",

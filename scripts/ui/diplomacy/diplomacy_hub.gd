@@ -4,6 +4,8 @@ extends VBoxContainer
 ## ficha do país com abas Visão geral / Ações / Guerra e paz. Camada de apresentação: lê DiplomacyData
 ## (→ Game) e envia os comandos de sempre por Game.submit_command.
 
+signal show_atlas(kind: int)
+
 var target := -1
 
 var _summary: HBoxContainer
@@ -30,6 +32,9 @@ func _ready() -> void:
 	left.custom_minimum_size = Vector2(320, 0)
 	left.add_theme_constant_override("separation", 6)
 	cols.add_child(left)
+	var atlas_btn := UIKit.button("Atlas diplomático no mapa", Vector2(0, 42), "PrimaryButton")
+	atlas_btn.pressed.connect(func(): show_atlas.emit(0))
+	left.add_child(atlas_btn)
 	_filters = SegmentedTabs.new().setup(["Todos", "Aliados", "Guerra", "Tratados"])
 	_filters.selected.connect(func(_i: int): refresh())
 	left.add_child(_filters)

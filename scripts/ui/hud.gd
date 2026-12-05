@@ -70,6 +70,8 @@ var _inset: Vector4 = Vector4.ZERO   # esquerda, topo, direita, base (área segu
 var _bar: PanelContainer
 var _war_hub: WarHub
 var _war_legend: PanelContainer
+var _atlas_legend: PanelContainer
+var _atlas_body: VBoxContainer
 var _info_lift := 0.0
 var _top_row: HBoxContainer
 var _top_frame: PanelContainer
@@ -191,6 +193,7 @@ func _ready() -> void:
 	_build_dock()
 	_build_toast()
 	_build_war_legend()
+	_build_atlas_legend()
 	_build_windows()
 	_build_event_popup()
 	_build_offer_panel()
@@ -843,6 +846,10 @@ func _build_windows() -> void:
 	var dip_body := _make_window("diplo", "Relações Exteriores", Vector2(1040, 620), "flag")
 	_dip_hub = DiplomacyHub.new()
 	dip_body.add_child(_dip_hub)
+	_dip_hub.show_atlas.connect(func(kind: int):
+		_toggle_window("diplo")
+		if map_view != null:
+			map_view.set_atlas(kind))
 	var war_body := _make_window("war", "Central de Guerra", Vector2(940, 600), "sword")
 	_war_hub = WarHub.new()
 	_war_hub.focus_army.connect(func(aid: int):
@@ -3279,9 +3286,78 @@ func _build_war_legend() -> void:
 		head.text = "Mapa de guerra  ▾" if body.visible else "Mapa de guerra  ▸")
 
 
+## Legenda e seletor do atlas diplomático (relações, alianças, tratados, vassalagem, infâmia).
+func _build_atlas_legend() -> void:
+	_atlas_legend = PanelContainer.new()
+	_atlas_legend.theme_type_variation = "CardPanel"
+	_atlas_legend.anchor_left = 1.0
+	_atlas_legend.anchor_right = 1.0
+	_atlas_legend.anchor_top = 0.5
+	_atlas_legend.anchor_bottom = 0.5
+	_atlas_legend.offset_left = -(MARGIN + 220)
+	_atlas_legend.offset_right = -MARGIN
+	_atlas_legend.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_atlas_legend.visible = false
+	_body.add_child(_atlas_legend)
+	_blockers.append(_atlas_legend)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	_atlas_legend.add_child(col)
+	var head := UIKit.button("Atlas diplomático  ▾", Vector2(0, 36), "FlatButton")
+	col.add_child(head)
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 3)
+	col.add_child(inner)
+	for k in DiplomacyData.ATLAS_KINDS.size():
+		var kb := UIKit.button(str(DiplomacyData.ATLAS_KINDS[k]), Vector2(0, 38), "FlatButton")
+		var kind := k
+		kb.pressed.connect(func():
+			if map_view != null:
+				map_view.set_atlas(kind))
+		inner.add_child(kb)
+	_atlas_body = VBoxContainer.new()
+	_atlas_body.add_theme_constant_override("separation", 3)
+	inner.add_child(_atlas_body)
+	head.pressed.connect(func():
+		inner.visible = not inner.visible
+		head.text = "Atlas diplomático  ▾" if inner.visible else "Atlas diplomático  ▸")
+
+
+func _rebuild_atlas_legend() -> void:
+	if _atlas_body == null or map_view == null:
+		return
+	UIKit.clear(_atlas_body)
+	var items: Array = []
+	match map_view.atlas_kind:
+		0:
+			items = [[MapView.GRAD_LOW, "Hostil"], [MapView.GRAD_MID, "Neutra"], [MapView.GRAD_HIGH, "Amistosa"], [MapView.ATLAS_COLORS["me"], "Você"]]
+		1:
+			items = [[MapView.ATLAS_COLORS["me"], "Você"], [MapView.ATLAS_COLORS["ally"], "Aliado"], [MapView.ATLAS_COLORS["war"], "Em guerra"], [MapView.ATLAS_COLORS["none"], "Sem aliança"]]
+		2:
+			items = [[MapView.ATLAS_COLORS["me"], "Você"], [MapView.ATLAS_COLORS["treaty"], "Com tratado"], [MapView.ATLAS_COLORS["embargo"], "Embargo"], [MapView.ATLAS_COLORS["war"], "Em guerra"], [MapView.ATLAS_COLORS["none"], "Sem acordo"]]
+		3:
+			items = [[MapView.ATLAS_COLORS["me"], "Você"], [MapView.ATLAS_COLORS["vassal"], "Seu vassalo"], [MapView.ATLAS_COLORS["overlord"], "Seu suserano"], [MapView.ATLAS_COLORS["other_vassal"], "Outro vassalo"], [MapView.ATLAS_COLORS["independent"], "Independente"]]
+		_:
+			items = [[MapView.atlas_gradient(4, 0.0), "Respeitado"], [MapView.atlas_gradient(4, 0.5), "Mal visto"], [MapView.atlas_gradient(4, 1.0), "Pária"], [MapView.ATLAS_COLORS["me"], "Você"]]
+	for it in items:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 8)
+		var sw := ColorRect.new()
+		sw.color = it[0]
+		sw.custom_minimum_size = Vector2(18, 18)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(sw)
+		r.add_child(UIKit.label(str(it[1]), 14, UIKit.TEXT))
+		_atlas_body.add_child(r)
+
+
 func _on_map_mode_changed(mode: int) -> void:
 	if _war_legend != null:
 		_war_legend.visible = mode == MapView.Mode.WAR
+	if _atlas_legend != null:
+		_atlas_legend.visible = mode == MapView.Mode.ATLAS
+		if mode == MapView.Mode.ATLAS:
+			_rebuild_atlas_legend()
 	var b: Button = _side_btns.get("map")
 	if b != null:
 		b.tooltip_text = "Modo do mapa: %s (toque para alternar)" % MapView.MODE_NAMES[mode]

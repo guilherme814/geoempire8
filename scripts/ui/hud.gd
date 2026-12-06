@@ -690,13 +690,12 @@ func _refresh_build_panel() -> void:
 		var qi: int = Game.work_index(Game.countries[me], p.id, k)
 		if qi >= 0:
 			var qw: Array = Game.countries[me].works[qi]
-			var left: int = int(qw[4]) - int(qw[3])
-			var per: int = maxi(1, mini(Game.work_capacity(Game.countries[me]), maxi(4, int(qw[4]) / Game.WORK_MIN_MONTHS)))
+			var eta: int = Game.work_eta_months(Game.countries[me], qi)
 			var qrow := HBoxContainer.new()
 			qrow.add_theme_constant_override("separation", 8)
 			info.add_child(qrow)
 			qrow.add_child(UIKit.bar(float(int(qw[3])), float(maxi(1, int(qw[4]))), UIKit.GOLD, 10.0))
-			qrow.add_child(UIKit.label("posição %d na fila · ~%d meses" % [qi + 1, (left + per - 1) / per + qi], 13, UIKit.TEXT_DIM))
+			qrow.add_child(UIKit.label("posição %d na fila · %s" % [qi + 1, ("%d meses restantes" % eta) if eta > 0 else "sem previsão"], 13, UIKit.TEXT_DIM))
 		var btn := _make_button("", Vector2(140, 52))
 		btn.add_theme_font_size_override("font_size", 16)
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2252,6 +2251,11 @@ func _add_works_card(body: Control, c: Country) -> void:
 		var pl := UIKit.label("%d%%" % pct, 14, UIKit.GOLD)
 		pl.custom_minimum_size = Vector2(56, 0)
 		row.add_child(pl)
+		var eta_m: int = Game.work_eta_months(c, i)
+		var el := UIKit.label(("%d m" % eta_m) if eta_m > 0 else "—", 14, UIKit.TEXT_DIM)
+		el.tooltip_text = "Meses restantes (ordem da fila e capacidade atuais)"
+		el.custom_minimum_size = Vector2(56, 0)
+		row.add_child(el)
 		var idx: int = i
 		if i > 0:
 			var up := UIKit.button("↑", Vector2(52, 40))
@@ -2261,7 +2265,7 @@ func _add_works_card(body: Control, c: Country) -> void:
 				_refresh_windows())
 			row.add_child(up)
 		var cn := UIKit.button("✕", Vector2(52, 40))
-		cn.tooltip_text = "Cancelar obra (o ouro já gasto não volta)"
+		cn.tooltip_text = "Cancelar obra (devolve %d%% do ouro já gasto: %s)" % [Game.WORK_REFUND_PCT, Money.fmt(Game.work_refund(w))]
 		cn.pressed.connect(func():
 			Game.submit_command(Cmd.work_cancel(idx))
 			_refresh_windows())

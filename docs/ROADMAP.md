@@ -163,3 +163,12 @@ v0.67.0: `TouchScroll` passou a tratar `InputEventScreenTouch/ScreenDrag` (mouse
 | IA-4 | Campanha militar com propósito | pendente (base: AiTheater/AiWar) |
 | IA-5 | Paz e memória (campo novo no save/hash exige aprovação) | pendente |
 | IA-6 | Equilíbrio global: simulações longas com várias seeds | pendente |
+
+## Economia — prioridade definida em 06/12/2026 (E)
+Ordem: construções → materiais → emprego → especialização regional → auditoria econômica → IA estratégica/econômica → diplomacia autônoma → guerras autônomas.
+| Etapa | Entrega | Estado |
+|---|---|---|
+| E-C1 | Fila de obras com prazo, progresso, cancelamento. Já existia (B26a); v0.69.0 acrescenta meses restantes por obra e restituição de 50% ao cancelar | feita no código (v0.69.0); prazo ainda não depende de tecnologia; materiais são ouro a preço de mercado (sem estoque físico) |
+| E-C2 | Materiais físicos / estoques integrados ao comércio | pendente |
+| E-C3 | Emprego real e especialização regional | pendente |
+| E-C4 | Auditoria de 10/25/50 anos e comparação industrial x agrícola | pendente |

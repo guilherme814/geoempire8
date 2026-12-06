@@ -1137,7 +1137,13 @@ func apply_command(cmd: Dictionary) -> void:
 			var wi: int = int(cmd.get("index", -1))
 			if wi >= 0 and wi < wc.works.size():
 				var wpid: int = int(wc.works[wi][0])
+				var back: int = work_refund(wc.works[wi])
 				wc.works.remove_at(wi)
+				if back > 0:
+					wc.treasury += back
+					Events.treasury_changed.emit(issuer)
+					if issuer == player_country:
+						Events.notice.emit("Obra cancelada: %s devolvidos (%d%% do ouro já gasto)." % [Money.fmt(back), WORK_REFUND_PCT])
 				Events.province_updated.emit(wpid)
 
 	elif t == Cmd.WORK_PRIORITY:
@@ -2453,6 +2459,57 @@ const WORK_COST_DIV := 6           # pontos = custo em ouro / 6
 const WORK_MIN_MONTHS := 3         # nenhuma obra termina em menos de 3 meses
 const WORK_QUEUE_MAX := 16
 const WORK_AI_QUEUE := 4
+const WORK_REFUND_PCT := 50        # cancelar devolve 50% do ouro já pago pela obra
+
+
+## Ouro já pago por uma obra da fila (proporcional ao progresso, igual ao cobrado em _works_step).
+func work_paid(w: Array) -> int:
+	var total: int = maxi(1, int(w[4]))
+	return int(w[5]) * int(w[3]) / total
+
+
+## Restituição ao cancelar: parte do ouro já gasto (o resto se perde com o material usado).
+func work_refund(w: Array) -> int:
+	return work_paid(w) * WORK_REFUND_PCT / 100
+
+
+## Meses até a obra `index` da fila terminar, seguindo a ordem de prioridade e a capacidade atual.
+## Só leitura (não altera estado). Considera ouro suficiente; -1 se a obra nunca termina
+## (capacidade zero, obsoleta ou província perdida) e 0 se o índice não existe.
+func work_eta_months(c: Country, index: int) -> int:
+	if index < 0 or index >= c.works.size():
+		return 0
+	var cap0: int = work_capacity(c)
+	var left: Array = []     # [índice original, feito, total]
+	for i in c.works.size():
+		var w: Array = c.works[i]
+		var kind: String = work_kind(int(w[1]))
+		var p := provinces[int(w[0])]
+		if kind == "" or p.owner_id != c.id or p.building_level(kind) >= int(w[2]):
+			continue
+		left.append([i, int(w[3]), maxi(1, int(w[4]))])
+	for month in range(1, 241):
+		var cap: int = cap0
+		if cap <= 0:
+			return -1
+		var rest: Array = []
+		for e in left:
+			var step: int = mini(mini(cap, maxi(4, int(e[2]) / WORK_MIN_MONTHS)), int(e[2]) - int(e[1]))
+			e[1] = int(e[1]) + step
+			cap -= step
+			if int(e[1]) >= int(e[2]):
+				if int(e[0]) == index:
+					return month
+			else:
+				rest.append(e)
+		left = rest
+		var still := false
+		for e in left:
+			if int(e[0]) == index:
+				still = true
+		if not still:
+			return -1
+	return -1
 
 
 func work_kind(i: int) -> String:

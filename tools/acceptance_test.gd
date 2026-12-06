@@ -703,6 +703,7 @@ func run_all() -> void:
 	_multiplayer_lockstep()
 	_touch_gesture()
 	_ia_inventario()
+	_works_refund_eta()
 	_money()
 
 
@@ -2882,3 +2883,63 @@ func _ia_inventario() -> void:
 				g.truces[g._pair(a, b)] = old
 			else:
 				g.truces.erase(g._pair(a, b))
+
+
+func _works_refund_eta() -> void:
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var me: int = g.player_country
+	var c: Country = g.countries[me]
+	c.treasury = 100000000
+	c.works = []
+	var made: Array = []
+	for q in c.province_ids:
+		if made.size() >= 3:
+			break
+		if g.can_build(q, me, "market"):
+			g.apply_command({"type": "build", "province": q, "kind": "market", "issuer": me})
+			made.append(q)
+	check("obras/prazo: fila de teste montada", c.works.size() == made.size() and made.size() >= 2)
+	if c.works.size() < 2:
+		g.load_state(blob)
+		return
+	# ETA é só leitura
+	var h0: int = g.state_hash()
+	var eta0: int = g.work_eta_months(c, 0)
+	var eta1: int = g.work_eta_months(c, 1)
+	check("obras/prazo: previsao nao altera o estado", g.state_hash() == h0)
+	check("obras/prazo: previsao respeita o minimo de meses", eta0 >= g.WORK_MIN_MONTHS and eta1 >= g.WORK_MIN_MONTHS, "%d %d" % [eta0, eta1])
+	check("obras/prazo: indice invalido = 0", g.work_eta_months(c, 99) == 0)
+	# bate com a simulação real (ouro sobrando)
+	var months := 0
+	var finished0 := -1
+	var pid0: int = int(c.works[0][0])
+	var lv0: int = g.provinces[pid0].building_level("market")
+	while c.works.size() > 0 and months < 200:
+		g._works_step(c)
+		months += 1
+		if finished0 < 0 and g.provinces[pid0].building_level("market") > lv0:
+			finished0 = months
+	check("obras/prazo: previsao da primeira obra = meses simulados", finished0 == eta0, "%d x %d" % [finished0, eta0])
+	# reembolso parcial
+	c.treasury = 100000000
+	c.works = []
+	g.apply_command({"type": "build", "province": made[0], "kind": "market", "issuer": me})
+	var t0: int = c.treasury
+	g.apply_command({"type": "work_cancel", "index": 0, "issuer": me})
+	check("obras/cancelar: sem progresso nao devolve nada", c.treasury == t0 and c.works.is_empty())
+	g.apply_command({"type": "build", "province": made[0], "kind": "market", "issuer": me})
+	g._works_step(c)
+	g._works_step(c)
+	var w: Array = c.works[0]
+	var paid: int = int(w[5]) * int(w[3]) / maxi(1, int(w[4]))
+	var t1: int = c.treasury
+	check("obras/cancelar: ouro ja pago bate com o progresso", g.work_paid(w) == paid and paid > 0)
+	g.apply_command({"type": "work_cancel", "index": 0, "issuer": me})
+	check("obras/cancelar: devolve 50% do ouro ja gasto", c.treasury - t1 == paid * g.WORK_REFUND_PCT / 100 and c.treasury - t1 > 0 and c.treasury - t1 < paid)
+	# cancelar por outro país não mexe na fila alheia
+	g.apply_command({"type": "build", "province": made[0], "kind": "market", "issuer": me})
+	var other: int = (me + 1) % g.countries.size()
+	var n_before: int = c.works.size()
+	g.apply_command({"type": "work_cancel", "index": 0, "issuer": other})
+	check("obras/cancelar: so mexe na fila do emissor", c.works.size() == n_before)
+	g.load_state(blob)

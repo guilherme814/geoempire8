@@ -402,6 +402,9 @@ func total_jobs(lv: Dictionary = {}) -> int:
 ## uso da oferta não há pressão; acima, o salário sobe WAGE_SLOPE% por ponto, até WAGE_MAX_PCT. Não depende de
 ## vagas "abertas" em si, só da relação demanda/oferta. Salário maior atrai participação (até +WAGE_ATTRACT_MAX%
 ## na oferta, sem migração). Todos os valores são ESTIMATIVAS de projeto, sem fonte histórica.
+## Chave só para auditoria/testes (A/B): false desativa a pressão salarial e a atração derivada dela.
+## Não é estado de jogo: nunca salvar nem alterar durante uma partida.
+static var wage_pressure_on: bool = true
 const WAGE_SLACK_PCT := 70
 const WAGE_SLOPE := 50
 const WAGE_MAX_PCT := 150
@@ -418,7 +421,7 @@ func labor_pool_base() -> int:
 ## Multiplicador salarial (100..WAGE_MAX_PCT) para uma demanda de `need` trabalhadores.
 @warning_ignore("integer_division")
 func _wage_mult_for(need: int) -> int:
-	if need <= 0:
+	if not wage_pressure_on or need <= 0:
 		return 100
 	var r: int = need * 100 / maxi(1, labor_pool_base())
 	if r <= WAGE_SLACK_PCT:

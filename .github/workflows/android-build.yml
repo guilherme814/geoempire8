@@ -99,6 +99,11 @@ jobs:
         timeout 760 godot --headless --path . --script tools/labor_audit.gd 2>&1 | tee labor.log || true
         grep -E "SCRIPT ERROR|Parse Error" labor.log && exit 1 || true
 
+    - name: Auditoria de mao de obra SEM pressao salarial (A/B sistemico; informativo)
+      run: |
+        timeout 760 godot --headless --path . --script tools/labor_audit.gd -- off 2>&1 | tee labor_off.log || true
+        grep -E "SCRIPT ERROR|Parse Error" labor_off.log && exit 1 || true
+
     - name: Configurar envio de logs pela internet (opcional)
       # Só gera o arquivo se os segredos LOG_REPO (dono/nome) e LOG_TOKEN existirem; depois dos testes.
       env:

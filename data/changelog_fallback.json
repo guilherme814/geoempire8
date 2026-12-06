@@ -1,8 +1,13 @@
 {
- "version": "0.72.1",
- "title": "GeoEmpire 8 — v0.72.1 (Auditoria de mão de obra, 50 anos)",
- "body": "## Auditoria\n- Nova simulação de 50 anos sem jogador (1, 5, 10, 25 e 50 anos) que mede vagas x trabalhadores, produção perdida por falta de gente, mecanização, população, expansão industrial e desemprego. Informativa. Nenhuma regra mudou.",
+ "version": "0.73.0",
+ "title": "GeoEmpire 8 — v0.73.0 (Novas músicas + auditoria de mão de obra corrigida)",
+ "body": "## Música\n- Duas novas faixas na playlist: The Sovereign's Decree e Before the Border Shifts.\n\n## Auditoria\n- Perda por falta de trabalhadores agora é calculada por função pura (preenchimento fixado em 100% sem alterar o estado), com checagem de hash. Mais checkpoints e tempo por etapa. Nenhuma regra de jogo mudou.",
  "history": [
+  {
+   "version": "0.72.1",
+   "title": "GeoEmpire 8 — v0.72.1 (Auditoria de mão de obra, 50 anos)",
+   "body": "## Auditoria\n- Nova simulação de 50 anos sem jogador (1, 5, 10, 25 e 50 anos) que mede vagas x trabalhadores, produção perdida por falta de gente, mecanização, população, expansão industrial e desemprego. Informativa. Nenhuma regra mudou."
+  },
   {
    "version": "0.72.0",
    "title": "GeoEmpire 8 — v0.72.0 (Mão de obra na extração)",

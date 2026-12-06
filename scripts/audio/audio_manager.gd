@@ -14,6 +14,8 @@ const BPM := 70.0
 const TRACKS := [
 	"res://assets/music/empire_of_the_iron_dawn.mp3",
 	"res://assets/music/architect_of_empires.mp3",
+	"res://assets/music/the_sovereigns_decree.mp3",
+	"res://assets/music/before_the_border_shifts.mp3",
 ]
 
 static var instance: AudioManager

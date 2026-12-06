@@ -415,12 +415,12 @@ func staffing_pct() -> int:
 
 
 @warning_ignore("integer_division")
-func _units_for(lv: Dictionary) -> int:
+func _units_for(lv: Dictionary, staff: int = -1) -> int:
 	var labor_boost: int = 25 * int(lv["workshop"]) + EXTRACT_BOOST * (int(lv["mine"]) + int(lv["farm"]))
 	if resource_type == "timber":
 		labor_boost += EXTRACT_BOOST * int(lv["logging"])
 	if labor_boost > 0:
-		labor_boost = labor_boost * staffing_for(lv) / 100   # sem gente, o ganho de extração cai
+		labor_boost = labor_boost * (staffing_for(lv) if staff < 0 else staff) / 100   # sem gente, o ganho de extração cai
 	var boost: int = labor_boost + 12 * int(lv["railway"])
 	if resource_type != "timber" and not (resource_type in MINE_RES):
 		boost += 25 * int(lv["irrigation"])
@@ -430,12 +430,12 @@ func _units_for(lv: Dictionary) -> int:
 
 
 @warning_ignore("integer_division")
-func _side_timber_for(lv: Dictionary) -> int:
+func _side_timber_for(lv: Dictionary, staff: int = -1) -> int:
 	if resource_type == "timber":
 		return 0
 	if int(lv["logging"]) <= 0:
 		return 0
-	return base_units() * 60 * int(lv["logging"]) / 100 * staffing_for(lv) / 100
+	return base_units() * 60 * int(lv["logging"]) / 100 * (staffing_for(lv) if staff < 0 else staff) / 100
 
 
 @warning_ignore("integer_division")
@@ -454,6 +454,13 @@ func _production_for(lv: Dictionary) -> int:
 
 func units() -> int:
 	return _units_for(_extraction_levels())
+
+
+## Avaliação pura (não altera nada): produção extrativa (unidades + madeira lateral) com o
+## preenchimento de vagas fixado em `staff`% (100 = potencial com gente suficiente). Auditoria.
+func output_at_staffing(staff: int) -> int:
+	var lv := _extraction_levels()
+	return _units_for(lv, staff) + _side_timber_for(lv, staff)
 
 
 ## Madeira extra da madeireira em província cujo recurso principal não é madeira.

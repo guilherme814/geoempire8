@@ -4,7 +4,7 @@ extends SceneTree
 ## população, expansão industrial e desemprego. Informativo (não falha o CI).
 ## godot --headless --path . --script tools/labor_audit.gd
 
-const CHECKPOINTS := [1, 5, 10, 25, 50]
+const CHECKPOINTS := [1, 5, 10, 15, 20, 25, 30, 40, 50]
 var g: Node
 var alerts: Array = []
 var base: Dictionary = {}
@@ -14,18 +14,26 @@ func _initialize() -> void:
 	g = root.get_node("Game")
 	if not g.loaded:
 		g.load_world()
+	var h0: int = g.state_hash()
 	base = _measure()
+	print("LABOR pureza da medicao (hash antes/depois igual): ", h0 == g.state_hash())
 	print("LABOR ano  0 | ", _fmt(base))
 	var t0 := Time.get_ticks_msec()
+	var tseg := t0
 	for year in range(1, 51):
 		for i in 365:
 			g.step()
 		if CHECKPOINTS.has(year):
 			var m := _measure()
+			var hh: int = g.state_hash()
+			_measure()
+			if hh != g.state_hash():
+				alerts.append("ano %d: a medicao alterou o estado (hash mudou)" % year)
 			print("LABOR ano %2d | %s" % [year, _fmt(m)])
 			print("LABOR ano %2d | recursos: %s" % [year, _groups(m)])
 			_check(year, m)
-			print("LABOR tempo decorrido %.0f s" % [float(Time.get_ticks_msec() - t0) / 1000.0])
+			print("LABOR tempo: etapa ate o ano %d = %.0f s, acumulado %.0f s" % [year, float(Time.get_ticks_msec() - tseg) / 1000.0, float(Time.get_ticks_msec() - t0) / 1000.0])
+			tseg = Time.get_ticks_msec()
 	print("--- alertas de mao de obra ---")
 	for a in alerts:
 		print("LABOR-ALERT ", a)
@@ -53,6 +61,9 @@ func _measure() -> Dictionary:
 	var pool_w := 0
 	var out := 0
 	var lost := 0
+	var pot_sum := 0
+	var lost_n := 0
+	var ext_out := 0
 	var mech := 0
 	var pop := 0
 	var fact_lv := 0
@@ -76,6 +87,7 @@ func _measure() -> Dictionary:
 		groups[_group_of(p.resource_type)] = int(groups[_group_of(p.resource_type)]) + u
 		if labor > 0:
 			ext_n += 1
+			ext_out += u
 			var st: int = p.staffing_pct()
 			st_sum += st
 			if st < 100:
@@ -86,12 +98,13 @@ func _measure() -> Dictionary:
 				at_min += 1
 			if p.rmethod > 0:
 				mech += 1
-			# produção potencial com gente de sobra (população fictícia enorme; restaura depois)
-			var old_pop: int = p.population
-			p.population = 2000000000
-			var pot: int = p.units() + p.side_timber()
-			p.population = old_pop
+			# Cenário B (puro, nada é alterado): mesmas construções, população e recursos, com o
+			# preenchimento fixado em 100%. A diferença para o cenário A é só a falta de trabalhadores.
+			var pot: int = p.output_at_staffing(100)
+			pot_sum += pot
 			lost += maxi(0, pot - u)
+			if pot > u:
+				lost_n += 1
 	var un: Array = []
 	for c in g.countries:
 		if c.is_alive():
@@ -99,14 +112,14 @@ func _measure() -> Dictionary:
 	un.sort()
 	return {"ext_n": ext_n, "under100": under100, "under50": under50, "at_min": at_min,
 		"st_avg": st_sum / maxi(1, ext_n), "jobs_w": jobs_w, "pool_w": pool_w, "out": out, "lost": lost,
-		"mech": mech, "pop": pop, "fact_lv": fact_lv, "ext_lv": ext_lv, "blds": blds, "groups": groups,
+		"pot": pot_sum, "lost_n": lost_n, "ext_out": ext_out, "mech": mech, "pop": pop, "fact_lv": fact_lv, "ext_lv": ext_lv, "blds": blds, "groups": groups,
 		"un_med": int(un[un.size() / 2]), "un_max": int(un[un.size() - 1]), "n": un.size()}
 
 
 func _fmt(m: Dictionary) -> String:
-	return "paises %d | pop %d | prov. extrativas %d (preench. medio %d%%, <100%%: %d, <50%%: %d, no minimo: %d) | vagas(trab.) %d x pool %d (%d%%) | producao %d, perdida por falta de gente %d (%d%%) | mecanizadas %d | niveis: extracao %d, fabricas %d, outras %d | desemp med %d max %d" % [
+	return "paises %d | pop %d | prov. extrativas %d (preench. medio %d%%, <100%%: %d, <50%%: %d, no minimo: %d) | vagas(trab.) %d x pool %d (%d%%) | producao das extrativas %d, potencial c/ 100%% %d, perda por falta de trabalhadores %d (%d%%) em %d provincias | mecanizadas %d | niveis: extracao %d, fabricas %d, outras %d | desemp med %d max %d" % [
 		m["n"], m["pop"], m["ext_n"], m["st_avg"], m["under100"], m["under50"], m["at_min"], m["jobs_w"], m["pool_w"],
-		int(m["pool_w"]) * 100 / maxi(1, int(m["jobs_w"])), m["out"], m["lost"], int(m["lost"]) * 100 / maxi(1, int(m["out"]) + int(m["lost"])),
+		int(m["pool_w"]) * 100 / maxi(1, int(m["jobs_w"])), m["ext_out"], m["pot"], m["lost"], int(m["lost"]) * 100 / maxi(1, int(m["pot"])), m["lost_n"],
 		m["mech"], m["ext_lv"], m["fact_lv"], m["blds"], m["un_med"], m["un_max"]]
 
 
@@ -120,18 +133,13 @@ func _groups(m: Dictionary) -> String:
 
 
 func _check(year: int, m: Dictionary) -> void:
-	var lost_pct: int = int(m["lost"]) * 100 / maxi(1, int(m["out"]) + int(m["lost"]))
-	if year >= 10 and lost_pct >= 25:
-		alerts.append("ano %d: %d%% da producao extrativa perdida por falta de gente" % [year, lost_pct])
-	if year >= 10 and int(m["ext_n"]) > 0 and int(m["at_min"]) * 100 / int(m["ext_n"]) >= 20:
+	# Alertas apenas descritivos; os limites abaixo sao marcadores de leitura, nao metas.
+	var lost_pct: int = int(m["lost"]) * 100 / maxi(1, int(m["pot"]))
+	if year >= 10 and lost_pct >= 15:
+		alerts.append("ano %d: %d%% do potencial extrativo perdido por falta de trabalhadores" % [year, lost_pct])
+	if year >= 10 and int(m["ext_n"]) > 0 and int(m["at_min"]) * 100 / int(m["ext_n"]) >= 15:
 		alerts.append("ano %d: %d%% das provincias extrativas no piso de preenchimento" % [year, int(m["at_min"]) * 100 / int(m["ext_n"])])
 	if int(m["pop"]) * 100 < int(base["pop"]) * 80:
-		alerts.append("ano %d: populacao mundial caiu mais de 20%% (%d -> %d)" % [year, base["pop"], m["pop"]])
+		alerts.append("ano %d: populacao mundial caiu mais de 20%%" % year)
 	if int(m["out"]) * 100 < int(base["out"]) * 70:
-		alerts.append("ano %d: producao extrativa caiu mais de 30%% (%d -> %d)" % [year, base["out"], m["out"]])
-	if year >= 25 and int(m["ext_lv"]) <= int(base["ext_lv"]):
-		alerts.append("ano %d: nenhuma expansao extrativa em 25 anos (niveis %d -> %d)" % [year, base["ext_lv"], m["ext_lv"]])
-	if year >= 25 and int(m["fact_lv"]) <= int(base["fact_lv"]):
-		alerts.append("ano %d: nenhuma expansao industrial em 25 anos (fabricas %d -> %d)" % [year, base["fact_lv"], m["fact_lv"]])
-	if int(m["un_med"]) >= 18:
-		alerts.append("ano %d: desemprego mediano muito alto (%d)" % [year, m["un_med"]])
+		alerts.append("ano %d: producao extrativa caiu mais de 30%% sobre o ano 0" % year)

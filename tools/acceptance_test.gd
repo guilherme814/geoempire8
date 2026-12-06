@@ -3182,6 +3182,14 @@ func _extraction_labor() -> void:
 	check("mao de obra: pouca gente reduz as vagas preenchidas", p.staffing_pct() < 100 and p.staffing_pct() >= Province.STAFF_MIN)
 	p.population = 400000
 	check("mao de obra: voltar a populacao restaura a producao", p.units() == full)
+	# avaliacao pura (auditoria): preenchimento fixado em 100 nao altera o estado e iguala o cenario cheio
+	p.population = 5000
+	var hp: int = g.state_hash()
+	var pot: int = p.output_at_staffing(100)
+	check("auditoria: avaliacao pura nao altera o estado", g.state_hash() == hp and p.population == 5000)
+	check("auditoria: potencial com 100% >= producao real", pot >= p.units() + p.side_timber())
+	check("auditoria: potencial com 100% = producao com gente de sobra", pot == full + p.side_timber())
+	p.population = 400000
 	# o ganho de extração cai, mas a base não some
 	var p_small_base := p.base_units()
 	p.population = 5000

@@ -96,7 +96,7 @@ jobs:
 
     - name: Auditoria de mao de obra (50 anos sem jogador; informativo)
       run: |
-        timeout 560 godot --headless --path . --script tools/labor_audit.gd 2>&1 | tee labor.log || true
+        timeout 760 godot --headless --path . --script tools/labor_audit.gd 2>&1 | tee labor.log || true
         grep -E "SCRIPT ERROR|Parse Error" labor.log && exit 1 || true
 
     - name: Configurar envio de logs pela internet (opcional)

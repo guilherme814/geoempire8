@@ -21,8 +21,23 @@ func _initialize() -> void:
 	var t0 := Time.get_ticks_msec()
 	var tseg := t0
 	for year in range(1, 51):
+		PerfMonitor.clear()
+		var ty := Time.get_ticks_usec()
 		for i in 365:
 			g.step()
+		var yms: float = float(Time.get_ticks_usec() - ty) / 1000.0
+		var stage_sum := 0.0
+		var items: Array = []
+		for sn in g.STAGE_NAMES:
+			var sm: Dictionary = PerfMonitor.summary(sn)
+			var tot: float = float(sm["avg"]) * float(sm["n"])
+			stage_sum += tot
+			items.append([tot, str(sn)])
+		items.sort_custom(func(x, y): return x[0] > y[0])
+		var top := PackedStringArray()
+		for k in mini(4, items.size()):
+			top.append("%s %.0f" % [items[k][1], items[k][0]])
+		print("LABOR-PERF ano %2d: %.0f ms no ano, %.0f ms em etapas mensais (ms/ano: %s)" % [year, yms, stage_sum, ", ".join(top)])
 		if CHECKPOINTS.has(year):
 			var m := _measure()
 			var hh: int = g.state_hash()

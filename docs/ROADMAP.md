@@ -149,3 +149,6 @@ Modelo: lockstep determinístico; o host sequencia comandos (ENet por IP:porta).
 | M3 | Teste real LAN/VPN entre dois aparelhos; relato de latência e dessincronização | pendente (precisa do aparelho) |
 | M4 | WebRTC/sinalização para atravessar NAT; migração de host | pendente |
 Limites conhecidos: só o host muda a velocidade; sem chat; alianças com jogadores não existem no motor; save/continuar online não é suportado.
+
+## G7 — gestos no Android (em andamento)
+v0.67.0: `TouchScroll` passou a tratar `InputEventScreenTouch/ScreenDrag` (mouse emulado ignorado, mouse real mantido); lógica em `TouchGesture` (testada). Roteiro de teste no Xiaomi 12 e em tela menor: arrastar começando sobre botão; toque rápido em botão; lista longa; novo toque durante a inércia; gestos nas bordas e entre painel e mapa; pinça com um dedo sobre o painel; retomar o app após minimizar durante um arrasto.

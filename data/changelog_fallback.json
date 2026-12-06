@@ -1,8 +1,13 @@
 {
- "version": "0.66.0",
- "title": "GeoEmpire 8 — v0.66.0 (Multijogador M1)",
- "body": "## Multijogador (M1)\n- Novo painel **Multijogador** no menu: hospedar (escolhendo o país) ou entrar por IP e porta.\n- Lista de jogadores humanos agora vai dentro dos commits: quem cai vira IA no mesmo frame para todos; quem volta com o mesmo nome recupera o país.\n- Host mais robusto: valida e limita comandos, descarta commits repetidos, desconecta quem não se apresenta e mede o ping.\n- Testes automáticos das regras de rede e da repetição determinística.\n- Recurso novo, não testado em rede real nem no aparelho.",
+ "version": "0.67.0",
+ "title": "GeoEmpire 8 — v0.67.0 (Rolagem por toque, G7)",
+ "body": "## Rolagem por toque\n- Listas e painéis agora leem toques reais (um dedo por vez), não só o mouse emulado.\n- Segundo dedo, toque cancelado, perda de foco e painel fechado encerram o gesto; novo toque para a inércia.\n- Arrastos horizontais não viram rolagem; arrastar uma lista não mexe o mapa.\n- Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.66.0",
+   "title": "GeoEmpire 8 — v0.66.0 (Multijogador M1)",
+   "body": "## Multijogador (M1)\n- Novo painel **Multijogador** no menu: hospedar (escolhendo o país) ou entrar por IP e porta.\n- Lista de jogadores humanos agora vai dentro dos commits: quem cai vira IA no mesmo frame para todos; quem volta com o mesmo nome recupera o país.\n- Host mais robusto: valida e limita comandos, descarta commits repetidos, desconecta quem não se apresenta e mede o ping.\n- Testes automáticos das regras de rede e da repetição determinística.\n- Recurso novo, não testado em rede real nem no aparelho."
+  },
   {
    "version": "0.65.0",
    "title": "GeoEmpire 8 — v0.65.0 (Correções e organização)",

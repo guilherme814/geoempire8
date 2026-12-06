@@ -701,6 +701,7 @@ func run_all() -> void:
 	_atlas()
 	_multiplayer_rules()
 	_multiplayer_lockstep()
+	_touch_gesture()
 	_money()
 
 
@@ -2756,3 +2757,69 @@ func _multiplayer_lockstep() -> void:
 	g.load_state(blob)
 	g.lockstep = was_lock
 	check("net: estado restaurado apos o teste", g.net_humans.is_empty() and not g.lockstep)
+
+
+func _touch_gesture() -> void:
+	var tg := TouchGesture.new()
+	# toque rápido: sem arrasto, nada de rolagem, não é "was_drag"
+	tg.press(0, Vector2(100, 200), true)
+	var m1 := tg.move(0, Vector2(103, 205))
+	var r1 := tg.release(0)
+	check("toque: toque curto nao rola", not tg.dragging and float(m1["dy"]) == 0.0 and not bool(m1["started_now"]) and not bool(r1["was_drag"]))
+	# arrasto vertical a partir de um botão
+	tg.press(0, Vector2(100, 300), true)
+	var m2 := tg.move(0, Vector2(100, 280))
+	check("toque: passa do limiar e comeca a rolar", tg.dragging and bool(m2["started_now"]) and float(m2["dy"]) == -20.0, str(m2))
+	var m3 := tg.move(0, Vector2(100, 250))
+	check("toque: segue acompanhando o dedo", float(m3["dy"]) == -30.0 and not bool(m3["started_now"]))
+	var r2 := tg.release(0)
+	check("toque: soltar apos arrasto = arrasto com inercia", bool(r2["was_drag"]) and bool(r2["fling"]) and tg.speed != 0.0)
+	# inércia decai e para
+	var steps := 0
+	var carry := 0.0
+	while tg.speed != 0.0 and steps < 400:
+		var fs := tg.fling_step(carry)
+		carry = fs["carry"]
+		steps += 1
+	check("toque: inercia termina", tg.speed == 0.0 and steps > 3 and steps < 400, "%d passos" % steps)
+	# novo gesto interrompe inércia
+	tg.press(0, Vector2(50, 300), true)
+	tg.move(0, Vector2(50, 240))
+	tg.release(0)
+	var had_speed := tg.speed != 0.0
+	tg.press(0, Vector2(50, 300), true)
+	check("toque: novo toque interrompe a inercia", had_speed and tg.speed == 0.0)
+	tg.cancel()
+	# segundo dedo cancela (pinça pertence ao mapa)
+	tg.press(0, Vector2(60, 300), true)
+	tg.press(1, Vector2(200, 300), true)
+	var m4 := tg.move(0, Vector2(60, 200))
+	check("toque: segundo dedo cancela a rolagem", not tg.active and not tg.dragging and float(m4["dy"]) == 0.0)
+	# dedo que começa fora da lista (mapa) nunca rola
+	tg.press(0, Vector2(900, 300), false)
+	var m5 := tg.move(0, Vector2(900, 100))
+	check("toque: gesto iniciado fora nao rola", not tg.active and float(m5["dy"]) == 0.0)
+	# gesto horizontal é abandonado
+	tg.press(0, Vector2(100, 300), true)
+	var m6 := tg.move(0, Vector2(160, 305))
+	var m7 := tg.move(0, Vector2(160, 380))
+	check("toque: gesto horizontal nao vira rolagem", tg.abandoned and not tg.dragging and float(m6["dy"]) == 0.0 and float(m7["dy"]) == 0.0)
+	tg.release(0)
+	# cancelamento do sistema
+	tg.press(0, Vector2(100, 300), true)
+	tg.move(0, Vector2(100, 200))
+	tg.cancel()
+	var r3 := tg.release(0)
+	check("toque: cancelamento limpa tudo", not tg.active and not tg.dragging and tg.speed == 0.0 and not bool(r3["was_drag"]))
+	# outro dedo não encerra o gesto em curso
+	tg.press(0, Vector2(100, 300), true)
+	var r4 := tg.release(5)
+	check("toque: soltar outro dedo e ignorado", tg.active and not bool(r4["was_drag"]))
+	# arrasto lento (abaixo do limiar de fling) não deixa inércia
+	tg.cancel()
+	tg.press(0, Vector2(100, 300), true)
+	tg.move(0, Vector2(100, 280))
+	for i in 12:
+		tg.move(0, Vector2(100, 280))
+	var r5 := tg.release(0)
+	check("toque: parar o dedo antes de soltar nao gera inercia", bool(r5["was_drag"]) and not bool(r5["fling"]))

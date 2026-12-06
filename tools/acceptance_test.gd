@@ -2853,12 +2853,11 @@ func _ia_inventario() -> void:
 	g.tick = 0
 	var all_none := true
 	var same := true
-	var heg: int = AiBrain.hegemon(g)
 	for c in g.countries:
 		if not c.is_alive() or g.is_human(c.id):
 			continue
-		var p1: Dictionary = AiBrain.plan(g, c, heg)
-		var p2: Dictionary = AiBrain.plan(g, c, heg)
+		var p1: Dictionary = g.ai_plan_of(c.id)
+		var p2: Dictionary = g.ai_plan_of(c.id)
 		if str(p1["stage"]) != "none":
 			all_none = false
 		if p1 != p2:

@@ -3028,6 +3028,11 @@ func _queued_for(cid: int) -> int:
 	return n
 
 
+## Leitura do plano estratégico (só consulta; usada por testes e pela futura depuração da IA).
+func ai_plan_of(cid: int) -> Dictionary:
+	return AiBrain.plan(self, countries[cid], AiBrain.hegemon(self))
+
+
 func _ai_war(c: Country) -> void:
 	AiWar.think(self, c)
 

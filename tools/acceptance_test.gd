@@ -3182,9 +3182,9 @@ func _extraction_labor() -> void:
 	check("mao de obra: pouca gente reduz as vagas preenchidas", p.staffing_pct() < 100 and p.staffing_pct() >= Province.STAFF_MIN)
 	p.population = 400000
 	check("mao de obra: voltar a populacao restaura a producao", p.units() == full)
-	# a base tambem depende de gente (limite BASE_LABOR_DEP%): sem trabalhadores, producao >= 70% da cheia
+	# a base tambem depende de gente (limite BASE_LABOR_DEP%): sem trabalhadores, a base nao cai abaixo de 70% (o bonus cai a parte)
 	p.population = 1
-	check("mao de obra: base nunca cai abaixo do piso garantido", p.units() * 100 >= full * (100 - Province.BASE_LABOR_DEP) and p.units() < full)
+	check("mao de obra: base nunca cai abaixo do piso garantido", p.units() >= p.base_units() * (100 - Province.BASE_LABOR_DEP) / 100 and p.units() < full)
 	check("mao de obra: dependencia 0 reproduz a regra so de bonus", p.output_at_staffing(100, 0) <= p.output_at_staffing(100))
 	p.population = 400000
 	# avaliacao pura (auditoria): preenchimento fixado em 100 nao altera o estado e iguala o cenario cheio

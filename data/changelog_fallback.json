@@ -1,8 +1,13 @@
 {
- "version": "0.72.0",
- "title": "GeoEmpire 8 — v0.72.0 (Mão de obra na extração)",
- "body": "## Mão de obra na extração\n- Minas, fazendas, madeireiras e oficinas precisam de trabalhadores da própria província. Sem gente suficiente, o ganho de produção cai na mesma proporção.\n- Mecanizar reduz as vagas; plantações (açúcar, chá, seda...) pedem mais gente que ouro ou pecuária.\n- A ficha da província mostra trabalhadores x vagas e avisa quando uma obra deixaria a extração sem mão de obra.\n- Intensidades por recurso são estimativas; fontes históricas ainda não confirmadas. Não validado no aparelho.",
+ "version": "0.72.1",
+ "title": "GeoEmpire 8 — v0.72.1 (Auditoria de mão de obra, 50 anos)",
+ "body": "## Auditoria\n- Nova simulação de 50 anos sem jogador (1, 5, 10, 25 e 50 anos) que mede vagas x trabalhadores, produção perdida por falta de gente, mecanização, população, expansão industrial e desemprego. Informativa. Nenhuma regra mudou.",
  "history": [
+  {
+   "version": "0.72.0",
+   "title": "GeoEmpire 8 — v0.72.0 (Mão de obra na extração)",
+   "body": "## Mão de obra na extração\n- Minas, fazendas, madeireiras e oficinas precisam de trabalhadores da própria província. Sem gente suficiente, o ganho de produção cai na mesma proporção.\n- Mecanizar reduz as vagas; plantações (açúcar, chá, seda...) pedem mais gente que ouro ou pecuária.\n- A ficha da província mostra trabalhadores x vagas e avisa quando uma obra deixaria a extração sem mão de obra.\n- Intensidades por recurso são estimativas; fontes históricas ainda não confirmadas. Não validado no aparelho."
+  },
   {
    "version": "0.71.0",
    "title": "GeoEmpire 8 — v0.71.0 (Materiais e comércio, Armazém)",

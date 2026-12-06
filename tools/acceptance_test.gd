@@ -706,6 +706,7 @@ func run_all() -> void:
 	_works_refund_eta()
 	_materials()
 	_materials_trade()
+	_extraction_labor()
 	_money()
 
 
@@ -3148,3 +3149,64 @@ func _materials_trade() -> void:
 		check("importacao: guerra encarece", g.material_import_premium(c) >= base + g.MAT_WAR_SURCHARGE)
 	g.load_state(blob)
 	check("importacao: estado restaurado", g.material_import_premium(g.countries[me]) == base)
+
+
+func _extraction_labor() -> void:
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	check("mao de obra: escala de vagas igual a do motor", Province.WORKERS_PER_JOB == g.JOB_SCALE)
+	check("mao de obra: todo recurso tem intensidade de trabalho", Province.EXTRACT_LABOR_PCT.size() == Province.RESOURCE_PRICE.size())
+	# achar provincia com recurso mineral para teste controlado
+	var p: Province = null
+	for q in g.provinces:
+		if q.owner_id >= 0 and q.resource_type == "coal" and q.population > 20000:
+			p = q
+			break
+	if p == null:
+		for q in g.provinces:
+			if q.owner_id >= 0 and q.resource_type in Province.MINE_RES and q.population > 20000:
+				p = q
+				break
+	check("mao de obra: provincia de mineracao encontrada", p != null)
+	if p == null:
+		return
+	var old_pop: int = p.population
+	var old_mine: int = int(p.bld.get("mine", 0))
+	var old_rm: int = p.rmethod
+	p.rmethod = 0
+	p.bld["mine"] = 1
+	p.population = 400000
+	var full: int = p.units()
+	check("mao de obra: populacao grande preenche todas as vagas", p.staffing_pct() == 100)
+	p.population = 5000
+	var few: int = p.units()
+	check("mao de obra: pouca gente reduz as vagas preenchidas", p.staffing_pct() < 100 and p.staffing_pct() >= Province.STAFF_MIN)
+	p.population = 400000
+	check("mao de obra: voltar a populacao restaura a producao", p.units() == full)
+	# o ganho de extração cai, mas a base não some
+	var p_small_base := p.base_units()
+	p.population = 5000
+	check("mao de obra: ganho cai sem gente mas nao abaixo da base", few >= p.base_units() and few < p.base_units() * 130 / 100 + 1 or p.staffing_pct() == 100)
+	# mecanização exige menos gente
+	p.population = 100000
+	p.rmethod = 0
+	var need_art: int = p.total_jobs()
+	p.rmethod = 2
+	var need_mec: int = p.total_jobs()
+	check("mao de obra: mecanizar reduz as vagas necessarias", need_mec < need_art)
+	p.rmethod = 0
+	# intensidade por recurso: cana pede mais gente que ouro
+	check("mao de obra: plantacao pede mais trabalho que ouro", int(Province.EXTRACT_LABOR_PCT["sugar"]) > int(Province.EXTRACT_LABOR_PCT["gold"]))
+	# leitura não muda estado; previsão de obra
+	var h0: int = g.state_hash()
+	var pre: int = p.staffing_for(p._extraction_levels())
+	check("mao de obra: leitura nao altera o estado", g.state_hash() == h0 and pre == p.staffing_pct())
+	var lv_up: Dictionary = p._extraction_levels()
+	lv_up["mine"] = 3
+	check("mao de obra: mais nivel de mina nao aumenta o preenchimento", p.staffing_for(lv_up) <= p.staffing_pct())
+	# desemprego nacional continua coerente (0..20)
+	var un: int = g.unemployment_pct(g.countries[p.owner_id])
+	check("mao de obra: desemprego nacional dentro do intervalo", un >= 0 and un <= g.SURPLUS_LABOR_PCT)
+	p.population = old_pop
+	p.bld["mine"] = old_mine
+	p.rmethod = old_rm
+	g.load_state(blob)

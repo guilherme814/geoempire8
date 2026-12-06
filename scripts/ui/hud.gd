@@ -594,7 +594,12 @@ func _buildings_summary(p: Province) -> String:
 		var lv := p.building_level(k)
 		if lv > 0:
 			parts.append("%s %d" % [Province.BUILDINGS[k]["name"], lv])
-	return "Construções: " + ", ".join(parts) if not parts.is_empty() else ""
+	if parts.is_empty():
+		return ""
+	var st: int = p.staffing_pct()
+	var line := "Construções: " + ", ".join(parts)
+	line += "\nMão de obra: %d trabalhadores para %d vagas (%d%% preenchidas%s)" % [p.labor_pool(), p.total_jobs() * Province.WORKERS_PER_JOB, st, "; a extração rende menos" if st < 100 else ""]
+	return line
 
 
 ## Linhas de detalhe de um edifício: obra, produção, consumo e finanças mensais.
@@ -609,6 +614,12 @@ func _building_detail(p: Province, kind: String, lv: int, me: int) -> String:
 			var have: int = int(Game.countries[me].mat_stock.get(str(m["good"]), 0))
 			mats.append("%d %s%s" % [int(m["amount"]), str(RESOURCE_PT.get(m["good"], m["good"])).to_lower(), "" if have >= int(m["amount"]) else " (estoque %d: o resto é importado +%d%%)" % [have, Game.material_import_premium(Game.countries[me])]])
 		parts.append("Obra: %s + materiais %s (%s)" % [Money.fmt(Game.build_cost(p, kind)), Money.fmt(Game.build_material_cost(p, kind)), ", ".join(mats)])
+		var after: Dictionary = p._extraction_levels()
+		if after.has(kind):
+			after[kind] = nxt
+			var st2: int = p.staffing_for(after)
+			if st2 < p.staffing_pct():
+				parts.append("Atenção: com esta obra a mão de obra local cobre só %d%% das vagas; o ganho de extração cai." % st2)
 		parts.append("Setor de obras: %d pontos (mín. %d meses; capacidade do país %d/mês)" % [Game.work_points(p, kind), Game.WORK_MIN_MONTHS, Game.work_capacity(Game.countries[me])])
 	var lbl := "Nível %d" % nxt
 	if Province.FACTORIES.has(kind) or Province.WAGE_PCT.has(kind):

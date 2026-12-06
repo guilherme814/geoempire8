@@ -172,7 +172,8 @@ Ordem: construções → materiais → emprego → especialização regional →
 | E-C2a | Estoque físico de materiais de obra por país, entrada pelo excedente (30%), consumo conforme a obra avança, importação com sobretaxa de 60%, bem Tijolos e construção Olaria (só perto de carvão/madeira/sal/ferro) | feita no código (v0.70.0); não validada no aparelho |
 | E-C2b | Estoque tira bens do comércio (reserva sai da oferta exportável), sobretaxa de importação por guerra/embargo/cais, construção Armazém de obras | feita no código (v0.71.0); não validada no aparelho |
 | E-C2c | Mais cadeias ligadas a recursos (serraria, cimento, equipamentos), só depois da auditoria de E-C4 | pendente |
-| E-C3 | Emprego real e especialização regional | pendente |
+| E-C3a | Mão de obra local limita o ganho de extração (minas, fazendas, madeireiras, oficinas); mecanização reduz vagas; intensidade de trabalho por recurso | feita no código (v0.72.0); intensidades são estimativas SEM fonte numérica confirmada |
+| E-C3b | Salários e renda dos trabalhadores, migração para onde há vaga, especialização regional | pendente |
 | E-C4 | Auditoria de 10/25/50 anos e comparação industrial x agrícola | pendente |
 
 ### Futuro — construir no mapa estilo Victoria 3 (E-C5)

@@ -4034,11 +4034,7 @@ func country_pops(c: Country) -> Dictionary:
 	for pid in c.province_ids:
 		var p := provinces[pid]
 		var jobs := 0
-		for kind in Province.JOBS_PER_LEVEL.keys():
-			var lv := p.building_level(str(kind))
-			if lv > 0:
-				var jp: int = p.method_pct("jobs") if Province.FACTORIES.has(str(kind)) else (p.rmethod_pct("jobs") if str(kind) == p.primary_extractor() else 100)
-				jobs += int(Province.JOBS_PER_LEVEL[kind]) * lv * jp / 100
+		jobs += p.total_jobs()
 		var wt := [0, jobs, maxi(1, p.population / 1000),
 			1 + int(p.bld.get("market", 0)) + int(p.bld.get("bank", 0)) + p.factory_level,
 			1 + int(p.bld.get("school", 0)) + 2 * int(p.bld.get("university", 0)) + (4 if pid == c.capital else 0),
@@ -5221,11 +5217,7 @@ func unemployment_pct(c: Country) -> int:
 	var jobs := 0
 	for pid in c.province_ids:
 		var p := provinces[pid]
-		for kind in Province.JOBS_PER_LEVEL.keys():
-			var lv := p.building_level(str(kind))
-			if lv > 0:
-				var jp: int = p.method_pct("jobs") if Province.FACTORIES.has(str(kind)) else (p.rmethod_pct("jobs") if str(kind) == p.primary_extractor() else 100)
-				jobs += int(Province.JOBS_PER_LEVEL[kind]) * lv * jp / 100
+		jobs += p.total_jobs()
 	jobs *= JOB_SCALE
 	return SURPLUS_LABOR_PCT * maxi(0, surplus - jobs) / surplus
 

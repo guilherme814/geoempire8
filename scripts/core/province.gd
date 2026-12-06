@@ -355,12 +355,73 @@ func _extraction_levels() -> Dictionary:
 
 const EXTRACT_BOOST := 30      # % por nível de mina/fazenda/madeireira (era 35; B25)
 
+## Mão de obra (E-C3a). Cada vaga de JOBS_PER_LEVEL equivale a WORKERS_PER_JOB trabalhadores. A província
+## só consegue contratar LABOR_POOL_PCT% da população (35% é força de trabalho; ~60% dela fora da
+## subsistência doméstica). Com menos gente que vagas, o ganho de minas, fazendas, madeireiras e
+## oficinas cai na mesma proporção (mínimo STAFF_MIN%). Mecanização exige menos gente (método).
+const WORKERS_PER_JOB := 60
+const LABOR_POOL_PCT := 21
+const STAFF_MIN := 20
+## Intensidade de trabalho por recurso (% da base). ESTIMATIVA QUALITATIVA, ainda sem fonte numérica
+## confirmada: culturas de plantação e colheita manual empregavam mais gente por unidade que
+## pecuária, caça e mineração de ouro de pequena escala.
+const EXTRACT_LABOR_PCT := {
+	"grain": 100, "livestock": 60, "fish": 80, "timber": 100, "furs": 50, "wool": 60,
+	"cotton": 130, "coal": 110, "iron": 100, "salt": 70, "wine": 120, "sugar": 140,
+	"tobacco": 130, "coffee": 130, "tea": 150, "silk": 140, "spices": 120, "opium": 120, "gold": 70,
+}
+
+
+## Vagas (JOBS_PER_LEVEL) que `kind` no nível `lv` abre nesta província, já com método e recurso.
+@warning_ignore("integer_division")
+func jobs_of(kind: String, lv: int) -> int:
+	var j: int = int(JOBS_PER_LEVEL.get(kind, 0)) * maxi(0, lv)
+	if j <= 0:
+		return 0
+	if FACTORIES.has(kind):
+		if factory == kind:
+			j = j * method_pct("jobs") / 100
+	elif kind == primary_extractor():
+		j = j * rmethod_pct("jobs") / 100 * int(EXTRACT_LABOR_PCT.get(resource_type, 100)) / 100
+	return j
+
+
+## Total de vagas da província; `lv` (opcional) troca os níveis de extração (para prever obras).
+func total_jobs(lv: Dictionary = {}) -> int:
+	var n := 0
+	for kind in JOBS_PER_LEVEL.keys():
+		var level: int = int(lv[kind]) if lv.has(kind) else building_level(str(kind))
+		n += jobs_of(str(kind), level)
+	return n
+
+
+## Trabalhadores que a província consegue contratar.
+@warning_ignore("integer_division")
+func labor_pool() -> int:
+	return population * LABOR_POOL_PCT / 100
+
+
+## % das vagas que a mão de obra local preenche (STAFF_MIN..100).
+@warning_ignore("integer_division")
+func staffing_for(lv: Dictionary) -> int:
+	var need: int = total_jobs(lv) * WORKERS_PER_JOB
+	if need <= 0:
+		return 100
+	return clampi(labor_pool() * 100 / need, STAFF_MIN, 100)
+
+
+func staffing_pct() -> int:
+	return staffing_for(_extraction_levels())
+
 
 @warning_ignore("integer_division")
 func _units_for(lv: Dictionary) -> int:
-	var boost: int = 25 * int(lv["workshop"]) + EXTRACT_BOOST * (int(lv["mine"]) + int(lv["farm"])) + 12 * int(lv["railway"])
+	var labor_boost: int = 25 * int(lv["workshop"]) + EXTRACT_BOOST * (int(lv["mine"]) + int(lv["farm"]))
 	if resource_type == "timber":
-		boost += EXTRACT_BOOST * int(lv["logging"])
+		labor_boost += EXTRACT_BOOST * int(lv["logging"])
+	if labor_boost > 0:
+		labor_boost = labor_boost * staffing_for(lv) / 100   # sem gente, o ganho de extração cai
+	var boost: int = labor_boost + 12 * int(lv["railway"])
 	if resource_type != "timber" and not (resource_type in MINE_RES):
 		boost += 25 * int(lv["irrigation"])
 	boost += 20 * int(lv["power_plant"])
@@ -372,7 +433,9 @@ func _units_for(lv: Dictionary) -> int:
 func _side_timber_for(lv: Dictionary) -> int:
 	if resource_type == "timber":
 		return 0
-	return base_units() * 60 * int(lv["logging"]) / 100
+	if int(lv["logging"]) <= 0:
+		return 0
+	return base_units() * 60 * int(lv["logging"]) / 100 * staffing_for(lv) / 100
 
 
 @warning_ignore("integer_division")
@@ -469,7 +532,7 @@ func building_report(kind: String, level: int, tax_pct: int) -> Dictionary:
 		"jobs": int(JOBS_PER_LEVEL.get(kind, 0)) * maxi(0, level),
 	}
 	if kind == primary_extractor() and level > 0:
-		r["jobs"] = int(r["jobs"]) * rmethod_pct("jobs") / 100
+		r["jobs"] = jobs_of(kind, level)
 	if level <= 0 or not BUILDINGS.has(kind):
 		return r
 	var is_factory := FACTORIES.has(kind)

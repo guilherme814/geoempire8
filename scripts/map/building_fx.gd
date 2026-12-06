@@ -13,7 +13,7 @@ const MAX_DRAWN := 160
 const FACTORY_COL := {
 	"textile": Color(0.70, 0.45, 0.80), "smithy": Color(0.55, 0.55, 0.60), "carpentry": Color(0.62, 0.42, 0.25),
 	"steel": Color(0.45, 0.50, 0.60), "paper": Color(0.90, 0.86, 0.70), "machinery": Color(0.35, 0.55, 0.75),
-	"glassworks": Color(0.45, 0.85, 0.90), "chemical": Color(0.55, 0.85, 0.40),
+	"glassworks": Color(0.45, 0.85, 0.90), "chemical": Color(0.55, 0.85, 0.40), "brickworks": Color(0.75, 0.38, 0.28),
 }
 const WALL_COLS := [Color(0.93, 0.88, 0.75), Color(0.90, 0.80, 0.68), Color(0.85, 0.85, 0.80), Color(0.95, 0.90, 0.80)]
 const ROOF_COLS := [Color(0.72, 0.30, 0.22), Color(0.55, 0.30, 0.25), Color(0.35, 0.40, 0.50), Color(0.62, 0.40, 0.25)]

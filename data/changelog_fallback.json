@@ -1,8 +1,13 @@
 {
- "version": "0.69.0",
- "title": "GeoEmpire 8 — v0.69.0 (Obras: prazo e restituição)",
- "body": "## Fila de obras\n- Cada obra mostra os meses restantes (simulando a fila, a prioridade e a capacidade atuais).\n- Cancelar uma obra devolve 50% do ouro já gasto nela.\n- Testes novos de prazo e restituição. Não validado no aparelho.",
+ "version": "0.70.0",
+ "title": "GeoEmpire 8 — v0.70.0 (Materiais de obra e Olaria)",
+ "body": "## Materiais físicos\n- Cada país tem estoque de materiais de obra (madeira, ferro, carvão, ferramentas, papel, máquinas, tijolos), alimentado por parte do excedente da própria produção.\n- As obras consomem o estoque conforme avançam; o que faltar é importado com sobretaxa de 60%.\n- Novo bem: **tijolos**; nova construção: **Olaria** (só em províncias com carvão, madeira, sal ou ferro). Obras civis (moradia, hospital, escola, mercado, prefeitura, estação, esgoto) agora usam tijolos.\n- Saves antigos carregam com estoque vazio. Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.69.0",
+   "title": "GeoEmpire 8 — v0.69.0 (Obras: prazo e restituição)",
+   "body": "## Fila de obras\n- Cada obra mostra os meses restantes (simulando a fila, a prioridade e a capacidade atuais).\n- Cancelar uma obra devolve 50% do ouro já gasto nela.\n- Testes novos de prazo e restituição. Não validado no aparelho."
+  },
   {
    "version": "0.68.0",
    "title": "GeoEmpire 8 — v0.68.0 (IA-0: auditoria da IA)",

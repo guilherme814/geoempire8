@@ -704,6 +704,7 @@ func run_all() -> void:
 	_touch_gesture()
 	_ia_inventario()
 	_works_refund_eta()
+	_materials()
 	_money()
 
 
@@ -2193,6 +2194,8 @@ func _works() -> void:
 	var c: Country = g.countries[me]
 	c.treasury = 100000000
 	c.works = []
+	for gk in g.BUILD_GOODS:
+		c.mat_stock[gk] = 99999   # estoque cheio: sem sobretaxa de importacao neste teste
 	var pid: int = c.province_ids[0]
 	var p: Province = g.provinces[pid]
 	var lv0: int = p.building_level("school")
@@ -2891,6 +2894,8 @@ func _works_refund_eta() -> void:
 	var c: Country = g.countries[me]
 	c.treasury = 100000000
 	c.works = []
+	for gk in g.BUILD_GOODS:
+		c.mat_stock[gk] = 99999
 	var made: Array = []
 	for q in c.province_ids:
 		if made.size() >= 3:
@@ -2942,4 +2947,144 @@ func _works_refund_eta() -> void:
 	var n_before: int = c.works.size()
 	g.apply_command({"type": "work_cancel", "index": 0, "issuer": other})
 	check("obras/cancelar: so mexe na fila do emissor", c.works.size() == n_before)
+	g.load_state(blob)
+
+
+func _materials() -> void:
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var me: int = g.player_country
+	var c: Country = g.countries[me]
+	# registro dos bens e da Olaria
+	var all_ok := true
+	for k in Province.BUILD_MATERIALS.keys():
+		for gd in (Province.BUILD_MATERIALS[k] as Dictionary).keys():
+			if not g.BUILD_GOODS.has(str(gd)):
+				all_ok = false
+				print("  bem de obra fora de BUILD_GOODS: ", gd)
+	check("materiais: todo bem usado em obra tem estoque", all_ok)
+	for gd in g.BUILD_GOODS:
+		if not g.goods_list().has(gd):
+			all_ok = false
+	check("materiais: bens de estoque existem no mercado", all_ok)
+	check("materiais: tijolos e Olaria registrados", Province.PROCESSED.has("bricks") and Province.FACTORIES.has("brickworks") and Province.BUILDINGS.has("brickworks") and Province.BUILD_MATERIALS.has("brickworks"))
+	check("materiais: obras civis usam tijolos", (Province.BUILD_MATERIALS["housing"] as Dictionary).has("bricks") and (Province.BUILD_MATERIALS["hospital"] as Dictionary).has("bricks"))
+	# Olaria só perto de matéria-prima
+	var okc := false
+	var nok := false
+	for p in g.provinces:
+		if p.resource_type == "coal" and p.can_host("brickworks"):
+			okc = true
+		if p.resource_type == "grain" and not p.can_host("brickworks"):
+			nok = true
+	check("materiais: Olaria so em provincia com carvao/madeira/sal/ferro", okc and nok)
+	# leitura não altera o estado
+	var h0: int = g.state_hash()
+	var bal: Dictionary = g.material_balance(c)
+	var inf: Dictionary = g.material_inflow(c)
+	var rep: Array = g.material_report(c, c.province_ids[0], "housing", 1)
+	check("materiais: saldo, entrada e relatorio so leem", g.state_hash() == h0 and rep.size() == (Province.BUILD_MATERIALS["housing"] as Dictionary).size())
+	var inf_ok := true
+	for gd in g.BUILD_GOODS:
+		if int(inf[gd]) != maxi(0, int(bal[gd])) * g.MAT_INFLOW_PCT / 100:
+			inf_ok = false
+	check("materiais: entrada = 30% do excedente", inf_ok)
+	# entrada mensal com teto
+	var before: int = int(c.mat_stock.get("timber", 0))
+	c.mat_stock["timber"] = g.MAT_CAP - 1
+	g._materials_month(c)
+	check("materiais: estoque respeita o teto", int(c.mat_stock["timber"]) <= g.MAT_CAP)
+	c.mat_stock["timber"] = before
+	# consumo físico: estoque cheio, sem sobretaxa
+	c.treasury = 100000000
+	c.works = []
+	var pid: int = c.province_ids[0]
+	var kind := "housing"
+	if not g.can_build(pid, me, kind):
+		for q in c.province_ids:
+			if g.can_build(q, me, kind):
+				pid = q
+				break
+	var p: Province = g.provinces[pid]
+	for gk in g.BUILD_GOODS:
+		c.mat_stock[gk] = 50000
+	var mats: Array = p.material_list(kind, p.building_level(kind) + 1)
+	g.apply_command({"type": "build", "province": pid, "kind": kind, "issuer": me})
+	var gold: int = int(c.works[0][5])
+	var t0: int = c.treasury
+	var months := 0
+	while c.works.size() > 0 and months < 100:
+		g._works_step(c)
+		months += 1
+	var used_ok := mats.size() > 0
+	for r in mats:
+		if int(c.mat_stock[str(r["good"])]) != 50000 - int(r["amount"]):
+			used_ok = false
+			print("  consumo diferente: ", r["good"], " ", c.mat_stock[str(r["good"])])
+	check("materiais: a obra consome exatamente os materiais do nivel", used_ok)
+	check("materiais: com estoque cheio o ouro pago = custo da obra", t0 - c.treasury == gold, "%d x %d" % [t0 - c.treasury, gold])
+	# falta de estoque: importa com sobretaxa e o estoque nunca fica negativo
+	p.set_building_level(kind, p.building_level(kind) - 1)
+	c.works = []
+	for gk in g.BUILD_GOODS:
+		c.mat_stock[gk] = 0
+	c.treasury = 100000000
+	g.apply_command({"type": "build", "province": pid, "kind": kind, "issuer": me})
+	var gold2: int = int(c.works[0][5])
+	var mats2: Array = p.material_list(kind, int(c.works[0][2]))
+	var t1: int = c.treasury
+	months = 0
+	while c.works.size() > 0 and months < 100:
+		g._works_step(c)
+		months += 1
+	var neg := false
+	for gk in g.BUILD_GOODS:
+		if int(c.mat_stock[gk]) < 0:
+			neg = true
+	var mat_val := 0
+	for r in mats2:
+		mat_val += int(r["value"])
+	var extra: int = (t1 - c.treasury) - gold2
+	check("materiais: sem estoque tudo e importado com sobretaxa", extra > 0 and extra <= mat_val * g.MAT_IMPORT_PREMIUM / 100 + 12, "extra %d, material %d" % [extra, mat_val])
+	check("materiais: estoque nunca fica negativo", not neg)
+	# persistência e migração
+	for gk in g.BUILD_GOODS:
+		c.mat_stock[gk] = 1234
+	var hh: int = g.state_hash()
+	var bl: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	c.mat_stock["iron"] = 7
+	check("materiais: o estoque entra no hash", g.state_hash() != hh)
+	g.load_state(bl)
+	check("materiais: salvar e carregar preserva estoque e hash", int(g.countries[me].mat_stock["iron"]) == 1234 and g.state_hash() == hh)
+	var old: Dictionary = JSON.parse_string(JSON.stringify(bl))
+	old.erase("mat")
+	var mk: Dictionary = old["market"]
+	var gl: Array = g.goods_list()
+	var bi: int = gl.find("bricks")
+	var legacy_rows: Array = []
+	for row in mk["price"]:
+		var r2: Array = (row as Array).duplicate()
+		r2.remove_at(bi)
+		legacy_rows.append(r2)
+	mk["price"] = legacy_rows
+	mk.erase("goods")
+	var price_before: Array = []
+	for gd in gl:
+		price_before.append(int(g.local_price[me].get(gd, 0)))
+	g.load_state(old)
+	var mig_ok := int(g.countries[me].mat_stock["iron"]) == 0
+	for j in gl.size():
+		if gl[j] != "bricks" and int(g.local_price[me].get(gl[j], 0)) != price_before[j]:
+			mig_ok = false
+	check("materiais: save antigo carrega com estoque vazio e precos corretos", mig_ok and int(g.local_price[me].get("bricks", 0)) == 100)
+	# determinismo: mesmo snapshot, mesmos dias, mesmo hash
+	g.load_state(blob)
+	g.speed = 1
+	for i in 65:
+		g.step([])
+	var h1: int = g.state_hash()
+	g.load_state(blob)
+	g.speed = 1
+	for i in 65:
+		g.step([])
+	check("materiais: simulacao de 2 meses reproduz o mesmo hash", g.state_hash() == h1)
 	g.load_state(blob)

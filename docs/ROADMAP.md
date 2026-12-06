@@ -169,6 +169,15 @@ Ordem: construções → materiais → emprego → especialização regional →
 | Etapa | Entrega | Estado |
 |---|---|---|
 | E-C1 | Fila de obras com prazo, progresso, cancelamento. Já existia (B26a); v0.69.0 acrescenta meses restantes por obra e restituição de 50% ao cancelar | feita no código (v0.69.0); prazo ainda não depende de tecnologia; materiais são ouro a preço de mercado (sem estoque físico) |
-| E-C2 | Materiais físicos / estoques integrados ao comércio | pendente |
+| E-C2a | Estoque físico de materiais de obra por país, entrada pelo excedente (30%), consumo conforme a obra avança, importação com sobretaxa de 60%, bem Tijolos e construção Olaria (só perto de carvão/madeira/sal/ferro) | feita no código (v0.70.0); não validada no aparelho |
+| E-C2b | Estoque tirar bens do comércio (hoje o excedente guardado ainda pode ser exportado) e bloqueio/guerra afetar a importação de materiais | pendente |
+| E-C2c | Mais cadeias ligadas a recursos (serraria, cimento, equipamentos), só depois da auditoria de E-C4 | pendente |
 | E-C3 | Emprego real e especialização regional | pendente |
 | E-C4 | Auditoria de 10/25/50 anos e comparação industrial x agrícola | pendente |
+
+### Futuro — construir no mapa estilo Victoria 3 (E-C5)
+Hoje a obra é escolhida num painel da província e entra na fila do país. A etapa futura:
+1. **Vagas de construção por região** (estado/região com número de vagas por tipo, em vez de nível ilimitado por província).
+2. **Colocar no mapa:** modo de mapa "Construir" com lista de tipos, marcação das províncias/regiões válidas (recurso, porto, ferrovia, vaga livre), custo e prazo no cursor, confirmação por toque. Continua sendo só apresentação: a validação é `can_build` e o comando é `build`.
+3. **Gestão de empresas/empregos por construção** (nível, empregados, lucro), após E-C3.
+Pré-requisitos: E-C2b (materiais integrados ao comércio) e E-C3 (emprego real). Não será iniciado antes da auditoria de E-C4.

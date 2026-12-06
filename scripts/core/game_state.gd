@@ -2461,6 +2461,78 @@ const WORK_QUEUE_MAX := 16
 const WORK_AI_QUEUE := 4
 const WORK_REFUND_PCT := 50        # cancelar devolve 50% do ouro já pago pela obra
 
+## Materiais de obra físicos (E-C2). O país guarda estoque dos bens usados em construção; cada mês
+## entra parte do excedente da própria produção (oferta - demanda) e cada obra consome conforme avança.
+## O que faltar no estoque é importado com sobretaxa em ouro (dependência externa fica cara).
+const BUILD_GOODS := ["bricks", "coal", "iron", "machines", "paper", "timber", "tools"]
+const MAT_INFLOW_PCT := 30         # % do excedente mensal que vira estoque de obra
+const MAT_CAP := 6000              # teto de estoque por bem
+const MAT_IMPORT_PREMIUM := 60     # sobretaxa (%) sobre o valor do que precisou ser importado
+const MAT_START_MONTHS := 3        # estoque inicial = 3 meses de entrada
+
+
+## Saldo mensal (oferta - demanda) dos bens de obra na produção PRÓPRIA do país (mesma conta do mercado).
+@warning_ignore("integer_division")
+func material_balance(c: Country) -> Dictionary:
+	var sup := {}
+	var dem := {}
+	for g in BUILD_GOODS:
+		sup[g] = 0
+		dem[g] = 0
+	var pops := 0
+	for pid in c.province_ids:
+		var p: Province = provinces[pid]
+		pops += p.population
+		if sup.has(p.resource_type):
+			sup[p.resource_type] += p.units()
+		if p.side_timber() > 0:
+			sup["timber"] += p.side_timber()
+		if p.factory != "" and p.factory_level > 0:
+			var f: Dictionary = Province.FACTORIES[p.factory]
+			if sup.has(f["out"]):
+				sup[f["out"]] += p.factory_units()
+			for g in (f["inputs"] as Dictionary).keys():
+				if dem.has(g):
+					dem[g] += p.factory_input(str(g))
+	var out := {}
+	for g in BUILD_GOODS:
+		var d: int = int(dem[g]) + int(market_dem.get(g, 0)) * pops / maxi(1, market_pop0)
+		out[g] = int(sup[g]) - d
+	return out
+
+
+## Entrada mensal no estoque (unidades por bem).
+@warning_ignore("integer_division")
+func material_inflow(c: Country) -> Dictionary:
+	var bal := material_balance(c)
+	var out := {}
+	for g in BUILD_GOODS:
+		out[g] = maxi(0, int(bal[g])) * MAT_INFLOW_PCT / 100
+	return out
+
+
+func _materials_month(c: Country) -> void:
+	var inf := material_inflow(c)
+	for g in BUILD_GOODS:
+		c.mat_stock[g] = mini(MAT_CAP, int(c.mat_stock.get(g, 0)) + int(inf[g]))
+
+
+func _init_materials() -> void:
+	for c in countries:
+		c.mat_stock = {}
+		var inf := material_inflow(c)
+		for g in BUILD_GOODS:
+			c.mat_stock[g] = mini(MAT_CAP, int(inf[g]) * MAT_START_MONTHS)
+
+
+## Situação dos materiais de uma obra: linhas {good, need, stock, short} para o nível-alvo.
+func material_report(c: Country, pid: int, kind: String, level: int) -> Array:
+	var rows: Array = []
+	for r in provinces[pid].material_list(kind, level):
+		var have: int = int(c.mat_stock.get(str(r["good"]), 0))
+		rows.append({"good": str(r["good"]), "need": int(r["amount"]), "stock": have, "short": maxi(0, int(r["amount"]) - have)})
+	return rows
+
 
 ## Ouro já pago por uma obra da fila (proporcional ao progresso, igual ao cobrado em _works_step).
 func work_paid(w: Array) -> int:
@@ -2566,8 +2638,26 @@ func _works_step(c: Country) -> void:
 		if cap > 0:
 			var step: int = mini(mini(cap, maxi(4, total / WORK_MIN_MONTHS)), total - done)
 			var gold: int = int(w[5]) * (done + step) / total - int(w[5]) * done / total
-			if step > 0 and c.treasury >= gold:
-				c.treasury -= gold
+			# Materiais físicos: o que falta no estoque é importado com sobretaxa.
+			var use := {}
+			var extra := 0
+			if step > 0:
+				for r in p.material_list(kind, int(w[2])):
+					var tot: int = int(r["amount"])
+					var u: int = tot * (done + step) / total - tot * done / total
+					if u <= 0:
+						continue
+					var gname: String = str(r["good"])
+					var have: int = int(c.mat_stock.get(gname, 0))
+					var short: int = maxi(0, u - have)
+					use[gname] = mini(u, have)
+					if short > 0:
+						var val: int = int(r["value"]) * (done + step) / total - int(r["value"]) * done / total
+						extra += val * short / u * MAT_IMPORT_PREMIUM / 100
+			if step > 0 and c.treasury >= gold + extra:
+				c.treasury -= gold + extra
+				for gk in use.keys():
+					c.mat_stock[gk] = int(c.mat_stock.get(gk, 0)) - int(use[gk])
 				w[3] = done + step
 				cap -= step
 		if int(w[3]) >= total:
@@ -2893,7 +2983,7 @@ func _advance_ai() -> void:
 
 
 const AI_BUILD_ORDER := ["farm", "mine", "logging", "school", "market", "worksite", "hospital", "dock", "textile", "carpentry", "university",
-	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "housing", "city_hall", "station", "chemical"]
+	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "housing", "city_hall", "station", "chemical"]
 const AI_INVEST_RESERVE_MONTHS := 8
 const AI_MAX_METHOD := 1          # a IA só chega à Manufatura (a Mecanizada fica de vantagem do jogador)
 
@@ -3517,6 +3607,7 @@ func _country_month(c: Country) -> void:
 	if not is_human(c.id) and (clock.month + c.id) % 6 == 3 and c.culture_policy == 0 and c.stability >= 55 and minority_pct(c) >= 35 \
 			and c.treasury > 6 * order_cost(c, "cpolicy"):
 		_public_order(c, "cpolicy")          # a IA assimila minorias numerosas quando está estável
+	_materials_month(c)
 	_works_step(c)
 	if not is_human(c.id):
 		_ai_crisis(c)
@@ -5543,6 +5634,7 @@ func _init_market() -> void:
 		trade_exp.append({})
 		trade_bonus.append(0)
 	Province.country_prices = local_price
+	_init_materials()
 
 
 ## Oferta e demanda locais de cada país: [sup, dem, ports, pops] (listas por id de país).
@@ -5948,6 +6040,8 @@ func state_hash() -> int:
 		h = _mix(h, c.rev_cd * 10 + c.rev_type)
 		h = _mix(h, c.admin * 1000 + c.anticorr)
 		h = _mix(h, c.poverty * 1000 + c.famine_pct)
+		for mg in BUILD_GOODS:
+			h = _mix(h, int(c.mat_stock.get(mg, 0)))
 		for wk in c.works:
 			h = _mix(h, int(wk[0]) * 1000000 + int(wk[1]) * 10000 + int(wk[2]) * 1000 + int(wk[3]))
 		h = _mix(h, c.plan_sector * 100000 + c.plan_left * 1000 + c.plan_cd + c.sub_mask * 7919 + c.nat_mask * 104729 + c.mono_good * 1299709)
@@ -6030,6 +6124,16 @@ func _country_seats() -> Array:
 	var out: Array = []
 	for c in countries:
 		out.append(c.seats.duplicate())
+	return out
+
+
+func _country_mats() -> Array:
+	var out: Array = []
+	for c in countries:
+		var row: Array = []
+		for g in BUILD_GOODS:
+			row.append(int(c.mat_stock.get(g, 0)))
+		out.append(row)
 	return out
 
 
@@ -6175,6 +6279,7 @@ func serialize_state() -> Dictionary:
 		"security": _country_ints("security"),
 		"admin": _country_ints("admin"),
 		"works": _country_works(),
+		"mat": _country_mats(),
 		"poverty": _country_ints("poverty"),
 		"famine_pct": _country_ints("famine_pct"),
 		"plan_sector": _country_ints("plan_sector"),
@@ -6248,7 +6353,7 @@ func serialize_state() -> Dictionary:
 		"wars": wars.duplicate(true),
 		"sieges": _sieges_to_list(),
 		"relations": _dict_to_pairs(relations),
-		"market": {"price": _prices_to_lists(), "dem": market_dem.duplicate(), "pop0": market_pop0},
+		"market": {"goods": goods_list(), "price": _prices_to_lists(), "dem": market_dem.duplicate(), "pop0": market_pop0},
 		"literacy": _literacy_list(),
 		"embargoes": embargoes.duplicate(),
 		"alliances": alliances.duplicate(),
@@ -6374,9 +6479,15 @@ func load_state(d: Dictionary) -> bool:
 		var mk: Dictionary = d["market"]
 		var gl := goods_list()
 		var rows: Array = mk.get("price", [])
+		# Save antigo não traz a lista de bens: usa a ordem de antes dos tijolos (E-C2).
+		var saved_goods: Array = mk.get("goods", [])
+		if saved_goods.is_empty():
+			saved_goods = gl.duplicate()
+			saved_goods.erase("bricks")
 		for i in mini(rows.size(), local_price.size()):
-			for j in gl.size():
-				local_price[i][gl[j]] = int(rows[i][j]) if j < rows[i].size() else 100
+			for g2 in gl:
+				var col: int = saved_goods.find(g2)
+				local_price[i][g2] = int(rows[i][col]) if col >= 0 and col < rows[i].size() else 100
 		for g in gl:
 			market_dem[g] = int(mk["dem"].get(g, 0))
 		market_pop0 = maxi(1, int(mk.get("pop0", 1)))
@@ -6452,6 +6563,7 @@ func load_state(d: Dictionary) -> bool:
 	var sec_a: Array = d.get("security", [])
 	var adm_a: Array = d.get("admin", [])
 	var wrk_a: Array = d.get("works", [])
+	var mat_a: Array = d.get("mat", [])
 	var pov_a: Array = d.get("poverty", [])
 	var fam_a: Array = d.get("famine_pct", [])
 	var psec_a: Array = d.get("plan_sector", [])
@@ -6519,6 +6631,12 @@ func load_state(d: Dictionary) -> bool:
 		countries[i].rev_cd = int(rcd[i]) if i < rcd.size() else 0
 		countries[i].security = int(sec_a[i]) if i < sec_a.size() else 0
 		countries[i].admin = int(adm_a[i]) if i < adm_a.size() else 0
+		countries[i].mat_stock = {}
+		for gi in BUILD_GOODS.size():
+			var mv: int = 0
+			if i < mat_a.size() and mat_a[i] is Array and gi < (mat_a[i] as Array).size():
+				mv = int(mat_a[i][gi])
+			countries[i].mat_stock[BUILD_GOODS[gi]] = mv   # save antigo: começa vazio e enche pela produção
 		countries[i].works = []
 		if i < wrk_a.size() and wrk_a[i] is Array:
 			for wr in wrk_a[i]:

@@ -29,7 +29,7 @@ const RESOURCE_PT := {
 	"furs": "Peles", "wool": "Lã", "cotton": "Algodão", "coal": "Carvão", "iron": "Ferro",
 	"salt": "Sal", "wine": "Vinho", "sugar": "Açúcar", "tobacco": "Tabaco", "coffee": "Café",
 	"tea": "Chá", "silk": "Seda", "spices": "Especiarias", "opium": "Ópio", "gold": "Ouro",
-	"fabric": "Tecido", "tools": "Ferramentas", "furniture": "Móveis", "steel": "Aço", "paper": "Papel", "machines": "Máquinas", "glass": "Vidro", "chemicals": "Químicos",
+	"fabric": "Tecido", "tools": "Ferramentas", "furniture": "Móveis", "steel": "Aço", "paper": "Papel", "machines": "Máquinas", "glass": "Vidro", "chemicals": "Químicos", "bricks": "Tijolos",
 }
 const CLASS_PT := ["Camponeses", "Operários", "Aristocratas", "Burguesia", "Funcionários", "Soldados"]
 const CLASS_WHY := [
@@ -52,7 +52,7 @@ const BUILD_ICON := {
 	"textile": "spool", "carpentry": "logs", "smithy": "anvil", "steel": "ingot", "paper": "book", "machinery": "anvil",
 	"market": "stall", "railway": "rail", "dock": "anchor",
 	"library": "book", "sanitation": "cross", "academy": "shield", "arsenal": "anvil", "lab": "bulb",
-	"irrigation": "wheat", "power_plant": "factory", "bank": "coin", "shipyard": "anchor", "telegraph": "bars", "depot": "tent", "worksite": "hammer", "glassworks": "bulb", "chemical": "factory", "housing": "building", "city_hall": "scroll", "station": "rail",
+	"irrigation": "wheat", "power_plant": "factory", "bank": "coin", "shipyard": "anchor", "telegraph": "bars", "depot": "tent", "worksite": "hammer", "glassworks": "bulb", "brickworks": "building", "chemical": "factory", "housing": "building", "city_hall": "scroll", "station": "rail",
 }
 const TAB_ICON := {"gov": "building", "res": "pick", "ind": "factory", "inf": "rail"}
 const TAB_ORDER := ["gov", "res", "ind", "inf"]
@@ -606,7 +606,8 @@ func _building_detail(p: Province, kind: String, lv: int, me: int) -> String:
 	if lv < Province.MAX_BUILDING:
 		var mats: Array[String] = []
 		for m in p.material_list(kind, nxt):
-			mats.append("%d %s" % [int(m["amount"]), str(RESOURCE_PT.get(m["good"], m["good"])).to_lower()])
+			var have: int = int(Game.countries[me].mat_stock.get(str(m["good"]), 0))
+			mats.append("%d %s%s" % [int(m["amount"]), str(RESOURCE_PT.get(m["good"], m["good"])).to_lower(), "" if have >= int(m["amount"]) else " (estoque %d: o resto é importado +%d%%)" % [have, Game.MAT_IMPORT_PREMIUM]])
 		parts.append("Obra: %s + materiais %s (%s)" % [Money.fmt(Game.build_cost(p, kind)), Money.fmt(Game.build_material_cost(p, kind)), ", ".join(mats)])
 		parts.append("Setor de obras: %d pontos (mín. %d meses; capacidade do país %d/mês)" % [Game.work_points(p, kind), Game.WORK_MIN_MONTHS, Game.work_capacity(Game.countries[me])])
 	var lbl := "Nível %d" % nxt
@@ -2229,6 +2230,16 @@ func _add_works_card(body: Control, c: Country) -> void:
 	wl2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	wl2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wrow.add_child(wl2)
+	var inflow: Dictionary = Game.material_inflow(c)
+	var mat_lines: Array[String] = []
+	for gname in Game.BUILD_GOODS:
+		mat_lines.append("%s %d (+%d/mês)" % [str(RESOURCE_PT.get(gname, gname)), int(c.mat_stock.get(gname, 0)), int(inflow[gname])])
+	var ml := UIKit.label("Estoque de materiais: " + " · ".join(mat_lines), 14, UIKit.TEXT)
+	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(ml)
+	var mnote := UIKit.label("Cada obra consome materiais do estoque conforme avança; o que faltar é importado com sobretaxa de %d%%. O estoque enche com %d%% do excedente da produção do país (madeireiras, minas, ferrarias, olarias...)." % [Game.MAT_IMPORT_PREMIUM, Game.MAT_INFLOW_PCT], 13, UIKit.TEXT_DIM)
+	mnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(mnote)
 	var info := UIKit.label("Cada obra leva ao menos %d meses e paga o custo conforme avança; se faltar ouro, ela para. Construa canteiros de obras (Infraestrutura) para ampliar a capacidade (+%d por nível)." % [Game.WORK_MIN_MONTHS, Game.WORK_PER_SITE], 14, UIKit.TEXT_DIM)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(info)

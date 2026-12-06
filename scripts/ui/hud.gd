@@ -52,7 +52,7 @@ const BUILD_ICON := {
 	"textile": "spool", "carpentry": "logs", "smithy": "anvil", "steel": "ingot", "paper": "book", "machinery": "anvil",
 	"market": "stall", "railway": "rail", "dock": "anchor",
 	"library": "book", "sanitation": "cross", "academy": "shield", "arsenal": "anvil", "lab": "bulb",
-	"irrigation": "wheat", "power_plant": "factory", "bank": "coin", "shipyard": "anchor", "telegraph": "bars", "depot": "tent", "worksite": "hammer", "glassworks": "bulb", "brickworks": "building", "chemical": "factory", "housing": "building", "city_hall": "scroll", "station": "rail",
+	"irrigation": "wheat", "power_plant": "factory", "bank": "coin", "shipyard": "anchor", "telegraph": "bars", "depot": "tent", "warehouse": "tent", "worksite": "hammer", "glassworks": "bulb", "brickworks": "building", "chemical": "factory", "housing": "building", "city_hall": "scroll", "station": "rail",
 }
 const TAB_ICON := {"gov": "building", "res": "pick", "ind": "factory", "inf": "rail"}
 const TAB_ORDER := ["gov", "res", "ind", "inf"]
@@ -607,7 +607,7 @@ func _building_detail(p: Province, kind: String, lv: int, me: int) -> String:
 		var mats: Array[String] = []
 		for m in p.material_list(kind, nxt):
 			var have: int = int(Game.countries[me].mat_stock.get(str(m["good"]), 0))
-			mats.append("%d %s%s" % [int(m["amount"]), str(RESOURCE_PT.get(m["good"], m["good"])).to_lower(), "" if have >= int(m["amount"]) else " (estoque %d: o resto é importado +%d%%)" % [have, Game.MAT_IMPORT_PREMIUM]])
+			mats.append("%d %s%s" % [int(m["amount"]), str(RESOURCE_PT.get(m["good"], m["good"])).to_lower(), "" if have >= int(m["amount"]) else " (estoque %d: o resto é importado +%d%%)" % [have, Game.material_import_premium(Game.countries[me])]])
 		parts.append("Obra: %s + materiais %s (%s)" % [Money.fmt(Game.build_cost(p, kind)), Money.fmt(Game.build_material_cost(p, kind)), ", ".join(mats)])
 		parts.append("Setor de obras: %d pontos (mín. %d meses; capacidade do país %d/mês)" % [Game.work_points(p, kind), Game.WORK_MIN_MONTHS, Game.work_capacity(Game.countries[me])])
 	var lbl := "Nível %d" % nxt
@@ -2237,7 +2237,7 @@ func _add_works_card(body: Control, c: Country) -> void:
 	var ml := UIKit.label("Estoque de materiais: " + " · ".join(mat_lines), 14, UIKit.TEXT)
 	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(ml)
-	var mnote := UIKit.label("Cada obra consome materiais do estoque conforme avança; o que faltar é importado com sobretaxa de %d%%. O estoque enche com %d%% do excedente da produção do país (madeireiras, minas, ferrarias, olarias...)." % [Game.MAT_IMPORT_PREMIUM, Game.MAT_INFLOW_PCT], 13, UIKit.TEXT_DIM)
+	var mnote := UIKit.label("Cada obra consome materiais do estoque conforme avança; o que faltar é importado com sobretaxa de %d%% (cais comerciais reduzem; guerras e embargos aumentam). O estoque guarda %d%% do excedente da produção (madeireiras, minas, ferrarias, olarias...), que deixa de ser exportado; armazéns ampliam o teto (%d por material)." % [Game.material_import_premium(c), Game.MAT_INFLOW_PCT, Game.mat_cap(c)], 13, UIKit.TEXT_DIM)
 	mnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(mnote)
 	var info := UIKit.label("Cada obra leva ao menos %d meses e paga o custo conforme avança; se faltar ouro, ela para. Construa canteiros de obras (Infraestrutura) para ampliar a capacidade (+%d por nível)." % [Game.WORK_MIN_MONTHS, Game.WORK_PER_SITE], 14, UIKit.TEXT_DIM)

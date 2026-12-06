@@ -1,8 +1,13 @@
 {
- "version": "0.70.0",
- "title": "GeoEmpire 8 — v0.70.0 (Materiais de obra e Olaria)",
- "body": "## Materiais físicos\n- Cada país tem estoque de materiais de obra (madeira, ferro, carvão, ferramentas, papel, máquinas, tijolos), alimentado por parte do excedente da própria produção.\n- As obras consomem o estoque conforme avançam; o que faltar é importado com sobretaxa de 60%.\n- Novo bem: **tijolos**; nova construção: **Olaria** (só em províncias com carvão, madeira, sal ou ferro). Obras civis (moradia, hospital, escola, mercado, prefeitura, estação, esgoto) agora usam tijolos.\n- Saves antigos carregam com estoque vazio. Não validado no aparelho.",
+ "version": "0.71.0",
+ "title": "GeoEmpire 8 — v0.71.0 (Materiais e comércio, Armazém)",
+ "body": "## Materiais e comércio\n- O estoque de obra agora sai do que o país poderia exportar: o que é guardado não vai para o comércio.\n- A sobretaxa de importar materiais cai com cais comerciais e sobe com guerras e embargos.\n- Nova construção: **Armazém de obras** (+1500 de teto de estoque por nível; a IA também constrói).\n- Não validado no aparelho.",
  "history": [
+  {
+   "version": "0.70.0",
+   "title": "GeoEmpire 8 — v0.70.0 (Materiais de obra e Olaria)",
+   "body": "## Materiais físicos\n- Cada país tem estoque de materiais de obra (madeira, ferro, carvão, ferramentas, papel, máquinas, tijolos), alimentado por parte do excedente da própria produção.\n- As obras consomem o estoque conforme avançam; o que faltar é importado com sobretaxa de 60%.\n- Novo bem: **tijolos**; nova construção: **Olaria** (só em províncias com carvão, madeira, sal ou ferro). Obras civis (moradia, hospital, escola, mercado, prefeitura, estação, esgoto) agora usam tijolos.\n- Saves antigos carregam com estoque vazio. Não validado no aparelho."
+  },
   {
    "version": "0.69.0",
    "title": "GeoEmpire 8 — v0.69.0 (Obras: prazo e restituição)",

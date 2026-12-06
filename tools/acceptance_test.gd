@@ -705,6 +705,7 @@ func run_all() -> void:
 	_ia_inventario()
 	_works_refund_eta()
 	_materials()
+	_materials_trade()
 	_money()
 
 
@@ -2985,14 +2986,15 @@ func _materials() -> void:
 	check("materiais: saldo, entrada e relatorio so leem", g.state_hash() == h0 and rep.size() == (Province.BUILD_MATERIALS["housing"] as Dictionary).size())
 	var inf_ok := true
 	for gd in g.BUILD_GOODS:
-		if int(inf[gd]) != maxi(0, int(bal[gd])) * g.MAT_INFLOW_PCT / 100:
+		var room: int = maxi(0, g.mat_cap(c) - int(c.mat_stock.get(gd, 0)))
+		if int(inf[gd]) != mini(maxi(0, int(bal[gd])) * g.MAT_INFLOW_PCT / 100, room):
 			inf_ok = false
 	check("materiais: entrada = 30% do excedente", inf_ok)
 	# entrada mensal com teto
 	var before: int = int(c.mat_stock.get("timber", 0))
 	c.mat_stock["timber"] = g.MAT_CAP - 1
 	g._materials_month(c)
-	check("materiais: estoque respeita o teto", int(c.mat_stock["timber"]) <= g.MAT_CAP)
+	check("materiais: estoque respeita o teto", int(c.mat_stock["timber"]) <= g.mat_cap(c))
 	c.mat_stock["timber"] = before
 	# consumo físico: estoque cheio, sem sobretaxa
 	c.treasury = 100000000
@@ -3088,3 +3090,61 @@ func _materials() -> void:
 		g.step([])
 	check("materiais: simulacao de 2 meses reproduz o mesmo hash", g.state_hash() == h1)
 	g.load_state(blob)
+
+
+func _materials_trade() -> void:
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var me: int = g.player_country
+	var c: Country = g.countries[me]
+	# armazém: construção registrada e teto
+	check("armazem: construcao registrada", Province.BUILDINGS.has("warehouse") and Province.EXTRA_KINDS.has("warehouse") and Province.BUILD_MATERIALS.has("warehouse"))
+	var cap0: int = g.mat_cap(c)
+	var q: Province = g.provinces[c.province_ids[0]]
+	var wl0: int = q.building_level("warehouse")
+	q.set_building_level("warehouse", wl0 + 2)
+	check("armazem: +1500 de teto por nivel", g.mat_cap(c) == cap0 + 2 * g.MAT_CAP_PER_WAREHOUSE)
+	q.set_building_level("warehouse", wl0)
+	# reserva sai da oferta exportavel
+	for gk in g.BUILD_GOODS:
+		c.mat_stock[gk] = 0
+	var tb: Array = g.market_tables()
+	var sup: Array = tb[0]
+	var dem: Array = tb[1]
+	var sup_before: int = int(sup[me]["timber"])
+	var inflow: Dictionary = g.material_inflow(c)
+	var taken: Array = g.apply_material_reserve(sup, dem)
+	check("comercio: oferta cai exatamente pela reserva", int(sup[me]["timber"]) == sup_before - int(inflow["timber"]) and int((taken[me] as Dictionary).get("timber", 0)) == int(inflow["timber"]))
+	var tot_taken := 0
+	for row in taken:
+		for gk2 in (row as Dictionary).keys():
+			tot_taken += int(row[gk2])
+	check("comercio: houve reserva em algum pais", tot_taken > 0)
+	# estoque cheio: nada é reservado
+	for gk in g.BUILD_GOODS:
+		c.mat_stock[gk] = g.mat_cap(c)
+	var tb2: Array = g.market_tables()
+	var sup2: Array = tb2[0]
+	var taken2: Array = g.apply_material_reserve(sup2, tb2[1])
+	check("comercio: estoque cheio nao retira bens do mercado", (taken2[me] as Dictionary).is_empty() and int(sup2[me]["timber"]) == int((tb2[0] as Array)[me]["timber"]))
+	# sobretaxa de importação: base, cais, guerra, embargo
+	var base: int = g.material_import_premium(c)
+	var d0: int = q.building_level("dock")
+	if q.can_host("dock"):
+		q.set_building_level("dock", d0 + 1)
+		check("importacao: cais comercial reduz a sobretaxa", g.material_import_premium(c) == maxi(0, base - g.MAT_DOCK_DISCOUNT) or base < g.MAT_DOCK_DISCOUNT)
+		q.set_building_level("dock", d0)
+	var emb0: int = g.embargoes.size()
+	g.embargoes.append((me + 1) % g.countries.size() * 1000 + me)
+	check("importacao: embargo contra o pais encarece", g.material_import_premium(c) == base + g.MAT_EMBARGO_SURCHARGE)
+	g.embargoes.pop_back()
+	check("importacao: sobretaxa volta ao normal sem embargo", g.material_import_premium(c) == base and g.embargoes.size() == emb0)
+	var foe: int = -1
+	for o in g.countries:
+		if o.id != me and o.is_alive() and not g.at_war(me, o.id) and g.can_declare_war(me, o.id):
+			foe = o.id
+			break
+	if foe >= 0:
+		g.wars.append(g._new_war(me, foe))
+		check("importacao: guerra encarece", g.material_import_premium(c) >= base + g.MAT_WAR_SURCHARGE)
+	g.load_state(blob)
+	check("importacao: estado restaurado", g.material_import_premium(g.countries[me]) == base)

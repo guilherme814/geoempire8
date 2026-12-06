@@ -128,11 +128,12 @@ const BUILDINGS := {
 	"housing": {"tab": "inf", "name": "Bairro operário", "cost": 140, "tech": 1, "desc": "Moradia digna: -5 de agitação local por nível"},
 	"city_hall": {"tab": "gov", "name": "Prefeitura", "cost": 200, "tech": 1, "desc": "+12 de capacidade administrativa nacional por nível"},
 	"station": {"tab": "inf", "name": "Estação ferroviária", "cost": 240, "tech": 2, "desc": "Exige ferrovia na província: +4% de comércio nacional por nível (máx. +30%)"},
+	"warehouse": {"tab": "inf", "name": "Armazém de obras", "cost": 170, "tech": 0, "desc": "+1500 de capacidade de estoque de cada material de obra por nível"},
 	"worksite": {"tab": "inf", "name": "Canteiro de obras", "cost": 150, "tech": 0, "desc": "+20 pontos de obra por mês por nível (setor de obras)"},
 	"telegraph": {"tab": "inf", "name": "Central telegráfica", "cost": 220, "tech": 0, "req": 19, "desc": "+5% de comércio nacional por nível (máx. +30%)"},
 }
 const EXTRA_KINDS := ["school", "university", "mine", "farm", "logging", "hospital", "market", "railway", "dock",
-	"library", "sanitation", "academy", "arsenal", "lab", "irrigation", "power_plant", "bank", "shipyard", "telegraph", "depot", "worksite", "housing", "city_hall", "station"]
+	"library", "sanitation", "academy", "arsenal", "lab", "irrigation", "power_plant", "bank", "shipyard", "telegraph", "depot", "worksite", "warehouse", "housing", "city_hall", "station"]
 const MINE_RES := ["coal", "iron", "salt", "gold"]
 const BRICK_RES := ["coal", "timber", "salt", "iron"]   # recursos que habilitam a Olaria
 
@@ -150,14 +151,14 @@ const WAGE_PCT := {
 ## Custo mensal fixo por nível dos edifícios de governo (escola e universidade já eram
 ## SCHOOL_UPKEEP / UNIVERSITY_UPKEEP do game_state; o quartel passa a ter soldo de instrutores).
 const GOV_UPKEEP := {"school": 2, "university": 5, "barracks": 3, "hospital": 3, "market": 2, "dock": 3,
-	"library": 1, "sanitation": 3, "academy": 4, "arsenal": 4, "lab": 6, "bank": 3, "shipyard": 4, "telegraph": 3, "depot": 3, "worksite": 2, "housing": 2, "city_hall": 4, "station": 3}
+	"library": 1, "sanitation": 3, "academy": 4, "arsenal": 4, "lab": 6, "bank": 3, "shipyard": 4, "telegraph": 3, "depot": 3, "worksite": 2, "warehouse": 2, "housing": 2, "city_hall": 4, "station": 3}
 ## Empregos criados por nível (informativo: aparece na interface).
 const JOBS_PER_LEVEL := {
 	"school": 12, "university": 30, "barracks": 20, "mine": 300, "farm": 220, "logging": 180,
 	"workshop": 120, "textile": 260, "carpentry": 140, "smithy": 160, "steel": 340, "paper": 150, "machinery": 280,
 	"hospital": 40, "market": 90, "railway": 200, "dock": 150,
 	"library": 10, "sanitation": 50, "academy": 25, "arsenal": 60, "lab": 35, "irrigation": 120,
-	"power_plant": 150, "bank": 60, "shipyard": 180, "telegraph": 40, "depot": 60, "worksite": 80, "glassworks": 180, "chemical": 220, "brickworks": 160, "housing": 30, "city_hall": 40, "station": 90,
+	"power_plant": 150, "bank": 60, "shipyard": 180, "telegraph": 40, "depot": 60, "worksite": 80, "warehouse": 70, "glassworks": 180, "chemical": 220, "brickworks": 160, "housing": 30, "city_hall": 40, "station": 90,
 }
 ## Materiais de obra por nível construído (unidades de bens). São pagos em ouro, ao preço
 ## de mercado do país, junto com o custo base (não há estoque no jogo).
@@ -191,6 +192,7 @@ const BUILD_MATERIALS := {
 	"telegraph": {"iron": 120, "tools": 60},
 	"depot": {"timber": 200, "iron": 60, "tools": 20},
 	"worksite": {"timber": 120, "tools": 40},
+	"warehouse": {"timber": 150, "bricks": 100, "tools": 30},
 	"glassworks": {"timber": 200, "tools": 50},
 	"chemical": {"iron": 250, "timber": 120, "tools": 80},
 	"brickworks": {"timber": 150, "tools": 50},

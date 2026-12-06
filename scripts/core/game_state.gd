@@ -2466,8 +2466,12 @@ const WORK_REFUND_PCT := 50        # cancelar devolve 50% do ouro já pago pela 
 ## O que faltar no estoque é importado com sobretaxa em ouro (dependência externa fica cara).
 const BUILD_GOODS := ["bricks", "coal", "iron", "machines", "paper", "timber", "tools"]
 const MAT_INFLOW_PCT := 30         # % do excedente mensal que vira estoque de obra
-const MAT_CAP := 6000              # teto de estoque por bem
-const MAT_IMPORT_PREMIUM := 60     # sobretaxa (%) sobre o valor do que precisou ser importado
+const MAT_CAP := 6000              # teto base de estoque por bem
+const MAT_CAP_PER_WAREHOUSE := 1500   # +1500 por nível de Armazém de obras
+const MAT_IMPORT_PREMIUM := 60     # sobretaxa (%) base sobre o valor do que precisou ser importado
+const MAT_DOCK_DISCOUNT := 10      # -10 pontos por nível de cais comercial (máx. -30)
+const MAT_WAR_SURCHARGE := 25      # +25 pontos por guerra em curso (máx. 3 guerras)
+const MAT_EMBARGO_SURCHARGE := 15  # +15 pontos por embargo contra o país (máx. 3)
 const MAT_START_MONTHS := 3        # estoque inicial = 3 meses de entrada
 
 
@@ -2501,28 +2505,68 @@ func material_balance(c: Country) -> Dictionary:
 	return out
 
 
-## Entrada mensal no estoque (unidades por bem).
+## Teto de estoque por bem: base + armazéns de obras.
+func mat_cap(c: Country) -> int:
+	return MAT_CAP + MAT_CAP_PER_WAREHOUSE * bld_total(c, "warehouse")
+
+
+## Parte do excedente que vira estoque neste mês (limitada pelo espaço livre no depósito).
 @warning_ignore("integer_division")
+func _reserve_of(c: Country, good: String, surplus: int) -> int:
+	var room: int = maxi(0, mat_cap(c) - int(c.mat_stock.get(good, 0)))
+	return mini(maxi(0, surplus) * MAT_INFLOW_PCT / 100, room)
+
+
+## Entrada mensal no estoque (unidades por bem).
 func material_inflow(c: Country) -> Dictionary:
 	var bal := material_balance(c)
 	var out := {}
 	for g in BUILD_GOODS:
-		out[g] = maxi(0, int(bal[g])) * MAT_INFLOW_PCT / 100
+		out[g] = _reserve_of(c, g, int(bal[g]))
 	return out
+
+
+## E-C2b: o que vai para o estoque deixa de ser oferta de comércio (não pode ser exportado).
+## Opera sobre as tabelas do mercado (oferta, demanda) e devolve o total reservado por país.
+func apply_material_reserve(sup: Array, dem: Array) -> Array:
+	var taken: Array = []
+	for i in countries.size():
+		var row := {}
+		if countries[i].is_alive():
+			for g in BUILD_GOODS:
+				var r: int = _reserve_of(countries[i], g, int(sup[i][g]) - int(dem[i][g]))
+				if r > 0:
+					sup[i][g] = int(sup[i][g]) - r
+					row[g] = r
+		taken.append(row)
+	return taken
+
+
+## Sobretaxa (%) cobrada sobre materiais importados: base - cais + guerras + embargos.
+func material_import_premium(c: Country) -> int:
+	var p: int = MAT_IMPORT_PREMIUM - mini(3, bld_total(c, "dock")) * MAT_DOCK_DISCOUNT
+	p += mini(3, wars_of(c.id).size()) * MAT_WAR_SURCHARGE
+	var emb := 0
+	for k in embargoes:
+		if int(k) % 1000 == c.id:
+			emb += 1
+	p += mini(3, emb) * MAT_EMBARGO_SURCHARGE
+	return maxi(0, p)
 
 
 func _materials_month(c: Country) -> void:
 	var inf := material_inflow(c)
 	for g in BUILD_GOODS:
-		c.mat_stock[g] = mini(MAT_CAP, int(c.mat_stock.get(g, 0)) + int(inf[g]))
+		c.mat_stock[g] = mini(mat_cap(c), int(c.mat_stock.get(g, 0)) + int(inf[g]))
 
 
 func _init_materials() -> void:
 	for c in countries:
 		c.mat_stock = {}
+	for c in countries:
 		var inf := material_inflow(c)
 		for g in BUILD_GOODS:
-			c.mat_stock[g] = mini(MAT_CAP, int(inf[g]) * MAT_START_MONTHS)
+			c.mat_stock[g] = mini(mat_cap(c), int(inf[g]) * MAT_START_MONTHS)
 
 
 ## Situação dos materiais de uma obra: linhas {good, need, stock, short} para o nível-alvo.
@@ -2641,6 +2685,7 @@ func _works_step(c: Country) -> void:
 			# Materiais físicos: o que falta no estoque é importado com sobretaxa.
 			var use := {}
 			var extra := 0
+			var prem: int = material_import_premium(c)
 			if step > 0:
 				for r in p.material_list(kind, int(w[2])):
 					var tot: int = int(r["amount"])
@@ -2653,7 +2698,7 @@ func _works_step(c: Country) -> void:
 					use[gname] = mini(u, have)
 					if short > 0:
 						var val: int = int(r["value"]) * (done + step) / total - int(r["value"]) * done / total
-						extra += val * short / u * MAT_IMPORT_PREMIUM / 100
+						extra += val * short / u * prem / 100
 			if step > 0 and c.treasury >= gold + extra:
 				c.treasury -= gold + extra
 				for gk in use.keys():
@@ -2983,7 +3028,7 @@ func _advance_ai() -> void:
 
 
 const AI_BUILD_ORDER := ["farm", "mine", "logging", "school", "market", "worksite", "hospital", "dock", "textile", "carpentry", "university",
-	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "housing", "city_hall", "station", "chemical"]
+	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "warehouse", "housing", "city_hall", "station", "chemical"]
 const AI_INVEST_RESERVE_MONTHS := 8
 const AI_MAX_METHOD := 1          # a IA só chega à Manufatura (a Mecanizada fica de vantagem do jogador)
 
@@ -5068,7 +5113,7 @@ func tech_gain(c: Country) -> int:
 	return b + b * c.research_pct / 20 + b * SCIENCE_ALLY_PCT * science_allies(c) / 100
 
 
-const INFRA_UPKEEP_KINDS := ["hospital", "market", "dock", "library", "sanitation", "academy", "arsenal", "lab", "bank", "shipyard", "telegraph", "depot", "worksite", "housing", "city_hall", "station"]
+const INFRA_UPKEEP_KINDS := ["hospital", "market", "dock", "library", "sanitation", "academy", "arsenal", "lab", "bank", "shipyard", "telegraph", "depot", "worksite", "warehouse", "housing", "city_hall", "station"]
 
 
 func estimate_monthly(c: Country) -> Dictionary:
@@ -5700,6 +5745,7 @@ func _trade_init() -> void:
 	var tb := market_tables()
 	var sup: Array = tb[0]
 	var dem: Array = tb[1]
+	apply_material_reserve(sup, dem)   # E-C2b: estoque de obra sai da oferta exportável
 
 	var adj := {}
 	for p in provinces:

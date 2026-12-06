@@ -170,7 +170,7 @@ Ordem: construções → materiais → emprego → especialização regional →
 |---|---|---|
 | E-C1 | Fila de obras com prazo, progresso, cancelamento. Já existia (B26a); v0.69.0 acrescenta meses restantes por obra e restituição de 50% ao cancelar | feita no código (v0.69.0); prazo ainda não depende de tecnologia; materiais são ouro a preço de mercado (sem estoque físico) |
 | E-C2a | Estoque físico de materiais de obra por país, entrada pelo excedente (30%), consumo conforme a obra avança, importação com sobretaxa de 60%, bem Tijolos e construção Olaria (só perto de carvão/madeira/sal/ferro) | feita no código (v0.70.0); não validada no aparelho |
-| E-C2b | Estoque tirar bens do comércio (hoje o excedente guardado ainda pode ser exportado) e bloqueio/guerra afetar a importação de materiais | pendente |
+| E-C2b | Estoque tira bens do comércio (reserva sai da oferta exportável), sobretaxa de importação por guerra/embargo/cais, construção Armazém de obras | feita no código (v0.71.0); não validada no aparelho |
 | E-C2c | Mais cadeias ligadas a recursos (serraria, cimento, equipamentos), só depois da auditoria de E-C4 | pendente |
 | E-C3 | Emprego real e especialização regional | pendente |
 | E-C4 | Auditoria de 10/25/50 anos e comparação industrial x agrícola | pendente |

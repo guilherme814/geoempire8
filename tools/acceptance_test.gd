@@ -3188,7 +3188,7 @@ func _extraction_labor() -> void:
 	var pot: int = p.output_at_staffing(100)
 	check("auditoria: avaliacao pura nao altera o estado", g.state_hash() == hp and p.population == 5000)
 	check("auditoria: potencial com 100% >= producao real", pot >= p.units() + p.side_timber())
-	check("auditoria: potencial com 100% = producao com gente de sobra", pot == full + p.side_timber())
+	check("auditoria: potencial com 100% = producao com gente de sobra", pot == full + p._side_timber_for(p._extraction_levels(), 100))
 	p.population = 400000
 	# o ganho de extração cai, mas a base não some
 	var p_small_base := p.base_units()

@@ -702,6 +702,7 @@ func run_all() -> void:
 	_multiplayer_rules()
 	_multiplayer_lockstep()
 	_touch_gesture()
+	_ia_inventario()
 	_money()
 
 
@@ -2823,3 +2824,62 @@ func _touch_gesture() -> void:
 		tg.move(0, Vector2(100, 280))
 	var r5 := tg.release(0)
 	check("toque: parar o dedo antes de soltar nao gera inercia", bool(r5["was_drag"]) and not bool(r5["fling"]))
+
+
+func _count_in(path: String, needle: String) -> int:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return -1
+	return f.get_as_text().count(needle)
+
+
+## IA-0: trava o inventario das escritas diretas da IA no estado e as regras de elegibilidade.
+## Se alguem adicionar uma escrita nova, o teste falha e o docs/IA_AUDITORIA.md precisa ser revisto.
+func _ia_inventario() -> void:
+	check("ia: relations[ direto em ai_brain = 3 (inventariado)", _count_in("res://scripts/core/ai_brain.gd", "g.relations[") == 3)
+	check("ia: alliances.append em ai_brain = 1", _count_in("res://scripts/core/ai_brain.gd", "g.alliances.append") == 1)
+	check("ia: wars.append em ai_diplomacy = 1", _count_in("res://scripts/core/ai_diplomacy.gd", "g.wars.append") == 1)
+	check("ia: relations[ direto em ai_diplomacy = 1", _count_in("res://scripts/core/ai_diplomacy.gd", "g.relations[") == 1)
+	for f in ["ai_brain", "ai_diplomacy", "ai_economy", "ai_theater", "ai_war"]:
+		var p := "res://scripts/core/%s.gd" % f
+		check("ia: %s nao usa rng novo nem submit_command" % f, _count_in(p, "rng.") == 0 and _count_in(p, "submit_command") == 0)
+		check("ia: %s nao escreve tesouro/tropas direto" % f, _count_in(p, ".treasury -=") == 0 and _count_in(p, ".treasury +=") == 0 and _count_in(p, "armies.erase") == 0)
+	# guerras iniciais (divergência registrada no PDF: todos em paz)
+	var hf := FileAccess.open("res://data/history_1836.json", FileAccess.READ)
+	var hd: Dictionary = JSON.parse_string(hf.get_as_text())
+	check("ia: baseline = 3 guerras iniciais em history_1836 (decisao A pendente)", (hd.get("_start_wars", []) as Array).size() == 3)
+	# primeiro ano: ninguem planeja guerra (carencia) e o plano e puro (mesmo estado, mesmo resultado)
+	var saved_tick: int = g.tick
+	g.tick = 0
+	var all_none := true
+	var same := true
+	var heg: int = AiBrain.hegemon(g)
+	for c in g.countries:
+		if not c.is_alive() or g.is_human(c.id):
+			continue
+		var p1: Dictionary = AiBrain.plan(g, c, heg)
+		var p2: Dictionary = AiBrain.plan(g, c, heg)
+		if str(p1["stage"]) != "none":
+			all_none = false
+		if p1 != p2:
+			same = false
+	g.tick = saved_tick
+	check("ia: carencia do primeiro ano — nenhum plano de guerra", all_none)
+	check("ia: plano estrategico reproduzivel", same)
+	# elegibilidade do motor: trégua bloqueia declaração
+	var pair: Array = neighbors_pair()
+	if pair.size() == 2:
+		var a: int = pair[0]
+		var b: int = pair[1]
+		var had: bool = g.truces.has(g._pair(a, b))
+		var old: int = int(g.truces.get(g._pair(a, b), 0))
+		var war_was: bool = g.at_war(a, b)
+		if not war_was:
+			g.truces[g._pair(a, b)] = g.tick + 100
+			check("ia: trégua impede declarar guerra", not g.can_declare_war(a, b))
+			g.truces[g._pair(a, b)] = g.tick
+			check("ia: sem trégua pode declarar (par vizinho livre)", g.can_declare_war(a, b) or g.allied(a, b) or g.treaty_active(a, b, 0))
+			if had:
+				g.truces[g._pair(a, b)] = old
+			else:
+				g.truces.erase(g._pair(a, b))

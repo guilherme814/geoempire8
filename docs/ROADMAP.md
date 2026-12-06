@@ -152,3 +152,14 @@ Limites conhecidos: só o host muda a velocidade; sem chat; alianças com jogado
 
 ## G7 — gestos no Android (em andamento)
 v0.67.0: `TouchScroll` passou a tratar `InputEventScreenTouch/ScreenDrag` (mouse emulado ignorado, mouse real mantido); lógica em `TouchGesture` (testada). Roteiro de teste no Xiaomi 12 e em tela menor: arrastar começando sobre botão; toque rápido em botão; lista longa; novo toque durante a inércia; gestos nas bordas e entre painel e mapa; pinça com um dedo sobre o painel; retomar o app após minimizar durante um arrasto.
+
+## IA estratégica (IA) — PDF de 5/12/2026
+| Etapa | Entrega | Estado |
+|---|---|---|
+| IA-0 | Auditoria do código atual (`docs/IA_AUDITORIA.md`) + testes de inventário | feita (v0.68.0); aguarda decisões A/B/C |
+| IA-1 | Ciclo estratégico com rastreio de decisões (AiTrace, só leitura) | pendente |
+| IA-2 | Diplomacia ativa (ações pacíficas, recuo de crise) | pendente |
+| IA-3 | Decisão de guerra com justificativa e comando oficial | pendente |
+| IA-4 | Campanha militar com propósito | pendente (base: AiTheater/AiWar) |
+| IA-5 | Paz e memória (campo novo no save/hash exige aprovação) | pendente |
+| IA-6 | Equilíbrio global: simulações longas com várias seeds | pendente |

@@ -1,8 +1,13 @@
 {
- "version": "0.73.1",
- "title": "GeoEmpire 8 — v0.73.1 (Perfil de desempenho na auditoria)",
- "body": "## Auditoria\n- A auditoria de 50 anos imprime, por ano, o tempo total e o das etapas mensais mais lentas, para achar por que a simulação fica mais pesada com o tempo. Nenhuma regra mudou.",
+ "version": "0.74.0",
+ "title": "GeoEmpire 8 — v0.74.0 (Mão de obra pesa na produção-base)",
+ "body": "## Economia\n- 30% da produção-base de províncias com extração agora depende do preenchimento das vagas (antes só o bônus de extração dependia). Sem trabalhadores a produção cai até 70% da cheia, nunca menos. Pool de 21%, piso de preenchimento e intensidades não mudaram.\n\n## Auditoria\n- A auditoria de 50 anos mostra também a perda pela regra anterior (só bônus), para isolar o efeito da mudança. Timeout do passo de CI: 760 s.",
  "history": [
+  {
+   "version": "0.73.1",
+   "title": "GeoEmpire 8 — v0.73.1 (Perfil de desempenho na auditoria)",
+   "body": "## Auditoria\n- A auditoria de 50 anos imprime, por ano, o tempo total e o das etapas mensais mais lentas, para achar por que a simulação fica mais pesada com o tempo. Nenhuma regra mudou."
+  },
   {
    "version": "0.73.0",
    "title": "GeoEmpire 8 — v0.73.0 (Novas músicas + auditoria de mão de obra corrigida)",

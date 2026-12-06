@@ -353,6 +353,8 @@ func _extraction_levels() -> Dictionary:
 	}
 
 
+## Parcela da produção-base que depende do preenchimento das vagas (E-C3a2). 0 = só o bônus de extração.
+const BASE_LABOR_DEP := 30
 const EXTRACT_BOOST := 30      # % por nível de mina/fazenda/madeireira (era 35; B25)
 
 ## Mão de obra (E-C3a). Cada vaga de JOBS_PER_LEVEL equivale a WORKERS_PER_JOB trabalhadores. A província
@@ -415,7 +417,7 @@ func staffing_pct() -> int:
 
 
 @warning_ignore("integer_division")
-func _units_for(lv: Dictionary, staff: int = -1) -> int:
+func _units_for(lv: Dictionary, staff: int = -1, dep: int = -1) -> int:
 	var labor_boost: int = 25 * int(lv["workshop"]) + EXTRACT_BOOST * (int(lv["mine"]) + int(lv["farm"]))
 	if resource_type == "timber":
 		labor_boost += EXTRACT_BOOST * int(lv["logging"])
@@ -426,7 +428,11 @@ func _units_for(lv: Dictionary, staff: int = -1) -> int:
 		boost += 25 * int(lv["irrigation"])
 	boost += 20 * int(lv["power_plant"])
 	var ext_pct: int = rmethod_pct("out") if extractor_level() > 0 else 100
-	return base_units() * (100 + boost) / 100 * ext_pct / 100
+	# Parte da produção-base depende de gente (BASE_LABOR_DEP%): sem trabalhadores ela cai até o piso.
+	var st: int = staffing_for(lv) if staff < 0 else staff
+	var d: int = BASE_LABOR_DEP if dep < 0 else dep
+	var base: int = base_units() * (100 - d + d * st / 100) / 100
+	return base * (100 + boost) / 100 * ext_pct / 100
 
 
 @warning_ignore("integer_division")
@@ -458,9 +464,10 @@ func units() -> int:
 
 ## Avaliação pura (não altera nada): produção extrativa (unidades + madeira lateral) com o
 ## preenchimento de vagas fixado em `staff`% (100 = potencial com gente suficiente). Auditoria.
-func output_at_staffing(staff: int) -> int:
+## `dep` troca a dependência da base (0 reproduz a regra anterior, só com o bônus).
+func output_at_staffing(staff: int, dep: int = -1) -> int:
 	var lv := _extraction_levels()
-	return _units_for(lv, staff) + _side_timber_for(lv, staff)
+	return _units_for(lv, staff, dep) + _side_timber_for(lv, staff)
 
 
 ## Madeira extra da madeireira em província cujo recurso principal não é madeira.

@@ -3182,6 +3182,11 @@ func _extraction_labor() -> void:
 	check("mao de obra: pouca gente reduz as vagas preenchidas", p.staffing_pct() < 100 and p.staffing_pct() >= Province.STAFF_MIN)
 	p.population = 400000
 	check("mao de obra: voltar a populacao restaura a producao", p.units() == full)
+	# a base tambem depende de gente (limite BASE_LABOR_DEP%): sem trabalhadores, producao >= 70% da cheia
+	p.population = 1
+	check("mao de obra: base nunca cai abaixo do piso garantido", p.units() * 100 >= full * (100 - Province.BASE_LABOR_DEP) and p.units() < full)
+	check("mao de obra: dependencia 0 reproduz a regra so de bonus", p.output_at_staffing(100, 0) <= p.output_at_staffing(100))
+	p.population = 400000
 	# avaliacao pura (auditoria): preenchimento fixado em 100 nao altera o estado e iguala o cenario cheio
 	p.population = 5000
 	var hp: int = g.state_hash()
@@ -3193,7 +3198,7 @@ func _extraction_labor() -> void:
 	# o ganho de extração cai, mas a base não some
 	var p_small_base := p.base_units()
 	p.population = 5000
-	check("mao de obra: ganho cai sem gente mas nao abaixo da base", few >= p.base_units() and few < p.base_units() * 130 / 100 + 1 or p.staffing_pct() == 100)
+	check("mao de obra: ganho cai sem gente mas nao abaixo da base", few >= p.base_units() * (100 - Province.BASE_LABOR_DEP) / 100 and few < p.base_units() * 130 / 100 + 1 or p.staffing_pct() == 100)
 	# mecanização exige menos gente
 	p.population = 100000
 	p.rmethod = 0

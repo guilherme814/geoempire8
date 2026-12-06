@@ -78,6 +78,7 @@ func _measure() -> Dictionary:
 	var lost := 0
 	var pot_sum := 0
 	var lost_n := 0
+	var lost_old := 0
 	var ext_out := 0
 	var mech := 0
 	var pop := 0
@@ -116,6 +117,8 @@ func _measure() -> Dictionary:
 			# Cenário B (puro, nada é alterado): mesmas construções, população e recursos, com o
 			# preenchimento fixado em 100%. A diferença para o cenário A é só a falta de trabalhadores.
 			var pot: int = p.output_at_staffing(100)
+			var old_real: int = p.output_at_staffing(p.staffing_pct(), 0)   # regra anterior (so bonus)
+			lost_old += maxi(0, pot - old_real)
 			pot_sum += pot
 			lost += maxi(0, pot - u)
 			if pot > u:
@@ -127,14 +130,14 @@ func _measure() -> Dictionary:
 	un.sort()
 	return {"ext_n": ext_n, "under100": under100, "under50": under50, "at_min": at_min,
 		"st_avg": st_sum / maxi(1, ext_n), "jobs_w": jobs_w, "pool_w": pool_w, "out": out, "lost": lost,
-		"pot": pot_sum, "lost_n": lost_n, "ext_out": ext_out, "mech": mech, "pop": pop, "fact_lv": fact_lv, "ext_lv": ext_lv, "blds": blds, "groups": groups,
+		"pot": pot_sum, "lost_n": lost_n, "lost_old": lost_old, "ext_out": ext_out, "mech": mech, "pop": pop, "fact_lv": fact_lv, "ext_lv": ext_lv, "blds": blds, "groups": groups,
 		"un_med": int(un[un.size() / 2]), "un_max": int(un[un.size() - 1]), "n": un.size()}
 
 
 func _fmt(m: Dictionary) -> String:
-	return "paises %d | pop %d | prov. extrativas %d (preench. medio %d%%, <100%%: %d, <50%%: %d, no minimo: %d) | vagas(trab.) %d x pool %d (%d%%) | producao das extrativas %d, potencial c/ 100%% %d, perda por falta de trabalhadores %d (%d%%) em %d provincias | mecanizadas %d | niveis: extracao %d, fabricas %d, outras %d | desemp med %d max %d" % [
+	return "paises %d | pop %d | prov. extrativas %d (preench. medio %d%%, <100%%: %d, <50%%: %d, no minimo: %d) | vagas(trab.) %d x pool %d (%d%%) | producao das extrativas %d, potencial c/ 100%% %d, perda por falta de trabalhadores %d (%d%%) em %d provincias [so bonus (regra anterior): %d] | mecanizadas %d | niveis: extracao %d, fabricas %d, outras %d | desemp med %d max %d" % [
 		m["n"], m["pop"], m["ext_n"], m["st_avg"], m["under100"], m["under50"], m["at_min"], m["jobs_w"], m["pool_w"],
-		int(m["pool_w"]) * 100 / maxi(1, int(m["jobs_w"])), m["ext_out"], m["pot"], m["lost"], int(m["lost"]) * 100 / maxi(1, int(m["pot"])), m["lost_n"],
+		int(m["pool_w"]) * 100 / maxi(1, int(m["jobs_w"])), m["ext_out"], m["pot"], m["lost"], int(m["lost"]) * 100 / maxi(1, int(m["pot"])), m["lost_n"], m["lost_old"],
 		m["mech"], m["ext_lv"], m["fact_lv"], m["blds"], m["un_med"], m["un_max"]]
 
 

@@ -3564,7 +3564,7 @@ func _private_invest(c: Country) -> void:
 			continue
 		if Province.is_nat(c.id, p.factory):
 			continue          # fábrica estatal: sem lucro privado nem ampliação por capitalistas
-		var fp: int = p.factory_profit()
+		var fp: int = p.factory_profit_after_wages()   # salarios entram na rentabilidade (E-C3b)
 		if fp > 0:
 			profit += fp
 		if p.factory_level < Province.MAX_BUILDING and fp > best_fp:

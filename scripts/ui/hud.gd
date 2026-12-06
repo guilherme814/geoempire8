@@ -599,6 +599,8 @@ func _buildings_summary(p: Province) -> String:
 	var st: int = p.staffing_pct()
 	var line := "Construções: " + ", ".join(parts)
 	line += "\nMão de obra: %d trabalhadores para %d vagas (%d%% preenchidas%s)" % [p.labor_pool(), p.total_jobs() * Province.WORKERS_PER_JOB, st, "; a extração rende menos" if st < 100 else ""]
+	if p.wage_pressure_pct() > 100:
+		line += "\nSalários +%d%% (concorrência por mão de obra)" % (p.wage_pressure_pct() - 100)
 	return line
 
 

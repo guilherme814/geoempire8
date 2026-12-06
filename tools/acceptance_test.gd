@@ -3219,6 +3219,35 @@ func _extraction_labor() -> void:
 	# desemprego nacional continua coerente (0..20)
 	var un: int = g.unemployment_pct(g.countries[p.owner_id])
 	check("mao de obra: desemprego nacional dentro do intervalo", un >= 0 and un <= g.SURPLUS_LABOR_PCT)
+	# --- salarios (E-C3b): pressao vem de demanda/oferta de trabalhadores, nao de vagas abertas em si
+	p.population = 400000
+	var m_lo: int = p.wage_pressure_pct()
+	check("salarios: oferta folgada nao gera pressao", m_lo == 100)
+	var need_w: int = p.total_jobs() * Province.WORKERS_PER_JOB
+	p.population = need_w * 100 * 100 / (170 * Province.LABOR_POOL_PCT)
+	var m_hi: int = p.wage_pressure_pct()
+	check("salarios: demanda muito acima da oferta eleva o salario", m_hi >= 140 and m_hi <= Province.WAGE_MAX_PCT)
+	p.population = need_w * 100 * 100 / (60 * Province.LABOR_POOL_PCT)
+	check("salarios: abaixo da folga nao ha pressao", p.wage_pressure_pct() == 100)
+	p.population = 1000
+	check("salarios: pressao limitada ao teto", p.wage_pressure_pct() == Province.WAGE_MAX_PCT)
+	check("salarios: atracao de oferta limitada", p.labor_pool() <= p.labor_pool_base() * (100 + Province.WAGE_ATTRACT_MAX) / 100 and p.labor_pool() >= p.labor_pool_base())
+	p.population = 400000
+	var rep_lo := p.building_report("mine", 1, 10)
+	p.population = need_w * 100 * 100 / (170 * Province.LABOR_POOL_PCT)
+	var rep_hi := p.building_report("mine", 1, 10)
+	if int(rep_lo["revenue"]) > 0 and int(rep_hi["revenue"]) > 0:
+		check("salarios: custo salarial proporcional sobe com a pressao", int(rep_hi["wages"]) * 1000 / int(rep_hi["revenue"]) > int(rep_lo["wages"]) * 1000 / int(rep_lo["revenue"]))
+	var hw: int = g.state_hash()
+	var _w: int = p.wage_pressure_pct()
+	check("salarios: leitura nao altera o estado", g.state_hash() == hw)
+	var fprov: Province = null
+	for q in g.provinces:
+		if q.owner_id >= 0 and q.factory != "" and q.factory_level > 0:
+			fprov = q
+			break
+	if fprov != null:
+		check("salarios: lucro depois dos salarios <= lucro bruto", fprov.factory_profit_after_wages() <= fprov.factory_profit())
 	p.population = old_pop
 	p.bld["mine"] = old_mine
 	p.rmethod = old_rm

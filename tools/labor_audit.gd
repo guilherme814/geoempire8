@@ -46,6 +46,7 @@ func _initialize() -> void:
 				alerts.append("ano %d: a medicao alterou o estado (hash mudou)" % year)
 			print("LABOR ano %2d | %s" % [year, _fmt(m)])
 			print("LABOR ano %2d | recursos: %s" % [year, _groups(m)])
+			print("LABOR ano %2d | salarios: provincias com emprego %d, com pressao %d, >=+25%% %d, media %d%%, maximo %d%% | fabricas %d: folha %d%% da receita, %d com prejuizo operacional" % [year, m["w_n"], m["w_press"], m["w_high"], m["w_avg"], m["w_max"], m["f_n"], int(m["f_wages"]) * 100 / maxi(1, int(m["f_rev"])), m["f_loss"]])
 			_check(year, m)
 			print("LABOR tempo: etapa ate o ano %d = %.0f s, acumulado %.0f s" % [year, float(Time.get_ticks_msec() - tseg) / 1000.0, float(Time.get_ticks_msec() - t0) / 1000.0])
 			tseg = Time.get_ticks_msec()
@@ -79,6 +80,15 @@ func _measure() -> Dictionary:
 	var pot_sum := 0
 	var lost_n := 0
 	var lost_old := 0
+	var w_n := 0
+	var w_press := 0
+	var w_high := 0
+	var w_max := 100
+	var w_sum := 0
+	var f_rev := 0
+	var f_wages := 0
+	var f_loss := 0
+	var f_n := 0
 	var ext_out := 0
 	var mech := 0
 	var pop := 0
@@ -97,6 +107,22 @@ func _measure() -> Dictionary:
 		for k in Province.EXTRA_KINDS:
 			blds += int(p.bld.get(k, 0))
 		jobs_w += p.total_jobs() * Province.WORKERS_PER_JOB
+		if p.total_jobs() > 0:
+			var wm: int = p.wage_pressure_pct()
+			w_n += 1
+			w_sum += wm
+			if wm > 100:
+				w_press += 1
+			if wm >= 125:
+				w_high += 1
+			w_max = maxi(w_max, wm)
+		if p.factory != "" and p.factory_level > 0:
+			var rp: Dictionary = p.building_report(p.factory, p.factory_level, 10)
+			f_n += 1
+			f_rev += int(rp["revenue"])
+			f_wages += int(rp["wages"])
+			if int(rp["operating"]) < 0:
+				f_loss += 1
 		pool_w += p.labor_pool()
 		var u: int = p.units() + p.side_timber()
 		out += u
@@ -130,7 +156,7 @@ func _measure() -> Dictionary:
 	un.sort()
 	return {"ext_n": ext_n, "under100": under100, "under50": under50, "at_min": at_min,
 		"st_avg": st_sum / maxi(1, ext_n), "jobs_w": jobs_w, "pool_w": pool_w, "out": out, "lost": lost,
-		"pot": pot_sum, "lost_n": lost_n, "lost_old": lost_old, "ext_out": ext_out, "mech": mech, "pop": pop, "fact_lv": fact_lv, "ext_lv": ext_lv, "blds": blds, "groups": groups,
+		"pot": pot_sum, "lost_n": lost_n, "lost_old": lost_old, "w_n": w_n, "w_press": w_press, "w_high": w_high, "w_max": w_max, "w_avg": w_sum / maxi(1, w_n), "f_n": f_n, "f_rev": f_rev, "f_wages": f_wages, "f_loss": f_loss, "ext_out": ext_out, "mech": mech, "pop": pop, "fact_lv": fact_lv, "ext_lv": ext_lv, "blds": blds, "groups": groups,
 		"un_med": int(un[un.size() / 2]), "un_max": int(un[un.size() - 1]), "n": un.size()}
 
 

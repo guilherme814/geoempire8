@@ -397,10 +397,49 @@ func total_jobs(lv: Dictionary = {}) -> int:
 	return n
 
 
-## Trabalhadores que a província consegue contratar.
+## Salários (E-C3b). A pressão salarial vem da disputa por gente: demanda efetiva (vagas das construções
+## existentes x WORKERS_PER_JOB) contra a oferta (população x LABOR_POOL_PCT). Abaixo de WAGE_SLACK_PCT% de
+## uso da oferta não há pressão; acima, o salário sobe WAGE_SLOPE% por ponto, até WAGE_MAX_PCT. Não depende de
+## vagas "abertas" em si, só da relação demanda/oferta. Salário maior atrai participação (até +WAGE_ATTRACT_MAX%
+## na oferta, sem migração). Todos os valores são ESTIMATIVAS de projeto, sem fonte histórica.
+const WAGE_SLACK_PCT := 70
+const WAGE_SLOPE := 50
+const WAGE_MAX_PCT := 150
+const WAGE_ATTRACT_PCT := 30
+const WAGE_ATTRACT_MAX := 15
+
+
+## Oferta básica de trabalhadores (sem efeito de salário).
 @warning_ignore("integer_division")
-func labor_pool() -> int:
+func labor_pool_base() -> int:
 	return population * LABOR_POOL_PCT / 100
+
+
+## Multiplicador salarial (100..WAGE_MAX_PCT) para uma demanda de `need` trabalhadores.
+@warning_ignore("integer_division")
+func _wage_mult_for(need: int) -> int:
+	if need <= 0:
+		return 100
+	var r: int = need * 100 / maxi(1, labor_pool_base())
+	if r <= WAGE_SLACK_PCT:
+		return 100
+	return clampi(100 + (r - WAGE_SLACK_PCT) * WAGE_SLOPE / 100, 100, WAGE_MAX_PCT)
+
+
+## Oferta efetiva: a básica mais a participação atraída por salário alto.
+@warning_ignore("integer_division")
+func _pool_for(need: int) -> int:
+	var attract: int = mini(WAGE_ATTRACT_MAX, (_wage_mult_for(need) - 100) * WAGE_ATTRACT_PCT / 100)
+	return labor_pool_base() * (100 + attract) / 100
+
+
+func wage_pressure_pct() -> int:
+	return _wage_mult_for(total_jobs(_extraction_levels()) * WORKERS_PER_JOB)
+
+
+## Trabalhadores que a província consegue contratar.
+func labor_pool() -> int:
+	return _pool_for(total_jobs(_extraction_levels()) * WORKERS_PER_JOB)
 
 
 ## % das vagas que a mão de obra local preenche (STAFF_MIN..100).
@@ -409,7 +448,7 @@ func staffing_for(lv: Dictionary) -> int:
 	var need: int = total_jobs(lv) * WORKERS_PER_JOB
 	if need <= 0:
 		return 100
-	return clampi(labor_pool() * 100 / need, STAFF_MIN, 100)
+	return clampi(_pool_for(need) * 100 / need, STAFF_MIN, 100)
 
 
 func staffing_pct() -> int:
@@ -531,6 +570,17 @@ func factory_profit() -> int:
 	return revenue - cost
 
 
+## Lucro da fábrica depois dos salários (com pressão salarial): base do investimento privado.
+@warning_ignore("integer_division")
+func factory_profit_after_wages() -> int:
+	if factory == "" or factory_level <= 0:
+		return 0
+	var f: Dictionary = FACTORIES[factory]
+	var out: String = f["out"]
+	var revenue: int = factory_units() * base_price(out) * price_of(out) / 10000
+	return factory_profit() - revenue * int(WAGE_PCT.get(factory, 0)) / 100 * wage_pressure_pct() / 100
+
+
 ## Relatório mensal de um edifício no nível `level` (a preço de mercado do país).
 ## Edifícios de extração (mina, fazenda, madeireira, oficina): a receita é o ganho de produção
 ## que o edifício acrescenta; o imposto dela já é cobrado em monthly_tax, então `state_income` = 0.
@@ -581,7 +631,7 @@ func building_report(kind: String, level: int, tax_pct: int) -> Dictionary:
 		r["units"] = (_units_for(with_lv) + _side_timber_for(with_lv)) - (_units_for(without_lv) + _side_timber_for(without_lv))
 		r["product"] = "timber" if (kind == "logging" and resource_type != "timber") else resource_type
 	if WAGE_PCT.has(kind):
-		r["wages"] = int(r["revenue"]) * int(WAGE_PCT[kind]) / 100
+		r["wages"] = int(r["revenue"]) * int(WAGE_PCT[kind]) / 100 * wage_pressure_pct() / 100
 		var nat: bool = is_factory and is_nat(owner_id, kind)
 		if is_factory and not nat and is_sub(owner_id, kind):
 			var sb: int = int(r["wages"]) * SUBSIDY_PCT / 100

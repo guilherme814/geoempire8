@@ -173,7 +173,10 @@ Ordem: construções → materiais → emprego → especialização regional →
 | E-C2b | Estoque tira bens do comércio (reserva sai da oferta exportável), sobretaxa de importação por guerra/embargo/cais, construção Armazém de obras | feita no código (v0.71.0); não validada no aparelho |
 | E-C2c | Mais cadeias ligadas a recursos (serraria, cimento, equipamentos), só depois da auditoria de E-C4 | pendente |
 | E-C3a | Mão de obra local limita o ganho de extração (minas, fazendas, madeireiras, oficinas); mecanização reduz vagas; intensidade de trabalho por recurso | feita no código (v0.72.0); intensidades são estimativas SEM fonte numérica confirmada |
-| E-C3b | Salários e renda dos trabalhadores, migração para onde há vaga, especialização regional | pendente |
+| E-C3a2 | 30% da produção-base depende do preenchimento das vagas | feita (v0.74.0); auditoria de 50 anos: efeito ainda pequeno (<0,4%) |
+| E-C3b | Salários: pressão salarial por demanda/oferta de trabalhadores entra na folha, no imposto das fábricas e no investimento privado; atrai participação local | feita no código (v0.75.0); parâmetros são estimativas; auditoria E3 (10/25/50 anos) pendente |
+| E-C3c | Migração interna (só depois da auditoria dos salários) | pendente |
+| E-C3d | Especialização regional; IA econômica que planeja com salários/migração | pendente |
 | E-C4 | Auditoria de 10/25/50 anos e comparação industrial x agrícola | pendente |
 
 ### Futuro — construir no mapa estilo Victoria 3 (E-C5)

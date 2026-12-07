@@ -94,15 +94,34 @@ jobs:
         timeout 540 godot --headless --path . --script tools/economy_audit.gd 2>&1 | tee economy.log || true
         grep -E "SCRIPT ERROR|Parse Error" economy.log && exit 1 || true
 
-    - name: Auditoria de mao de obra (50 anos sem jogador; informativo)
+    - name: GED - diagnostico economico de 50 anos (pressao salarial ligada; informativo)
+      env:
+        GED_OUT: ${{ github.workspace }}/ged_out
       run: |
-        timeout 760 godot --headless --path . --script tools/labor_audit.gd 2>&1 | tee labor.log || true
-        grep -E "SCRIPT ERROR|Parse Error" labor.log && exit 1 || true
+        mkdir -p ged_out
+        timeout 760 godot --headless --path . --script tools/ged_run.gd -- on 2>&1 | tee ged_on.log || true
+        grep -E "SCRIPT ERROR|Parse Error" ged_on.log && exit 1 || true
 
-    - name: Auditoria de mao de obra SEM pressao salarial (A/B sistemico; informativo)
+    - name: GED - mesma simulacao com pressao salarial desligada (A/B; informativo)
+      env:
+        GED_OUT: ${{ github.workspace }}/ged_out
       run: |
-        timeout 760 godot --headless --path . --script tools/labor_audit.gd -- off 2>&1 | tee labor_off.log || true
-        grep -E "SCRIPT ERROR|Parse Error" labor_off.log && exit 1 || true
+        timeout 760 godot --headless --path . --script tools/ged_run.gd -- off 2>&1 | tee ged_off.log || true
+        grep -E "SCRIPT ERROR|Parse Error" ged_off.log && exit 1 || true
+
+    - name: GED - comparar execucoes
+      run: |
+        A=$(ls -d ged_out/run_*_on_* 2>/dev/null | grep -v zip | head -1)
+        B=$(ls -d ged_out/run_*_off_* 2>/dev/null | grep -v zip | head -1)
+        if [ -n "$A" ] && [ -n "$B" ]; then python3 tools/ged_compare.py "$A" "$B" ged_out/comparacao.md || true; fi
+
+    - name: Publicar relatorios do GED
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ged-diagnostic
+        path: ged_out/
+        if-no-files-found: warn
 
     - name: Configurar envio de logs pela internet (opcional)
       # Só gera o arquivo se os segredos LOG_REPO (dono/nome) e LOG_TOKEN existirem; depois dos testes.

@@ -1,8 +1,13 @@
 {
- "version": "0.75.1",
- "title": "GeoEmpire 8 — v0.75.1 (Auditoria A/B da pressão salarial)",
- "body": "## Auditoria\n- Teste 1 (contrafactual): no mesmo estado, compara folha, lucro, imposto, investimento privado e produção com e sem pressão salarial, por setor, com causa dos prejuízos das fábricas.\n- Teste 2 (sistêmico): segunda execução de 50 anos com a pressão desativada, para comparar trajetórias. Nenhuma regra de jogo mudou.",
+ "version": "0.76.0",
+ "title": "GeoEmpire 8 — v0.76.0 (GED: diagnóstico econômico)",
+ "body": "## Diagnóstico (GED, fase 1)\n- Novo GeoEmpire Economic Diagnostic: instantâneo econômico anual com variações, rastro de cálculo de fábricas e salários (regra, versão, fonte), anomalias separadas em violações matemáticas e alertas de parâmetro estimado, comparação entre execuções e pacote zip.\n- Relatórios por execução (manifest.json, yearly.csv, economic_summary.json, anomalies.json, traces.json, perf.csv). Nenhuma regra de jogo mudou.\n- Cópia para Downloads no Android e rastro da IA ficam para as próximas fases.",
  "history": [
+  {
+   "version": "0.75.1",
+   "title": "GeoEmpire 8 — v0.75.1 (Auditoria A/B da pressão salarial)",
+   "body": "## Auditoria\n- Teste 1 (contrafactual): no mesmo estado, compara folha, lucro, imposto, investimento privado e produção com e sem pressão salarial, por setor, com causa dos prejuízos das fábricas.\n- Teste 2 (sistêmico): segunda execução de 50 anos com a pressão desativada, para comparar trajetórias. Nenhuma regra de jogo mudou."
+  },
   {
    "version": "0.75.0",
    "title": "GeoEmpire 8 — v0.75.0 (Salários e custo de mão de obra)",

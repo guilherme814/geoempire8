@@ -185,3 +185,7 @@ Hoje a obra é escolhida num painel da província e entra na fila do país. A et
 2. **Colocar no mapa:** modo de mapa "Construir" com lista de tipos, marcação das províncias/regiões válidas (recurso, porto, ferrovia, vaga livre), custo e prazo no cursor, confirmação por toque. Continua sendo só apresentação: a validação é `can_build` e o comando é `build`.
 3. **Gestão de empresas/empregos por construção** (nível, empregados, lucro), após E-C3.
 Pré-requisitos: E-C2b (materiais integrados ao comércio) e E-C3 (emprego real). Não será iniciado antes da auditoria de E-C4.
+
+
+## GED — GeoEmpire Economic Diagnostic
+Ver `docs/GED.md`. Fase 1 (v0.76.0): módulos A, B (fábrica/salário), D, E e parte de F. Pendentes: C (decisões da IA, junto com IA-1), cópia para Downloads/exportar zip no Android, conservação de estoques e finanças, rastro de outros cálculos. Decisão pendente do usuário: equilíbrio da indústria têxtil (margem pré-salário ~18% < folha 30%).

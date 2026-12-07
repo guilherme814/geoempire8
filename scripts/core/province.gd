@@ -436,6 +436,29 @@ func _pool_for(need: int) -> int:
 	return labor_pool_base() * (100 + attract) / 100
 
 
+## Rastro do cálculo salarial (GED módulo B): de onde veio o multiplicador. Só leitura.
+@warning_ignore("integer_division")
+func wage_trace() -> Dictionary:
+	var need: int = total_jobs(_extraction_levels()) * WORKERS_PER_JOB
+	var base_pool: int = labor_pool_base()
+	var ratio: int = need * 100 / maxi(1, base_pool) if need > 0 else 0
+	var raw: int = 100 + (ratio - WAGE_SLACK_PCT) * WAGE_SLOPE / 100 if ratio > WAGE_SLACK_PCT else 100
+	var mult: int = _wage_mult_for(need)
+	var src := "demanda_contra_oferta"
+	if not wage_pressure_on:
+		src = "desativada"
+	elif need <= 0:
+		src = "sem_vagas"
+	elif ratio <= WAGE_SLACK_PCT:
+		src = "oferta_folgada"
+	elif raw >= WAGE_MAX_PCT:
+		src = "limite_maximo"
+	return {"need_workers": need, "base_pool": base_pool, "use_pct": ratio, "slack_pct": WAGE_SLACK_PCT,
+		"slope": WAGE_SLOPE, "raw_mult": raw, "cap": WAGE_MAX_PCT, "mult": mult, "source": src,
+		"attract_pct": mini(WAGE_ATTRACT_MAX, (mult - 100) * WAGE_ATTRACT_PCT / 100),
+		"pool_effective": _pool_for(need), "staffing_pct": staffing_pct()}
+
+
 func wage_pressure_pct() -> int:
 	return _wage_mult_for(total_jobs(_extraction_levels()) * WORKERS_PER_JOB)
 

@@ -707,6 +707,7 @@ func run_all() -> void:
 	_materials()
 	_materials_trade()
 	_extraction_labor()
+	_ged()
 	_money()
 
 
@@ -3252,3 +3253,58 @@ func _extraction_labor() -> void:
 	p.bld["mine"] = old_mine
 	p.rmethod = old_rm
 	g.load_state(blob)
+
+
+## GED (diagnostico economico): leitura pura, variacoes, rastro de calculo, escrita dos relatorios.
+func _ged() -> void:
+	var h: int = g.state_hash()
+	var snap: Dictionary = Ged.world_snapshot(g)
+	check("ged: instantaneo nao altera o estado", g.state_hash() == h)
+	check("ged: instantaneo tem paises e populacao", int(snap["countries"]) > 0 and int(snap["pop"]) > 0)
+	check("ged: salario medio >= base", int(snap["wage_avg"]) >= 100)
+	var d: Array = Ged.deltas({"pop": 1800, "unemployment_med": 8}, {"pop": 2000, "unemployment_med": 7})
+	var dpop := 0.0
+	var dun := 0.0
+	for x in d:
+		if x["key"] == "pop":
+			dpop = float(x["delta"])
+		if x["key"] == "unemployment_med":
+			dun = float(x["delta"])
+	check("ged: variacao relativa 1800 -> 2000 = +11,1%", absf(dpop - 11.1) < 0.05)
+	check("ged: variacao em pontos percentuais 8 -> 7 = -1", absf(dun + 1.0) < 0.05)
+	var math: Dictionary = Ged.check_math(g)
+	for code in ["dono_inconsistente", "populacao_negativa", "identidade_contabil_fabrica", "salario_sem_concorrencia", "salario_fora_do_intervalo", "estoque_negativo"]:
+		check("ged: sem violacao matematica '%s'" % code, not math.has(code))
+	var fp: Province = null
+	for q in g.provinces:
+		if q.owner_id >= 0 and q.factory != "" and q.factory_level > 0:
+			fp = q
+			break
+	if fp != null:
+		var tr: Dictionary = Ged.factory_trace(fp)
+		check("ged: rastro da fabrica fecha a conta (receita - insumos - folha)", bool(tr["identidade_contabil_ok"]))
+		check("ged: rastro traz regra, versao e fonte do salario", tr["regra"]["versao"] != "" and tr["salario"]["source"] != "")
+		check("ged: rastro salarial coerente com a regra", int(tr["salario"]["mult"]) == fp.wage_pressure_pct())
+	# fonte do salario: limite maximo e oferta folgada
+	var pr: Province = null
+	for q in g.provinces:
+		if q.owner_id >= 0 and q.total_jobs() > 0:
+			pr = q
+			break
+	if pr != null:
+		var pop0: int = pr.population
+		pr.population = 400000
+		check("ged: salario sem pressao com oferta folgada", pr.wage_trace()["source"] in ["oferta_folgada", "sem_vagas"])
+		pr.population = 1
+		check("ged: salario no limite maximo quando a oferta some", pr.wage_trace()["source"] == "limite_maximo")
+		pr.population = pop0
+	# escrita dos relatorios
+	var wr := GedWriter.new()
+	check("ged: cria pasta de execucao", wr.open_run("teste", "user://ged_test"))
+	check("ged: escreve json", wr.write_json("manifest.json", {"a": 1, "b": [1, 2]}))
+	check("ged: escreve csv", wr.write_csv("yearly.csv", [{"ano": 1, "x": 2}, {"ano": 2, "x": 3}]))
+	var rf := FileAccess.open(wr.run_dir + "/manifest.json", FileAccess.READ)
+	var back = JSON.parse_string(rf.get_as_text()) if rf != null else null
+	check("ged: json gravado volta igual", back is Dictionary and int(back["a"]) == 1)
+	var zp: String = wr.zip_run()
+	check("ged: gera pacote zip", zp != "" and FileAccess.file_exists(zp))

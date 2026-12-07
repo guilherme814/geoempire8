@@ -708,6 +708,7 @@ func run_all() -> void:
 	_materials_trade()
 	_extraction_labor()
 	_ged()
+	_ged_detectores()
 	_money()
 
 
@@ -3308,3 +3309,30 @@ func _ged() -> void:
 	check("ged: json gravado volta igual", back is Dictionary and int(back["a"]) == 1)
 	var zp: String = wr.zip_run()
 	check("ged: gera pacote zip", zp != "" and FileAccess.file_exists(zp))
+
+## GED 1.1: os detectores realmente detectam (injeta corrupcao e restaura) e a exportacao da partida funciona.
+func _ged_detectores() -> void:
+	var pa: Province = null
+	for q in g.provinces:
+		if q.owner_id >= 0:
+			pa = q
+			break
+	var pop0: int = pa.population
+	pa.population = -5
+	check("ged: detecta populacao negativa", Ged.check_math(g).has("populacao_negativa"))
+	pa.population = pop0
+	var c: Country = g.countries[pa.owner_id]
+	c.mat_stock["bricks"] = -3
+	check("ged: detecta estoque negativo", Ged.check_math(g).has("estoque_negativo"))
+	c.mat_stock.erase("bricks")
+	var own0: int = pa.owner_id
+	pa.owner_id = (own0 + 1) % g.countries.size()
+	check("ged: detecta dono inconsistente", Ged.check_math(g).has("dono_inconsistente"))
+	pa.owner_id = own0
+	check("ged: estado restaurado sem violacoes", not Ged.check_math(g).has("populacao_negativa") and not Ged.check_math(g).has("dono_inconsistente") and not Ged.check_math(g).has("estoque_negativo"))
+	var h: int = g.state_hash()
+	var r: Dictionary = Ged.collect_traces(g, 1)
+	check("ged: rastros nao alteram o estado", g.state_hash() == h and r.has("piores_fabricas"))
+	var ex: Dictionary = GedExport.export_game(g, false)
+	check("ged: exportacao da partida gera zip", bool(ex["ok"]) and FileAccess.file_exists(str(ex["zip"])))
+	check("ged: exportacao nao altera o estado", g.state_hash() == h)

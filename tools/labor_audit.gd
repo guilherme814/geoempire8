@@ -265,7 +265,7 @@ func _counterfactual(year: int) -> void:
 	var a: Dictionary = res[true]
 	var b: Dictionary = res[false]
 	print("LABOR-CF ano %2d | extracao: producao com %d x sem %d (dif %d) | preench. medio com %d%% x sem %d%%" % [year, a["ext_out"], b["ext_out"], int(a["ext_out"]) - int(b["ext_out"]), int(a["st_sum"]) / maxi(1, int(a["ext_n"])), int(b["st_sum"]) / maxi(1, int(b["ext_n"]))])
-	print("LABOR-CF ano %2d | folha total com %d x sem %d (+%d%%) | folha por vaga-trabalhador com %d x sem %d | investimento privado potencial com %d x sem %d" % [year, a["bill"], b["bill"], (int(a["bill"]) - int(b["bill"])) * 100 / maxi(1, int(b["bill"])), int(a["bill"]) * 100 / maxi(1, int(a["jobs_w"])), int(b["bill"]) * 100 / maxi(1, int(b["jobs_w"])), a["inv"], b["inv"]])
+	print("LABOR-CF ano %2d | folha total com %d x sem %d (+%d%%) | folha por vaga-trabalhador (milesimos) com %d x sem %d | investimento privado potencial com %d x sem %d" % [year, a["bill"], b["bill"], (int(a["bill"]) - int(b["bill"])) * 100 / maxi(1, int(b["bill"])), int(a["bill"]) * 1000 / maxi(1, int(a["jobs_w"])), int(b["bill"]) * 1000 / maxi(1, int(b["jobs_w"])), a["inv"], b["inv"]])
 	print("LABOR-CF ano %2d | prejuizos com pressao por causa: receita<insumos %d, folha base %d, so pressao %d" % [year, cat_a, cat_b, cat_c])
 	if year == 10 or year == 25 or year == 50:
 		var names: Array = (a["sectors"] as Dictionary).keys()

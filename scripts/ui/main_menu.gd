@@ -866,6 +866,13 @@ func _add_log_options(body: Control) -> void:
 		DisplayServer.clipboard_set(txt.substr(maxi(0, txt.length() - 60000)))
 		status.text = "Log copiado (últimos 60 mil caracteres).")
 	body.add_child(b_copy)
+	var b_ged := UIKit.button("Exportar diagnóstico econômico (.zip)", Vector2(0, 56))
+	b_ged.pressed.connect(func():
+		if not Game.loaded:
+			status.text = "Abra ou carregue uma partida antes de exportar o diagnóstico."
+			return
+		status.text = str(GedExport.export_game(Game)["status"]))
+	body.add_child(b_ged)
 	if OS.get_name() == "Android":
 		var b_perm := UIKit.button("Permitir acesso a arquivos", Vector2(0, 56))
 		b_perm.pressed.connect(func():

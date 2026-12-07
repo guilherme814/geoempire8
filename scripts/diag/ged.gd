@@ -175,3 +175,27 @@ static func _add(found: Dictionary, code: String, nivel: String, tipo: String, d
 	found[code]["count"] += 1
 	if (found[code]["exemplos"] as Array).size() < 5:
 		(found[code]["exemplos"] as Array).append(detail)
+
+
+## Rastros de cálculo: as `n` fábricas com maior prejuízo e as `n` províncias com maior pressão salarial.
+static func collect_traces(g, year: int, n: int = 5) -> Dictionary:
+	var fl: Array = []
+	var wl: Array = []
+	for p in g.provinces:
+		if p.owner_id < 0:
+			continue
+		if p.factory != "" and p.factory_level > 0:
+			fl.append([int(p.building_report(p.factory, p.factory_level, TAX_REF)["operating"]), p])
+		var wt: Dictionary = p.wage_trace()
+		if int(wt["mult"]) > 100:
+			wl.append([int(wt["mult"]), p])
+	fl.sort_custom(func(a, b): return a[0] < b[0])
+	wl.sort_custom(func(a, b): return a[0] > b[0])
+	var out_f: Array = []
+	for i in mini(n, fl.size()):
+		out_f.append(factory_trace(fl[i][1]))
+	var out_w: Array = []
+	for i in mini(n, wl.size()):
+		var q = wl[i][1]
+		out_w.append({"provincia": int(q.id), "nome": str(q.name), "pais": int(q.owner_id), "salario": q.wage_trace()})
+	return {"ano": year, "piores_fabricas": out_f, "maior_pressao_salarial": out_w}

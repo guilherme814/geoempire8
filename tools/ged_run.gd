@@ -22,22 +22,27 @@ func _initialize() -> void:
 	g = root.get_node("Game")
 	var mode := "on"
 	var years := 50
+	var offset_days := 0   # passos extras antes de medir: perturbacao deterministica para estimar ruido de trajetoria
 	for a in OS.get_cmdline_user_args():
 		if a == "off":
 			mode = "off"
 		elif str(a).begins_with("years="):
 			years = clampi(int(str(a).substr(6)), 1, 100)
+		elif str(a).begins_with("offset="):
+			offset_days = clampi(int(str(a).substr(7)), 0, 365)
 	Province.wage_pressure_on = (mode == "on")
 	if not g.loaded:
 		g.load_world()
-	if not w.open_run(mode):
+	if not w.open_run(mode + ("_o%d" % offset_days if offset_days > 0 else "")):
 		print("GED-ERROR nao foi possivel criar a pasta de saida")
 		quit(0)
 		return
 	var h0: int = g.state_hash()
+	for _i in offset_days:
+		g.step()
 	first_snap = Ged.world_snapshot(g)
 	prev_snap = first_snap
-	_manifest(mode, years, h0)
+	_manifest(mode, years, h0, offset_days)
 	print("GED-RUN ", w.run_name, " modo=", mode, " anos=", years, " hash_inicial=", h0)
 	var t0 := Time.get_ticks_msec()
 	var prev_year_snap: Dictionary = first_snap
@@ -76,13 +81,13 @@ func _initialize() -> void:
 	quit(0)
 
 
-func _manifest(mode: String, years: int, h0: int) -> void:
+func _manifest(mode: String, years: int, h0: int, offset_days: int) -> void:
 	w.write_json("manifest.json", {
 		"formato": 1, "execucao": w.run_name, "modo": mode, "anos": years,
 		"versao_jogo": str(ProjectSettings.get_setting("application/config/version", "?")),
 		"commit": OS.get_environment("GITHUB_SHA"), "godot": Engine.get_version_info().get("string", "?"),
 		"data_utc": Time.get_datetime_string_from_system(true),
-		"condicoes_iniciais": {"hash_estado": h0, "paises_vivos": first_snap["countries"], "populacao": first_snap["pop"], "provincias": first_snap["prov_owned"], "sem_jogador": true, "passos_por_ano": 365},
+		"condicoes_iniciais": {"hash_estado": h0, "offset_dias": offset_days, "paises_vivos": first_snap["countries"], "populacao": first_snap["pop"], "provincias": first_snap["prov_owned"], "sem_jogador": true, "passos_por_ano": 365},
 		"configuracao": {"pressao_salarial_ativa": Province.wage_pressure_on, "WORKERS_PER_JOB": Province.WORKERS_PER_JOB,
 			"LABOR_POOL_PCT": Province.LABOR_POOL_PCT, "STAFF_MIN": Province.STAFF_MIN, "BASE_LABOR_DEP": Province.BASE_LABOR_DEP,
 			"WAGE_SLACK_PCT": Province.WAGE_SLACK_PCT, "WAGE_SLOPE": Province.WAGE_SLOPE, "WAGE_MAX_PCT": Province.WAGE_MAX_PCT,
@@ -131,28 +136,8 @@ func _year_alerts(year: int, s: Dictionary, p: Dictionary) -> void:
 			al.append({"ano": year, "codigo": "construcao_sem_mao_de_obra_ha_decadas", "detalhe": "%d provincias extrativas no piso de preenchimento ha >=20 anos" % n_floor})
 
 
-## Rastros de cálculo: as 5 fábricas com maior prejuízo e as 5 províncias com maior pressão salarial.
 func _traces(year: int) -> void:
-	var fl: Array = []
-	var wl: Array = []
-	for p in g.provinces:
-		if p.owner_id < 0:
-			continue
-		if p.factory != "" and p.factory_level > 0:
-			fl.append([int(p.building_report(p.factory, p.factory_level, Ged.TAX_REF)["operating"]), p])
-		var wt: Dictionary = p.wage_trace()
-		if int(wt["mult"]) > 100:
-			wl.append([int(wt["mult"]), p])
-	fl.sort_custom(func(a, b): return a[0] < b[0])
-	wl.sort_custom(func(a, b): return a[0] > b[0])
-	var out_f: Array = []
-	for i in mini(5, fl.size()):
-		out_f.append(Ged.factory_trace(fl[i][1]))
-	var out_w: Array = []
-	for i in mini(5, wl.size()):
-		var q = wl[i][1]
-		out_w.append({"provincia": int(q.id), "nome": str(q.name), "pais": int(q.owner_id), "salario": q.wage_trace()})
-	traces.append({"ano": year, "piores_fabricas": out_f, "maior_pressao_salarial": out_w})
+	traces.append(Ged.collect_traces(g, year))
 
 
 func _finish(years: int, t0: int) -> void:
@@ -171,3 +156,17 @@ func _finish(years: int, t0: int) -> void:
 	print("GED-DONE violacoes_matematicas=", crit, " alertas=", (anomalies["alertas_parametro_estimado"] as Array).size(), " informativos=", (anomalies["informativos"] as Array).size(), " tempo=", int(total_s), "s zip=", zp)
 	for k in (anomalies["matematicas"] as Dictionary).keys():
 		print("GED-VIOLACAO ", k, " ", JSON.stringify(anomalies["matematicas"][k]))
+	for a in anomalies["alertas_parametro_estimado"]:
+		print("GED-ALERTA (parametro estimado) ", JSON.stringify(a))
+	for a in anomalies["informativos"]:
+		print("GED-INFO ", JSON.stringify(a))
+	print("GED-PERF anos mais lentos: ", _slowest_years())
+
+
+func _slowest_years() -> String:
+	var items: Array = perf_rows.duplicate()
+	items.sort_custom(func(a, b): return int(a["ms_simulacao"]) > int(b["ms_simulacao"]))
+	var parts := PackedStringArray()
+	for i in mini(3, items.size()):
+		parts.append("ano %d %d ms" % [int(items[i]["ano"]), int(items[i]["ms_simulacao"])])
+	return ", ".join(parts)

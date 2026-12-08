@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  GODOT_VERSION: "4.3.0"
+  GODOT_VERSION: "4.7.2"
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
         SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
         echo "sdkmanager: $SDKM"
         yes | "$SDKM" --licenses > /dev/null || true
-        "$SDKM" "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+        "$SDKM" "platform-tools" "build-tools;34.0.0" "platforms;android-34" "build-tools;35.0.0" "platforms;android-35" || true
 
     - name: Setup Godot + export templates
       uses: chickensoft-games/setup-godot@v2
@@ -57,7 +57,7 @@ jobs:
     - name: Configure Godot editor settings
       run: |
         mkdir -p ~/.config/godot
-        cat > ~/.config/godot/editor_settings-4.3.tres <<EOF
+        cat > ~/.config/godot/editor_settings-4.7.tres <<EOF
         [gd_resource type="EditorSettings" format=3]
 
         [resource]
@@ -67,6 +67,7 @@ jobs:
         export/android/debug_keystore_user = "androiddebugkey"
         export/android/debug_keystore_pass = "android"
         EOF
+        cp ~/.config/godot/editor_settings-4.7.tres ~/.config/godot/editor_settings-4.3.tres
 
     - name: Import project
       # A primeira importação costuma terminar com código != 0; o log mostra erros de script.

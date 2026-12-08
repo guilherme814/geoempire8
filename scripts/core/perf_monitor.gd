@@ -20,6 +20,26 @@ static func record(label: String, t0: int) -> void:
 	_samples[label] = arr
 
 
+## Acumuladores do mes (so medicao): tempo e numero de chamadas de uma funcao quente.
+static var _acc: Dictionary = {}
+
+
+static func acc(label: String, t0: int) -> void:
+	var a: Array = _acc.get(label, [0, 0])
+	a[0] = int(a[0]) + (Time.get_ticks_usec() - t0)
+	a[1] = int(a[1]) + 1
+	_acc[label] = a
+
+
+## Fecha o mes: grava "<label>_ms" e "<label>_n" e zera os acumuladores.
+static func acc_flush() -> void:
+	for k in _acc.keys():
+		var a: Array = _acc[k]
+		add(str(k) + "_ms", float(a[0]) / 1000.0)
+		add(str(k) + "_n", float(a[1]))
+	_acc.clear()
+
+
 ## Grava um valor ja medido (ms), sem relogio. Usado para contagens e somas.
 static func add(label: String, value: float) -> void:
 	var arr: Array = _samples.get(label, [])

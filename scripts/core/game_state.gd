@@ -2872,6 +2872,7 @@ func _run_month_slice() -> void:
 ## Dois indicadores separados (so medicao): tempo de simulacao (CPU das etapas) e tempo de espera
 ## percebido (relogio ate o jogo poder avancar de novo), mais os quadros bloqueados.
 func _record_month_perf(wait_us: int) -> void:
+	PerfMonitor.acc_flush()
 	PerfMonitor.add("month_sim", float(_month_sim_us) / 1000.0)
 	PerfMonitor.add("month_wait", float(wait_us) / 1000.0)
 	PerfMonitor.add("month_frames", float(_month_frames))
@@ -4131,6 +4132,14 @@ func class_income(c: Country) -> Dictionary:
 ## estabilidade. Tudo derivado da economia; só `Country.sat` e `stability` são estado.
 @warning_ignore("integer_division")
 func politics_of(c: Country) -> Dictionary:
+	var t_po: int = Time.get_ticks_usec()
+	var res: Dictionary = _politics_of_calc(c)
+	PerfMonitor.acc("hot_politics", t_po)
+	return res
+
+
+@warning_ignore("integer_division")
+func _politics_of_calc(c: Country) -> Dictionary:
 	var pop := maxi(1, population_of(c))
 	var fl := 0
 	var ml := 0
@@ -5134,6 +5143,14 @@ const INFRA_UPKEEP_KINDS := ["hospital", "market", "dock", "library", "sanitatio
 
 
 func estimate_monthly(c: Country) -> Dictionary:
+	var t_em: int = Time.get_ticks_usec()
+	var res: Dictionary = _estimate_monthly_calc(c)
+	PerfMonitor.acc("hot_estimate", t_em)
+	return res
+
+
+@warning_ignore("integer_division")
+func _estimate_monthly_calc(c: Country) -> Dictionary:
 	var tax := 0
 	var flat := 0
 	var prod := 0

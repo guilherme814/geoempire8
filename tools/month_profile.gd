@@ -39,5 +39,9 @@ func _initialize() -> void:
 	for d in DAILY:
 		var s: Dictionary = PerfMonitor.summary(d)
 		print("MPROF dia   %-8s n=%5d media %6.2f ms  p95 %6.2f  max %6.1f" % [d, s["n"], s["avg"], s["p95"], s["max"]])
+	for h in ["hot_estimate", "hot_politics"]:
+		var t: Dictionary = PerfMonitor.summary(h + "_ms")
+		var n: Dictionary = PerfMonitor.summary(h + "_n")
+		print("MPROF quente %-13s %6.1f ms/mes (%2d%% do mes) | %5.0f chamadas/mes | %.2f ms/chamada" % [h, t["avg"], int(float(t["avg"]) * 100.0 / maxf(1.0, float(ms["avg"]))), n["avg"], float(t["avg"]) / maxf(1.0, float(n["avg"]))])
 	print("MPROF paises vivos=%d provincias=%d guerras=%d" % [g.countries.filter(func(c): return c.is_alive()).size(), g.provinces.size(), g.wars.size()])
 	quit(0)

@@ -391,9 +391,10 @@ func jobs_of(kind: String, lv: int) -> int:
 ## Total de vagas da província; `lv` (opcional) troca os níveis de extração (para prever obras).
 func total_jobs(lv: Dictionary = {}) -> int:
 	var n := 0
-	for kind in JOBS_PER_LEVEL.keys():
-		var level: int = int(lv[kind]) if lv.has(kind) else building_level(str(kind))
-		n += jobs_of(str(kind), level)
+	for kind in JOBS_PER_LEVEL:
+		var level: int = int(lv[kind]) if lv.has(kind) else building_level(kind)
+		if level > 0:   # nivel 0 => 0 vagas (jobs_of ja devolvia 0): evita ~38 chamadas por conta
+			n += jobs_of(kind, level)
 	return n
 
 
@@ -483,18 +484,18 @@ func staffing_pct() -> int:
 
 @warning_ignore("integer_division")
 func _units_for(lv: Dictionary, staff: int = -1, dep: int = -1) -> int:
+	var st: int = staffing_for(lv) if staff < 0 else staff   # calculado uma vez (resultado identico)
 	var labor_boost: int = 25 * int(lv["workshop"]) + EXTRACT_BOOST * (int(lv["mine"]) + int(lv["farm"]))
 	if resource_type == "timber":
 		labor_boost += EXTRACT_BOOST * int(lv["logging"])
 	if labor_boost > 0:
-		labor_boost = labor_boost * (staffing_for(lv) if staff < 0 else staff) / 100   # sem gente, o ganho de extração cai
+		labor_boost = labor_boost * st / 100   # sem gente, o ganho de extração cai
 	var boost: int = labor_boost + 12 * int(lv["railway"])
 	if resource_type != "timber" and not (resource_type in MINE_RES):
 		boost += 25 * int(lv["irrigation"])
 	boost += 20 * int(lv["power_plant"])
 	var ext_pct: int = rmethod_pct("out") if extractor_level() > 0 else 100
 	# Parte da produção-base depende de gente (BASE_LABOR_DEP%): sem trabalhadores ela cai até o piso.
-	var st: int = staffing_for(lv) if staff < 0 else staff
 	var d: int = BASE_LABOR_DEP if dep < 0 else dep
 	var base: int = base_units() * (100 - d + d * st / 100) / 100
 	return base * (100 + boost) / 100 * ext_pct / 100
@@ -519,8 +520,9 @@ var value_pct: int = 100
 func _production_for(lv: Dictionary) -> int:
 	var price: int = RESOURCE_PRICE.get(resource_type, 10)
 	var pct: int = price_of(resource_type)
-	var extra: int = _side_timber_for(lv) * base_price("timber") * price_of("timber") / 10000
-	return (_units_for(lv) * price * pct / 10000 + extra) * value_pct / 100
+	var st: int = staffing_for(lv)   # uma vez so; repassado (mesmo valor que cada chamada recalculava)
+	var extra: int = _side_timber_for(lv, st) * base_price("timber") * price_of("timber") / 10000
+	return (_units_for(lv, st) * price * pct / 10000 + extra) * value_pct / 100
 
 
 func units() -> int:

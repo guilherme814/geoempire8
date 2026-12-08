@@ -712,6 +712,7 @@ func run_all() -> void:
 	_economy_accounting()
 	_labor_unificado()
 	_heb_base()
+	_perf_equivalencia()
 	_ged()
 	_ged_detectores()
 	_money()
@@ -3543,3 +3544,25 @@ func _heb_base() -> void:
 	check("heb: catalogo de fontes completo %s" % str(cat_errs), cat_errs.is_empty())
 	var man: Dictionary = HebValidator.load_json("scenarios/1836/manifest.json")
 	check("heb: manifesto 1836 nao declara observacoes que nao existem", int(man.get("observations_loaded", -1)) == 0)
+
+
+func _perf_equivalencia() -> void:
+	# Otimizacao de desempenho: resultados IDENTICOS aos da formula antiga em todas as provincias.
+	var bad_jobs := 0
+	var bad_prod := 0
+	var n := 0
+	for p in g.provinces:
+		var ref_jobs := 0
+		for kind in Province.JOBS_PER_LEVEL.keys():
+			ref_jobs += p.jobs_of(str(kind), p.building_level(str(kind)))
+		if p.total_jobs() != ref_jobs:
+			bad_jobs += 1
+		var lv: Dictionary = p._extraction_levels()
+		var price: int = Province.RESOURCE_PRICE.get(p.resource_type, 10)
+		var extra: int = p._side_timber_for(lv) * Province.base_price("timber") * p.price_of("timber") / 10000
+		var ref_prod: int = (p._units_for(lv) * price * p.price_of(p.resource_type) / 10000 + extra) * p.value_pct / 100
+		if p.production() != ref_prod:
+			bad_prod += 1
+		n += 1
+	check("perf: total_jobs identico a formula antiga em %d provincias" % n, bad_jobs == 0 and n > 0, "%d diferencas" % bad_jobs)
+	check("perf: production() identico a formula antiga em %d provincias" % n, bad_prod == 0, "%d diferencas" % bad_prod)

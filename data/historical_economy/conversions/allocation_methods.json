@@ -1,0 +1,25 @@
+{
+ "allocation_methods": {
+  "none": {
+   "min_evidence": "A",
+   "description": "dado ja e provincial"
+  },
+  "population_share": {
+   "min_evidence": "C",
+   "description": "proporcional a populacao provincial"
+  },
+  "resource_weighted": {
+   "min_evidence": "C",
+   "description": "ponderado por recursos documentados"
+  },
+  "employment_share": {
+   "min_evidence": "C",
+   "description": "proporcional ao emprego"
+  },
+  "infrastructure_weighted": {
+   "min_evidence": "C",
+   "description": "ponderado por infraestrutura documentada"
+  }
+ },
+ "rule": "Alocacao regional e evidencia C no maximo; nao apresentar como contagem censitaria."
+}

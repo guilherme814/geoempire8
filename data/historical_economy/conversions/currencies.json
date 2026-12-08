@@ -1,0 +1,23 @@
+{
+ "currencies_version": 1,
+ "base_currency": "GBP",
+ "game_scale": {
+  "gbp_per_game_unit": 7000,
+  "source": "scripts/core/money.gd (GBP_PER_UNIT)"
+ },
+ "currencies": {
+  "GBP": {
+   "rate_to_gbp": 1.0,
+   "status": "base"
+  },
+  "USD": {
+   "rate_to_gbp": null,
+   "status": "pendente"
+  },
+  "FRF": {
+   "rate_to_gbp": null,
+   "status": "pendente"
+  }
+ },
+ "note": "Nao converter valores monetarios sem moeda, ano-base, deflator e taxa registrados."
+}

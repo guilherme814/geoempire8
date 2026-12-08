@@ -1,0 +1,67 @@
+{
+ "schema_id": "heb.observation",
+ "version": 1,
+ "required": [
+  "observation_id",
+  "entity_type",
+  "entity_id",
+  "year",
+  "measure_type",
+  "value",
+  "unit",
+  "evidence_level",
+  "source_id",
+  "source_page_or_series",
+  "transformation"
+ ],
+ "enums": {
+  "entity_type": [
+   "country",
+   "region",
+   "province"
+  ],
+  "measure_type": [
+   "production_flow",
+   "consumption_flow",
+   "trade_flow",
+   "stock",
+   "population",
+   "employment",
+   "output_value",
+   "price"
+  ],
+  "evidence_level": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "transformation": [
+   "none",
+   "unit_conversion",
+   "allocation",
+   "estimate"
+  ]
+ },
+ "required_when_transformed": [
+  "original_value",
+  "original_unit",
+  "conversion_factor",
+  "formula",
+  "transformed_by",
+  "source_file_hash",
+  "boundary_version"
+ ],
+ "required_when_monetary": [
+  "currency",
+  "price_base",
+  "base_year"
+ ],
+ "required_when_allocation": [
+  "allocation_method"
+ ],
+ "required_when_good": [
+  "good_id"
+ ],
+ "notes": "Evidence D e valor modelado e deve ser identificado como tal na interface (HEB 3.1)."
+}

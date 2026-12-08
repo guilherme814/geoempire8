@@ -95,13 +95,8 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 			goods_output["timber"] = int(goods_output.get("timber", 0)) + int(p.side_timber())
 		primary_count += 1
 
-		# Capacidade de emprego é estimativa: o projeto ainda não contrata trabalhadores
-		# individualmente. JOBS_PER_LEVEL é atualmente informativo no Province.
-		for kind in Province.JOBS_PER_LEVEL.keys():
-			var level: int = int(p.building_level(str(kind)))
-			if level <= 0:
-				continue
-			estimated_jobs += int(Province.JOBS_PER_LEVEL[kind]) * level
+		# E2: vagas = as mesmas que a simulacao usa em Game.unemployment_pct (total_jobs).
+		estimated_jobs += p.total_jobs()
 
 		if p.factory != "" and p.factory_level > 0:
 			var building: Dictionary = p.building_report(p.factory, p.factory_level, c.tax_pct)
@@ -125,12 +120,10 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 	if population > 0:
 		gdp_per_capita_x100 = gdp_nominal * 10000 / population
 
-	var labor_force: int = population * 40 / 100
-	var employment_capacity: int = mini(estimated_jobs, labor_force)
-	var employment_pct: int = employment_capacity * 100 / maxi(1, labor_force)
-	# Sem contratação efetiva no motor atual, desemprego não pode ser afirmado.
-	# -1 sinaliza explicitamente que a estimativa ainda não é calculável.
-	var unemployment_proxy: int = 100 - employment_pct if estimated_jobs > 0 else -1
+	# E2: definicao unica em LaborRules (mesma da simulacao em Game.unemployment_pct).
+	var labor_force: int = LaborRules.labor_force(population)
+	var employment_pct: int = LaborRules.formal_employment_pct(population, estimated_jobs)
+	var unemployment_proxy: int = LaborRules.unemployment_pct(population, estimated_jobs)
 
 	var e: Dictionary = game.estimate_monthly(c)
 	var balance: int = int(c.last_income) - int(c.last_expense)

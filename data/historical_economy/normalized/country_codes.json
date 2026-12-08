@@ -1,0 +1,41 @@
+{
+ "reference_countries": [
+  {
+   "game_tag": "GBR",
+   "name": "Reino Unido"
+  },
+  {
+   "game_tag": "FRA",
+   "name": "França"
+  },
+  {
+   "game_tag": "PRU",
+   "name": "Prússia"
+  },
+  {
+   "game_tag": "RUS",
+   "name": "Império Russo"
+  },
+  {
+   "game_tag": "AUT",
+   "name": "Império Austríaco"
+  },
+  {
+   "game_tag": "USA",
+   "name": "Estados Unidos"
+  },
+  {
+   "game_tag": "QNG",
+   "name": "Dinastia Qing"
+  },
+  {
+   "game_tag": "JAP",
+   "name": "Japão"
+  },
+  {
+   "game_tag": "BRZ",
+   "name": "Império do Brasil"
+  }
+ ],
+ "note": "Prioridade de calibracao do HEB; nao afirma que existam series para todos em 1836."
+}

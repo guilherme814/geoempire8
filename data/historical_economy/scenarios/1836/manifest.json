@@ -1,0 +1,20 @@
+{
+ "scenario": "1836",
+ "heb_version": "0.1-skeleton",
+ "status": {
+  "HEB-1": "estrutura e catalogo (sem dados importados)",
+  "HEB-2": "unidades, moedas e validador",
+  "HEB-3": "pendente: exige series reais",
+  "HEB-4": "pendente",
+  "HEB-5": "pendente",
+  "HEB-6": "parcial: GED/auditorias existentes"
+ },
+ "observations_loaded": 0,
+ "files": [
+  "schema/observation.schema.json",
+  "sources/catalog.json",
+  "normalized/goods_dictionary.json",
+  "conversions/units.json"
+ ],
+ "note": "Nenhum numero historico novo foi inserido. PIB per capita de 1836 continua em data/real_economy_1836.json (Maddison 2020)."
+}

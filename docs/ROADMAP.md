@@ -196,6 +196,7 @@ Ver `docs/MULTIPLAYER.md`. Fases 1 e 2 feitas no código (v0.78.0), sem teste em
 
 ## Economia — próximos passos (auditoria)
 - E1 (v0.78.1): balança comercial = exportações − importações (feito no código, aguarda CI).
-- E2: pendente.
+- E2 (v0.79.0): trabalho/desemprego unificados em `LaborRules` (feito no código, aguarda CI).
+- HEB-1/HEB-2 (v0.79.0): estrutura, catálogo, validador. HEB-3+ exigem séries reais (ver docs/HEB_HISTORICAL_ECONOMY.md).
 - Depois: produção industrial limitada por disponibilidade/alocação de insumos; investimento privado financiando obras (sem ciclos de dependência).
 - Regra: nada compromete determinismo, salvamentos ou lockstep.

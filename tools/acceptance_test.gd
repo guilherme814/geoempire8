@@ -710,6 +710,8 @@ func run_all() -> void:
 	_materials_trade()
 	_extraction_labor()
 	_economy_accounting()
+	_labor_unificado()
+	_heb_base()
 	_ged()
 	_ged_detectores()
 	_money()
@@ -3473,3 +3475,64 @@ func _economy_accounting() -> void:
 		int(report["exports_value"]) > 0 and int(report["imports_value"]) > 0)
 	g.trade_imp[me] = old_imp
 	g.trade_exp[me] = old_exp
+
+
+func _labor_unificado() -> void:
+	# E2: uma unica definicao de trabalho/desemprego.
+	check("trabalho: constantes unificadas em LaborRules (35/20/60 -> pool 21)",
+		LaborRules.labor_pool_pct() == 21 and Province.LABOR_POOL_PCT == 21
+		and Province.WORKERS_PER_JOB == LaborRules.WORKERS_PER_JOB
+		and g.LABOR_FORCE_PCT == LaborRules.LABOR_FORCE_PCT and g.SURPLUS_LABOR_PCT == LaborRules.FORMAL_SEEKER_PCT
+		and g.JOB_SCALE == LaborRules.WORKERS_PER_JOB)
+	check("trabalho: forca de trabalho = 35% da populacao", LaborRules.labor_force(1000000) == 350000)
+	check("trabalho: sem vagas o desemprego e o teto (20)", LaborRules.unemployment_pct(1000000, 0) == 20)
+	check("trabalho: vagas >= buscadores zera o desemprego", LaborRules.unemployment_pct(1000000, 100000) == 0)
+	check("trabalho: populacao zero nao divide por zero", LaborRules.unemployment_pct(0, 5) == 0)
+	var em_node: Node = root.get_node("EconomyManager")
+	var ok_all := true
+	var ok_lf := true
+	var n := 0
+	for c in g.countries:
+		if not c.is_alive():
+			continue
+		var r: Dictionary = em_node.country_report(g, c.id)
+		if int(r["unemployment_proxy_pct"]) != g.unemployment_pct(c):
+			ok_all = false
+		if int(r["labor_force_estimate"]) != LaborRules.labor_force(int(r["population"])):
+			ok_lf = false
+		n += 1
+	check("trabalho: relatorio economico == desemprego da simulacao em %d paises" % n, ok_all and n > 0)
+	check("trabalho: forca de trabalho do relatorio == LaborRules", ok_lf)
+
+
+func _heb_base() -> void:
+	var schema: Dictionary = HebValidator.load_json("schema/observation.schema.json")
+	var units: Dictionary = HebValidator.load_json("conversions/units.json").get("units", {})
+	check("heb: schema de observacao e unidades carregam", not schema.is_empty() and not units.is_empty())
+	var ok := {"observation_id": "TESTE_COAL", "entity_type": "country", "entity_id": "GBR", "year": 1836, "good_id": "coal",
+		"measure_type": "production_flow", "value": 100.0, "unit": "metric_tonnes_per_year", "evidence_level": "D",
+		"source_id": "TESTE", "source_page_or_series": "x", "transformation": "none"}
+	check("heb: observacao valida passa", HebValidator.validate_observation(ok, schema, units).is_empty())
+	var bad: Dictionary = ok.duplicate(); bad.erase("source_id")
+	check("heb: sem fonte e rejeitada", not HebValidator.validate_observation(bad, schema, units).is_empty())
+	bad = ok.duplicate(); bad["unit"] = "toneladas"
+	check("heb: unidade ambigua e rejeitada", not HebValidator.validate_observation(bad, schema, units).is_empty())
+	bad = ok.duplicate(); bad["unit"] = "metric_tonne"
+	check("heb: fluxo com unidade de estoque e rejeitado", not HebValidator.validate_observation(bad, schema, units).is_empty())
+	bad = ok.duplicate(); bad["measure_type"] = "stock"
+	check("heb: estoque com unidade de fluxo e rejeitado (producao anual nao e estoque)", not HebValidator.validate_observation(bad, schema, units).is_empty())
+	bad = ok.duplicate(); bad["evidence_level"] = "Z"
+	check("heb: nivel de evidencia invalido e rejeitado", not HebValidator.validate_observation(bad, schema, units).is_empty())
+	bad = ok.duplicate(); bad["transformation"] = "unit_conversion"
+	check("heb: transformacao sem cadeia (fator/formula/hash) e rejeitada", HebValidator.validate_observation(bad, schema, units).size() >= 5)
+	bad = ok.duplicate(); bad["entity_type"] = "province"; bad["evidence_level"] = "B"; bad["allocation_method"] = "population_share"
+	check("heb: alocacao provincial com evidencia B e rejeitada", not HebValidator.validate_observation(bad, schema, units).is_empty())
+	bad = ok.duplicate(); bad["unit"] = "gbp_per_year"; bad["measure_type"] = "output_value"; bad.erase("good_id")
+	check("heb: valor monetario sem moeda/base de preco e rejeitado", not HebValidator.validate_observation(bad, schema, units).is_empty())
+	var gd: Dictionary = HebValidator.load_json("normalized/goods_dictionary.json")
+	var cov: Array = HebValidator.goods_coverage(gd, g.goods_list())
+	check("heb: dicionario cobre exatamente as %d mercadorias do jogo %s" % [g.goods_list().size(), str(cov)], cov.is_empty())
+	var cat_errs: Array = HebValidator.catalog_errors(HebValidator.load_json("sources/catalog.json"))
+	check("heb: catalogo de fontes completo %s" % str(cat_errs), cat_errs.is_empty())
+	var man: Dictionary = HebValidator.load_json("scenarios/1836/manifest.json")
+	check("heb: manifesto 1836 nao declara observacoes que nao existem", int(man.get("observations_loaded", -1)) == 0)

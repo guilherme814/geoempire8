@@ -1,0 +1,18 @@
+{
+ "price_bases": {
+  "current": {
+   "requires": [
+    "currency",
+    "year"
+   ]
+  },
+  "constant": {
+   "requires": [
+    "currency",
+    "base_year",
+    "deflator_source"
+   ]
+  }
+ },
+ "rule": "Nunca misturar precos correntes com constantes na mesma serie."
+}

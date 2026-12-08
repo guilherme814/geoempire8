@@ -1,0 +1,90 @@
+{
+ "units_version": 1,
+ "units": {
+  "kilogram": {
+   "dimension": "mass",
+   "time_basis": "none",
+   "to_base": 1.0,
+   "description": "base de massa (kg)"
+  },
+  "metric_tonne": {
+   "dimension": "mass",
+   "time_basis": "none",
+   "to_base": 1000.0,
+   "description": "tonelada metrica = 1000 kg"
+  },
+  "short_ton": {
+   "dimension": "mass",
+   "time_basis": "none",
+   "to_base": 907.18474,
+   "description": "tonelada curta (EUA) em kg"
+  },
+  "long_ton": {
+   "dimension": "mass",
+   "time_basis": "none",
+   "to_base": 1016.0469088,
+   "description": "tonelada longa (Reino Unido) em kg"
+  },
+  "pound": {
+   "dimension": "mass",
+   "time_basis": "none",
+   "to_base": 0.45359237,
+   "description": "libra avoirdupois em kg"
+  },
+  "metric_tonnes_per_year": {
+   "dimension": "mass",
+   "time_basis": "year",
+   "to_base": 1000.0,
+   "description": "fluxo: kg por ano por tonelada metrica"
+  },
+  "short_tons_per_year": {
+   "dimension": "mass",
+   "time_basis": "year",
+   "to_base": 907.18474,
+   "description": "fluxo"
+  },
+  "long_tons_per_year": {
+   "dimension": "mass",
+   "time_basis": "year",
+   "to_base": 1016.0469088,
+   "description": "fluxo"
+  },
+  "persons": {
+   "dimension": "count",
+   "time_basis": "none",
+   "to_base": 1.0,
+   "description": "pessoas"
+  },
+  "game_units": {
+   "dimension": "game",
+   "time_basis": "none",
+   "to_base": null,
+   "description": "estoque em unidades do jogo (fator por mercadoria pendente)"
+  },
+  "game_units_per_month": {
+   "dimension": "game",
+   "time_basis": "month",
+   "to_base": null,
+   "description": "fluxo mensal em unidades do jogo (fator por mercadoria pendente)"
+  },
+  "gbp_per_year": {
+   "dimension": "money",
+   "time_basis": "year",
+   "to_base": null,
+   "description": "libras esterlinas por ano; exige price_base e base_year"
+  },
+  "bushel": {
+   "dimension": "volume",
+   "time_basis": "none",
+   "to_base": null,
+   "description": "varia por mercadoria; exige fator por mercadoria"
+  },
+  "bushels_per_year": {
+   "dimension": "volume",
+   "time_basis": "year",
+   "to_base": null,
+   "description": "varia por mercadoria; exige fator por mercadoria"
+  }
+ },
+ "note": "Massas sao definicoes fisicas. 'to_base' null = depende da mercadoria ou do jogo e nao pode ser aplicado sem fator explicito."
+}

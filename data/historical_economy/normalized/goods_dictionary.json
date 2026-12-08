@@ -1,0 +1,285 @@
+{
+ "dictionary_version": 1,
+ "goods": {
+  "coal": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 15,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "coffee": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 19,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "cotton": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 14,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "fish": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 9,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "furs": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 16,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "gold": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 45,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "grain": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 10,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "iron": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 16,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "livestock": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 11,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "opium": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 26,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "salt": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 14,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "silk": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 24,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "spices": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 28,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "sugar": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 18,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "tea": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 22,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "timber": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 10,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "tobacco": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 18,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "wine": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 17,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "wool": {
+   "category": "primary",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 13,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "bricks": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 22,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "chemicals": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 32,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "fabric": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 30,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "furniture": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 28,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "glass": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 26,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "machines": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 60,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "paper": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 26,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "steel": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 42,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  },
+  "tools": {
+   "category": "processed",
+   "game_unit": "game_units_per_month",
+   "base_price_tenths_gold": 36,
+   "candidate_historical_units": [],
+   "conversion_to_game_unit": null,
+   "conversion_status": "pendente",
+   "evidence_level": "D",
+   "notes": "Fator de conversao ainda nao definido; nao inventar sem fonte e metodo."
+  }
+ }
+}

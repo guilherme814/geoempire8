@@ -361,8 +361,8 @@ const EXTRACT_BOOST := 30      # % por nível de mina/fazenda/madeireira (era 35
 ## só consegue contratar LABOR_POOL_PCT% da população (35% é força de trabalho; ~60% dela fora da
 ## subsistência doméstica). Com menos gente que vagas, o ganho de minas, fazendas, madeireiras e
 ## oficinas cai na mesma proporção (mínimo STAFF_MIN%). Mecanização exige menos gente (método).
-const WORKERS_PER_JOB := 60
-const LABOR_POOL_PCT := 21
+const WORKERS_PER_JOB := LaborRules.WORKERS_PER_JOB
+const LABOR_POOL_PCT := LaborRules.LABOR_FORCE_PCT * LaborRules.OUTSIDE_SUBSISTENCE_PCT / 100
 const STAFF_MIN := 20
 ## Intensidade de trabalho por recurso (% da base). ESTIMATIVA QUALITATIVA, ainda sem fonte numérica
 ## confirmada: culturas de plantação e colheita manual empregavam mais gente por unidade que

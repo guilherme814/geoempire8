@@ -1,8 +1,13 @@
 {
- "version": "0.78.1",
- "title": "GeoEmpire 8 — v0.78.1 (E1: balança comercial coerente)",
- "body": "## Economia\n- Corrigido o saldo comercial do relatório: usava escala 10x diferente das exportações/importações exibidas. Agora saldo = exportações − importações, mesma unidade.\n- Teste de regressão de contabilidade adicionado.\n- Sem mudança de simulação, salvamento ou multijogador (só relatório).",
+ "version": "0.79.0",
+ "title": "GeoEmpire 8 — v0.79.0 (E2 trabalho unificado + base do HEB)",
+ "body": "## Economia\n- Trabalho e desemprego agora têm uma definição única (LaborRules): o relatório econômico usa a mesma conta da simulação (antes usava 40% e vagas sem escala).\n- Sem mudança de balanço na simulação.\n\n## Base histórica (HEB)\n- Catálogo de fontes, dicionário de mercadorias, unidades, moedas e validador de observações. Nenhum dado histórico novo foi importado ainda.",
  "history": [
+  {
+   "version": "0.78.1",
+   "title": "GeoEmpire 8 — v0.78.1 (E1: balança comercial coerente)",
+   "body": "## Economia\n- Corrigido o saldo comercial do relatório: usava escala 10x diferente das exportações/importações exibidas. Agora saldo = exportações − importações, mesma unidade.\n- Teste de regressão de contabilidade adicionado.\n- Sem mudança de simulação, salvamento ou multijogador (só relatório)."
+  },
   {
    "version": "0.78.0",
    "title": "GeoEmpire 8 — v0.78.0 (Central multijogador: salas na rede local)",

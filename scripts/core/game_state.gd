@@ -62,9 +62,9 @@ const CLASS_RADICAL := [2, 2, 4, 1, 1, 3]        # corrente que cresce quando a 
 const LEGIT_FLOOR := 200                         # corrente só pesa na legitimidade acima de 20%
 const LEGIT_DIV := 400
 const LEGIT_MAX := 6                             # legitimidade das leis: -6..+6 na satisfação-alvo
-const LABOR_FORCE_PCT := 35                      # força de trabalho (% da população)
-const SURPLUS_LABOR_PCT := 20                    # % da força de trabalho que busca emprego formal
-const JOB_SCALE := 60                            # trabalhadores por vaga declarada em JOBS_PER_LEVEL
+const LABOR_FORCE_PCT := LaborRules.LABOR_FORCE_PCT                      # força de trabalho (% da população)
+const SURPLUS_LABOR_PCT := LaborRules.FORMAL_SEEKER_PCT                    # % da força de trabalho que busca emprego formal
+const JOB_SCALE := LaborRules.WORKERS_PER_JOB                            # trabalhadores por vaga declarada em JOBS_PER_LEVEL
 const UNEMP_BASE := 14                           # desemprego "neutro" para a satisfação
 const REVOLT_STABILITY := 25                     # abaixo disso há risco de revolta
 const UNREST_TAX_STABILITY := 40                 # abaixo disso a arrecadação cai
@@ -5210,16 +5210,10 @@ func estimate_monthly(c: Country) -> Dictionary:
 ## capacidade vem de Province.JOBS_PER_LEVEL x JOB_SCALE. Sem empregos formais: 20%.
 @warning_ignore("integer_division")
 func unemployment_pct(c: Country) -> int:
-	var pop := maxi(1, population_of(c))
-	var surplus := pop * LABOR_FORCE_PCT / 100 * SURPLUS_LABOR_PCT / 100
-	if surplus <= 0:
-		return 0
-	var jobs := 0
+	var slots := 0
 	for pid in c.province_ids:
-		var p := provinces[pid]
-		jobs += p.total_jobs()
-	jobs *= JOB_SCALE
-	return SURPLUS_LABOR_PCT * maxi(0, surplus - jobs) / surplus
+		slots += provinces[pid].total_jobs()
+	return LaborRules.unemployment_pct(population_of(c), slots)
 
 
 # ---------------------------------------------------------------------------

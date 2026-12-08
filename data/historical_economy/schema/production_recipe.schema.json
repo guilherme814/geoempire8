@@ -1,0 +1,11 @@
+{
+ "schema_id": "heb.production_recipe",
+ "version": 1,
+ "required": [
+  "building_id",
+  "inputs",
+  "outputs",
+  "evidence_level"
+ ],
+ "notes": "Insumos e produtos em unidades do jogo/mes; profissoes e salarios sao do motor, nao do HEB."
+}

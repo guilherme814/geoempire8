@@ -1,8 +1,13 @@
 {
- "version": "0.79.0",
- "title": "GeoEmpire 8 — v0.79.0 (E2 trabalho unificado + base do HEB)",
- "body": "## Economia\n- Trabalho e desemprego agora têm uma definição única (LaborRules): o relatório econômico usa a mesma conta da simulação (antes usava 40% e vagas sem escala).\n- Sem mudança de balanço na simulação.\n\n## Base histórica (HEB)\n- Catálogo de fontes, dicionário de mercadorias, unidades, moedas e validador de observações. Nenhum dado histórico novo foi importado ainda.",
+ "version": "0.79.1",
+ "title": "GeoEmpire 8 — v0.79.1 (Diagnóstico do turno mensal)",
+ "body": "## Desempenho\n- O relatório de sessão agora separa CPU de simulação do mês e espera percebida (jogo bloqueado), com quadros bloqueados por mês.\n- Ferramenta de perfil por etapa no CI (informativa).\n- Sem mudança de simulação, hash ou salvamentos.",
  "history": [
+  {
+   "version": "0.79.0",
+   "title": "GeoEmpire 8 — v0.79.0 (E2 trabalho unificado + base do HEB)",
+   "body": "## Economia\n- Trabalho e desemprego agora têm uma definição única (LaborRules): o relatório econômico usa a mesma conta da simulação (antes usava 40% e vagas sem escala).\n- Sem mudança de balanço na simulação.\n\n## Base histórica (HEB)\n- Catálogo de fontes, dicionário de mercadorias, unidades, moedas e validador de observações. Nenhum dado histórico novo foi importado ainda."
+  },
   {
    "version": "0.78.1",
    "title": "GeoEmpire 8 — v0.78.1 (E1: balança comercial coerente)",

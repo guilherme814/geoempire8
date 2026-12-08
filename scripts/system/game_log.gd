@@ -236,7 +236,7 @@ func _month_profile() -> void:
 			buf.add(LogBuffer.WARN, "gargalo", "%s levou %.0f ms (limite %.0f) | %s | %s" % [step, v, float(STEP_LIMITS[step]), ctx, _game_stamp()])
 	var m := PerfMonitor.last("month")
 	if m >= 1500.0:
-		buf.add(LogBuffer.WARN, "gargalo", "Turno mensal inteiro levou %.0f ms | piores: %s | %s" % [m, PerfMonitor.slowest("m_", 4), ctx])
+		buf.add(LogBuffer.WARN, "gargalo", "Turno mensal: espera percebida %.0f ms, CPU de simulacao %.0f ms, %d quadros bloqueados | piores: %s | %s" % [m, PerfMonitor.last("month_sim"), int(PerfMonitor.last("month_frames")), PerfMonitor.slowest("m_", 4), ctx])
 
 
 ## Auditoria de transições (ideia do PDF de telemetria): quedas bruscas de estabilidade,
@@ -471,10 +471,10 @@ func _timeline_line() -> void:
 	for c in Game.countries:
 		if c.is_alive():
 			alive += 1
-	var line := "%02d/%02d/%d | %s: tesouro %d (renda %+d) dívida %d estab %d imp %d%% exérc %d | mundo: %d países, %d guerras, %d alianças | mês %.0f ms [%s]" % [
+	var line := "%02d/%02d/%d | %s: tesouro %d (renda %+d) dívida %d estab %d imp %d%% exérc %d | mundo: %d países, %d guerras, %d alianças | mês: espera %.0f ms, CPU %.0f ms, %d quadros [%s]" % [
 		Game.clock.day, Game.clock.month, Game.clock.year, me.tag, me.treasury, me.last_income, me.debt,
 		me.stability, me.tax_pct, Game.regiments_of(me.id), alive, Game.wars.size(), Game.alliances.size(),
-		PerfMonitor.last("month"), PerfMonitor.slowest("m_", 3)]
+		PerfMonitor.last("month_wait"), PerfMonitor.last("month_sim"), int(PerfMonitor.last("month_frames")), PerfMonitor.slowest("m_", 3)]
 	if Game.clock.month % 6 == 0:
 		line += " | hash %d" % Game.state_hash()
 	buf.add_timeline(line)
@@ -639,11 +639,25 @@ func build_report(reason: String) -> String:
 	if _prev_session_text != "":
 		sections["SESSÃO ANTERIOR ENCERRADA DE FORMA ANORMAL"] = _prev_session_text
 	sections["Erros do log nativo do Godot"] = _godot_errors()
+	sections["Turno mensal: simulação x espera percebida"] = _month_wait_report()
 	var perf := PerfMonitor.report()
 	sections["Desempenho da simulação (ms)"] = perf if perf != "" else "Sem amostras."
 	sections["Últimos avisos do jogo"] = "\n".join(PackedStringArray(_notices)) if not _notices.is_empty() else "Nenhum."
 	sections["Log nativo do Godot (final)"] = _godot_log_tail()
 	return buf.render(header, sections)
+
+
+## Dois indicadores separados: CPU de simulacao do mes x espera percebida (o jogo bloqueado ate terminar).
+func _month_wait_report() -> String:
+	var sim: Dictionary = PerfMonitor.summary("month_sim")
+	var wait: Dictionary = PerfMonitor.summary("month_wait")
+	var fr: Dictionary = PerfMonitor.summary("month_frames")
+	if int(wait["n"]) == 0:
+		return "Nenhum mês simulado nesta sessão."
+	var ratio := float(wait["avg"]) / maxf(1.0, float(sim["avg"]))
+	return "Meses: %d | CPU de simulação: média %.0f ms (p95 %.0f) | Espera percebida: média %.0f ms (p95 %.0f, máx %.0f) | Espera total %.1f s | Quadros bloqueados por mês: média %.0f | Espera/CPU = %.1fx (1.0x = sem fatiamento)" % [
+		int(wait["n"]), float(sim["avg"]), float(sim["p95"]), float(wait["avg"]), float(wait["p95"]), float(wait["max"]),
+		PerfMonitor.total("month_wait") / 1000.0, float(fr["avg"]), ratio]
 
 
 func _speed_report() -> String:

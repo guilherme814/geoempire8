@@ -20,6 +20,23 @@ static func record(label: String, t0: int) -> void:
 	_samples[label] = arr
 
 
+## Grava um valor ja medido (ms), sem relogio. Usado para contagens e somas.
+static func add(label: String, value: float) -> void:
+	var arr: Array = _samples.get(label, [])
+	arr.append(value)
+	if arr.size() > MAX_SAMPLES:
+		arr.remove_at(0)
+	_samples[label] = arr
+
+
+## Soma das amostras guardadas (ex.: tempo total de espera).
+static func total(label: String) -> float:
+	var t := 0.0
+	for v in _samples.get(label, []):
+		t += float(v)
+	return t
+
+
 ## Última amostra de uma etapa (0 se não houver).
 static func last(label: String) -> float:
 	var arr: Array = _samples.get(label, [])

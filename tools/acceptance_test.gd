@@ -879,6 +879,13 @@ func _sliced_month() -> void:
 	g.month_budget_us = 9000
 	check("mes fatiado levou varios quadros (cursores funcionando)", guard > 20, "%d quadros" % guard)
 	check("mes fatiado gera o mesmo hash do sincrono", h_sync == h_sliced, "%d vs %d" % [h_sync, h_sliced])
+	# Diagnostico de desempenho: dois indicadores separados (CPU de simulacao x espera percebida).
+	var ws: Dictionary = PerfMonitor.summary("month_wait")
+	var ss: Dictionary = PerfMonitor.summary("month_sim")
+	check("perf: mes registra CPU de simulacao e espera percebida", int(ws["n"]) > 0 and int(ss["n"]) > 0)
+	check("perf: espera percebida >= CPU de simulacao no mes fatiado", float(PerfMonitor.last("month_wait")) >= float(PerfMonitor.last("month_sim")) - 1.0,
+		"espera %.1f ms, CPU %.1f ms" % [PerfMonitor.last("month_wait"), PerfMonitor.last("month_sim")])
+	check("perf: quadros bloqueados contados no mes fatiado", PerfMonitor.last("month_frames") > 20.0)
 	# comandos durante o mes ficam na fila e sao aplicados depois, na ordem
 	g.load_state(blob)
 	g._month_stage = 0

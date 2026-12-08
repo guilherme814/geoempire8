@@ -297,6 +297,8 @@ var _deadline_us: int = 0         # 0 = sem limite (mês síncrono)
 var _sub: int = 0                 # cursor dentro da etapa atual
 var _ms: Dictionary = {}          # dados temporários do mês em andamento (não salvos)
 var _stage_acc: int = 0
+var _month_sim_us: int = 0        # soma do tempo de CPU das etapas do mes (so medicao, fora do save/hash)
+var _month_frames: int = 0        # quadros em que o mes ficou pendente (so medicao)
 var _mt_cache: Array = []         # tabelas de mercado do mês (reaproveitadas pelo registro)
 var _cmd_queue: Array = []
 ## Conquistas do jogador local (vitórias já alcançadas e derrota); fazem parte do save e do hash.
@@ -2855,6 +2857,7 @@ func _run_month_slice() -> void:
 	if _month_running:
 		return
 	var t0: int = Time.get_ticks_usec()
+	_month_frames += 1
 	_deadline_us = t0 + month_budget_us
 	while _month_stage >= 0 and not _month_running:
 		_step_month_stage()
@@ -2864,6 +2867,16 @@ func _run_month_slice() -> void:
 		if Time.get_ticks_usec() >= _deadline_us:
 			break
 	_deadline_us = 0
+
+
+## Dois indicadores separados (so medicao): tempo de simulacao (CPU das etapas) e tempo de espera
+## percebido (relogio ate o jogo poder avancar de novo), mais os quadros bloqueados.
+func _record_month_perf(wait_us: int) -> void:
+	PerfMonitor.add("month_sim", float(_month_sim_us) / 1000.0)
+	PerfMonitor.add("month_wait", float(wait_us) / 1000.0)
+	PerfMonitor.add("month_frames", float(_month_frames))
+	_month_sim_us = 0
+	_month_frames = 0
 
 
 func _over_budget() -> bool:
@@ -2882,6 +2895,7 @@ func _step_month_stage() -> void:
 	var tm: int = Time.get_ticks_usec()
 	var done: bool = _month_run_stage(i)
 	_stage_acc += Time.get_ticks_usec() - tm
+	_month_sim_us += Time.get_ticks_usec() - tm
 	_month_running = false
 	if done:
 		PerfMonitor.record(STAGE_NAMES[i], Time.get_ticks_usec() - _stage_acc)
@@ -2891,6 +2905,7 @@ func _step_month_stage() -> void:
 			_month_stage = i + 1
 	if _month_stage < 0:
 		PerfMonitor.record("month", _month_t0)
+		_record_month_perf(Time.get_ticks_usec() - _month_t0)
 		_flush_cmd_queue()
 
 
@@ -2938,11 +2953,17 @@ func _simulate_day() -> void:
 	if month_rolled:
 		if slice_months and not lockstep:
 			_month_stage = 0
+			_month_sim_us = 0
+			_month_frames = 0
 			_month_t0 = PerfMonitor.begin()
 		else:
 			t_ph = PerfMonitor.begin()
 			_simulate_month()
 			PerfMonitor.record("month", t_ph)
+			var sync_us: int = Time.get_ticks_usec() - t_ph
+			PerfMonitor.add("month_sim", float(sync_us) / 1000.0)
+			PerfMonitor.add("month_wait", float(sync_us) / 1000.0)
+			PerfMonitor.add("month_frames", 1.0)
 	Events.tick_advanced.emit(tick)
 	PerfMonitor.record("day", t_day)
 

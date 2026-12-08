@@ -90,6 +90,11 @@ jobs:
           exit 1
         fi
 
+    - name: Perfil do turno mensal (24 meses; CPU por etapa; informativo)
+      run: |
+        timeout 540 godot --headless --path . --script tools/month_profile.gd -- months=24 2>&1 | tee mprof.log | grep -E "MPROF|SCRIPT ERROR|Parse Error" || true
+        grep -E "SCRIPT ERROR|Parse Error" mprof.log && exit 1 || true
+
     - name: Auditoria de economia (10 anos sem jogador; informativo)
       run: |
         timeout 540 godot --headless --path . --script tools/economy_audit.gd 2>&1 | tee economy.log || true

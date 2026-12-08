@@ -3463,8 +3463,8 @@ func _economy_accounting() -> void:
 	var me: int = g.player_country
 	var old_imp: Dictionary = g.trade_imp[me].duplicate(true)
 	var old_exp: Dictionary = g.trade_exp[me].duplicate(true)
-	g.trade_imp[me] = {"grain": 7, "fabric": 2}
-	g.trade_exp[me] = {"coal": 3, "tools": 4}
+	g.trade_imp[me] = {"grain": 700, "fabric": 200}
+	g.trade_exp[me] = {"coal": 300, "tools": 400}
 	var em_node: Node = root.get_node("EconomyManager")
 	var report: Dictionary = em_node.country_report(g, me)
 	check("economia: balanca comercial fecha com exportacoes e importacoes",

@@ -709,6 +709,7 @@ func run_all() -> void:
 	_materials()
 	_materials_trade()
 	_extraction_labor()
+	_economy_accounting()
 	_ged()
 	_ged_detectores()
 	_money()
@@ -3456,3 +3457,18 @@ func _net_fase2() -> void:
 	listener.stop()
 	talker.free()
 	listener.free()
+
+
+func _economy_accounting() -> void:
+	var me: int = g.player_country
+	var old_imp: Dictionary = g.trade_imp[me].duplicate(true)
+	var old_exp: Dictionary = g.trade_exp[me].duplicate(true)
+	g.trade_imp[me] = {"grain": 7, "fabric": 2}
+	g.trade_exp[me] = {"coal": 3, "tools": 4}
+	var report: Dictionary = EconomyManager.country_report(g, me)
+	check("economia: balanca comercial fecha com exportacoes e importacoes",
+		int(report["trade_balance"]) == int(report["exports_value"]) - int(report["imports_value"]))
+	check("economia: exportacoes/importacoes nao nulas no cenario de teste",
+		int(report["exports_value"]) > 0 and int(report["imports_value"]) > 0)
+	g.trade_imp[me] = old_imp
+	g.trade_exp[me] = old_exp

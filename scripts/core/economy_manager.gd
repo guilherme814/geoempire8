@@ -134,12 +134,10 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 
 	var e: Dictionary = game.estimate_monthly(c)
 	var balance: int = int(c.last_income) - int(c.last_expense)
-	var trade_balance := 0
-	for good in game.goods_list():
-		var imports: int = int(game.trade_imp[country_id].get(good, 0)) if country_id < game.trade_imp.size() else 0
-		var exports: int = int(game.trade_exp[country_id].get(good, 0)) if country_id < game.trade_exp.size() else 0
-		trade_balance += exports * Province.base_price(good) / 10
-		trade_balance -= imports * Province.base_price(good) / 10
+	# Fonte unica: saldo = exportacoes - importacoes, mesma unidade dos campos exibidos.
+	var imports_value: int = _trade_value(game, country_id, false)
+	var exports_value: int = _trade_value(game, country_id, true)
+	var trade_balance: int = exports_value - imports_value
 
 	var investment_flow: int = 0
 	if Province.FACTORIES_PRIVATE:
@@ -181,8 +179,8 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 		"monthly_balance": balance,
 		"treasury": int(c.treasury),
 		"trade_balance": trade_balance,
-		"imports_value": _trade_value(game, country_id, false),
-		"exports_value": _trade_value(game, country_id, true),
+		"imports_value": imports_value,
+		"exports_value": exports_value,
 		"investment_flow": investment_flow,
 		"factory_wages": factory_wages,
 		"factory_net_profit": factory_net,

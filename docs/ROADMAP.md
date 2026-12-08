@@ -189,3 +189,7 @@ Pré-requisitos: E-C2b (materiais integrados ao comércio) e E-C3 (emprego real)
 
 ## GED — GeoEmpire Economic Diagnostic
 Ver `docs/GED.md`. Fase 1 (v0.76.0): módulos A, B (fábrica/salário), D, E e parte de F. Pendentes: C (decisões da IA, junto com IA-1), cópia para Downloads/exportar zip no Android, conservação de estoques e finanças, rastro de outros cálculos. Decisão pendente do usuário: equilíbrio da indústria têxtil (margem pré-salário ~18% < folha 30%).
+
+
+## Multijogador — central de partidas
+Ver `docs/MULTIPLAYER.md`. Fases 1 e 2 feitas no código (v0.78.0), sem teste em aparelho. Fase 3 (diretório global, Cloudflare Workers) aguarda a conta do usuário; Fase 4 (relay) e 5 (testes reais) pendentes. Godot do projeto/CI: 4.7.2.

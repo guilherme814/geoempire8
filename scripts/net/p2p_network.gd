@@ -78,6 +78,19 @@ var _ping_acc: float = 0.0
 ## peer_id -> latência (ms, média móvel); no cliente só o próprio vem em players[id]["ping"]
 var ping_ms: Dictionary = {}
 
+# Sala (Fase 1/2). Configurada antes de hospedar; zerada em leave().
+var room_id: String = ""
+var room_name: String = ""
+var max_players_cfg: int = MAX_PLAYERS
+var room_password_hash: String = ""
+var last_error_detail: String = ""      # diagnóstico do último erro de criação (vai para o log)
+var _join_pass_hash: String = ""
+var _join_target: String = ""
+var _connect_deadline: int = 0
+var _host_port_used: int = DEFAULT_PORT
+var pending_opts: Dictionary = {}       # {name, max, password}: definido pelo menu antes de hospedar
+var _lan: LanDiscovery = null
+
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -103,14 +116,33 @@ func local_peer_id() -> int:
 
 
 ## Cria uma partida. `country` é o país do host.
-func host_game(port: int = DEFAULT_PORT, country: int = 0) -> Error:
+func host_game(port: int = DEFAULT_PORT, country: int = 0, opts: Dictionary = {}) -> Error:
 	if state != State.OFFLINE:
 		return ERR_ALREADY_IN_USE
+	max_players_cfg = NetRules.clamp_room_players(int(opts.get("max", MAX_PLAYERS)))
+	room_name = NetRules.sanitize_name(str(opts.get("name", "")), "")
+	room_password_hash = NetRules.password_hash(str(opts.get("password", "")))
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, MAX_PLAYERS - 1)
+	var err := peer.create_server(port, max_players_cfg - 1)
+	var bind_used := "padrão (*)"
+	if err == ERR_CANT_CREATE:
+		# Alguns aparelhos falham no vínculo dual-stack IPv4/IPv6: tenta só IPv4.
+		var peer4 := ENetMultiplayerPeer.new()
+		peer4.set_bind_ip("0.0.0.0")
+		var err4 := peer4.create_server(port, max_players_cfg - 1)
+		last_error_detail = "create_server porta %d: padrão=%d (%s); IPv4 0.0.0.0=%d (%s); SO=%s" % [port, err, error_string(err), err4, error_string(err4), OS.get_name()]
+		if err4 == OK:
+			peer = peer4
+			err = OK
+			bind_used = "IPv4 (0.0.0.0)"
+	else:
+		last_error_detail = "create_server porta %d: %d (%s); SO=%s" % [port, err, error_string(err), OS.get_name()]
+	Events.trace.emit("rede", "%s | bind %s" % [last_error_detail, bind_used])
 	if err != OK:
 		return err
+	room_id = NetRules.make_room_id("%d|%d|%s|%d" % [Time.get_unix_time_from_system(), OS.get_process_id(), NetRules.sanitize_name(local_name), port])
 	_peer = peer
+	_host_port_used = port
 	multiplayer.multiplayer_peer = peer
 	players = {1: {"name": NetRules.sanitize_name(local_name), "country": country, "ping": 0}}
 	_slots = {str(players[1]["name"]): country}
@@ -119,18 +151,31 @@ func host_game(port: int = DEFAULT_PORT, country: int = 0) -> Error:
 	Game.net_humans = [country]
 	Game.lockstep = true
 	_set_state(State.HOSTING)
+	if bool(opts.get("announce", true)):
+		_lan = LanDiscovery.new()
+		add_child(_lan)
+		_lan.anunciar(room_info)
 	players_changed.emit()
 	return OK
 
 
 ## Entra numa partida. O país é atribuído pelo host.
-func join_game(address: String, port: int = DEFAULT_PORT) -> Error:
+func join_game(address: String, port: int = DEFAULT_PORT, password: String = "") -> Error:
 	if state != State.OFFLINE:
 		return ERR_ALREADY_IN_USE
+	var bad := NetRules.check_address(address)
+	if bad != "" or not NetRules.valid_port(port):
+		last_error_detail = bad if bad != "" else "porta fora de 1024–65535"
+		return ERR_INVALID_PARAMETER
 	var peer := ENetMultiplayerPeer.new()
-	var err := peer.create_client(address, port)
+	var err := peer.create_client(address.strip_edges(), port)
+	last_error_detail = "create_client %s:%d: %d (%s); SO=%s" % [address, port, err, error_string(err), OS.get_name()]
+	Events.trace.emit("rede", last_error_detail)
 	if err != OK:
 		return err
+	_join_pass_hash = NetRules.password_hash(password)
+	_join_target = "%s:%d" % [address.strip_edges(), port]
+	_connect_deadline = Time.get_ticks_msec() + NetRules.CONNECT_TIMEOUT_MS
 	_peer = peer
 	multiplayer.multiplayer_peer = peer
 	_set_state(State.CONNECTING)
@@ -147,6 +192,30 @@ func join_game_webrtc(_signaling_url: String, _room: String) -> Error:
 	return ERR_UNAVAILABLE
 
 
+## Anúncio da sala para a rede local (Fase 2). Sem senha, só se existe uma.
+func room_info() -> Dictionary:
+	var host_country := ""
+	if Game.loaded and Game.player_country >= 0 and Game.player_country < Game.countries.size():
+		host_country = str(Game.countries[Game.player_country].name)
+	var st := "waiting"
+	if players.size() >= max_players_cfg:
+		st = "full"
+	elif Game.tick > 0:
+		st = "started"
+	return {"id": room_id, "host": NetRules.sanitize_name(local_name),
+		"camp": room_name if room_name != "" else "Campanha", "country": host_country,
+		"players": mini(players.size(), max_players_cfg), "max": max_players_cfg, "port": _host_port_used,
+		"ver": str(ProjectSettings.get_setting("application/config/version", "?")), "proto": PROTOCOL_VERSION,
+		"map": map_id(), "state": st, "pw": room_password_hash != ""}
+
+
+## Identidade simples do mapa (quantidade de províncias e países): evita entrar com mundo diferente.
+func map_id() -> String:
+	if not Game.loaded:
+		return ""
+	return ("%d.%d" % [Game.provinces.size(), Game.countries.size()]).sha256_text().substr(0, 8)
+
+
 func leave() -> void:
 	if _peer != null:
 		_peer.close()
@@ -155,6 +224,13 @@ func leave() -> void:
 	players.clear()
 	_slots.clear()
 	ping_ms.clear()
+	if _lan != null:
+		_lan.queue_free()
+		_lan = null
+	room_id = ""
+	room_password_hash = ""
+	_join_pass_hash = ""
+	_connect_deadline = 0
 	_reset_sync()
 	Game.net_humans = []
 	Game.lockstep = false
@@ -174,6 +250,11 @@ func send_command(cmd: Dictionary) -> void:
 # Laço de sincronização
 # ---------------------------------------------------------------------------
 func _process(delta: float) -> void:
+	if state == State.CONNECTING and _connect_deadline > 0 and Time.get_ticks_msec() > _connect_deadline:
+		var target := _join_target
+		leave()
+		join_failed.emit("Tempo esgotado ao conectar em %s. Confira o IP e a porta, se o anfitrião está hospedando e se vocês estão na mesma rede (Wi-Fi sem isolamento de clientes)." % target)
+		return
 	if not Game.loaded:
 		return
 	if state == State.HOSTING:
@@ -246,7 +327,7 @@ func _client_process() -> void:
 # ---------------------------------------------------------------------------
 ## Cliente -> host: apresentação logo após conectar.
 @rpc("any_peer", "call_remote", "reliable")
-func _rpc_hello(version: int, player_name: String) -> void:
+func _rpc_hello(version: int, player_name: String, pass_hash: String) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -256,7 +337,10 @@ func _rpc_hello(version: int, player_name: String) -> void:
 	if version != PROTOCOL_VERSION:
 		_kick(id, "Versão do protocolo incompatível (host %d, você %d)" % [PROTOCOL_VERSION, version])
 		return
-	if players.size() >= MAX_PLAYERS:
+	if room_password_hash != "" and pass_hash != room_password_hash:
+		_kick(id, "Senha incorreta")
+		return
+	if players.size() >= max_players_cfg:
 		_kick(id, "Sala cheia")
 		return
 	var pname := NetRules.sanitize_name(player_name)
@@ -414,12 +498,13 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 func _on_connected_to_server() -> void:
-	_rpc_hello.rpc_id(1, PROTOCOL_VERSION, NetRules.sanitize_name(local_name))
+	_rpc_hello.rpc_id(1, PROTOCOL_VERSION, NetRules.sanitize_name(local_name), _join_pass_hash)
 
 
 func _on_connection_failed() -> void:
+	var target := _join_target
 	leave()
-	join_failed.emit("Não foi possível conectar ao host")
+	join_failed.emit("Não foi possível conectar em %s. Confira se o anfitrião está hospedando, se o IP e a porta estão certos e se estão na mesma rede." % target)
 
 
 func _on_server_disconnected() -> void:

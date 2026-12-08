@@ -3,7 +3,7 @@ extends RefCounted
 ## Regras PURAS do multijogador (sem autoloads): validação de comandos, limites, nomes, vagas e
 ## classificação de commits. O Net (autoload) só aplica estas regras; assim elas rodam no teste headless.
 
-const PROTOCOL_VERSION := 2
+const PROTOCOL_VERSION := 3   # 3: senha de sala no hello
 const MAX_NAME := 20
 const MAX_CMD_KEYS := 24
 const MAX_STR := 96
@@ -11,6 +11,10 @@ const MAX_ARRAY := 64
 const MAX_CMDS_PER_COMMIT := 64
 const MAX_PENDING_PER_PEER := 48      # comandos aceitos de um par entre dois commits
 const HELLO_TIMEOUT_MS := 5000
+const CONNECT_TIMEOUT_MS := 10000    # cliente desiste se o host não responder
+const MAX_ROOM_NAME := 24
+const MIN_ROOM_PLAYERS := 2
+const MAX_ROOM_PLAYERS := 8
 const RECONNECT_GRACE_FRAMES := 0     # 0 = a vaga fica reservada pelo nome durante toda a partida
 const NET_HUMANS := "net_humans"      # comando interno do host (issuer -2): lista deterministica de humanos
 const HOST_ISSUER := -2
@@ -155,3 +159,74 @@ static func valid_address(addr: String) -> bool:
 
 static func valid_port(p: int) -> bool:
 	return p >= 1024 and p <= 65535
+
+
+## "" se o endereço é aceitável; senão a mensagem em português para o jogador.
+static func check_address(addr: String) -> String:
+	var a := addr.strip_edges()
+	if a == "":
+		return "Digite o endereço do anfitrião."
+	if a.length() > 253:
+		return "O endereço é longo demais."
+	if not valid_address(a):
+		return "O endereço tem caracteres inválidos."
+	if a.find(":") >= 0:   # IPv6 simples: só hexadecimal e ':'
+		var colons := a.count(":")
+		for i in a.length():
+			var c := a.unicode_at(i)
+			if not (c == 58 or (c >= 48 and c <= 57) or (c >= 65 and c <= 70) or (c >= 97 and c <= 102) or c == 46):
+				return "Endereço IPv6 inválido."
+		return "" if colons >= 2 else "Endereço IPv6 inválido."
+	var only_digits_dots := true
+	for i in a.length():
+		var c2 := a.unicode_at(i)
+		if not ((c2 >= 48 and c2 <= 57) or c2 == 46):
+			only_digits_dots = false
+			break
+	var parts := a.split(".")
+	if only_digits_dots:
+		if parts.size() != 4:
+			return "IPv4 inválido: use quatro números de 0 a 255 (ex.: 192.168.0.10)."
+		for part in parts:
+			if part == "" or part.length() > 3 or int(part) > 255:
+				return "IPv4 inválido: cada número vai de 0 a 255."
+		if a == "0.0.0.0" or a == "255.255.255.255":
+			return "Esse endereço não pode ser um anfitrião."
+		return ""
+	for part in parts:   # nome de host
+		if part == "" or part.length() > 63 or part.begins_with("-") or part.ends_with("-"):
+			return "Nome de host inválido."
+	return ""
+
+
+## Mensagem específica para um código de erro do ENet/Godot. `hosting`: true ao criar a sala.
+static func error_text(err: int, hosting: bool) -> String:
+	match err:
+		ERR_CANT_CREATE:
+			if hosting:
+				return "Não foi possível abrir a porta. Ela pode estar em uso por outro aplicativo ou bloqueada pelo aparelho; tente outra porta."
+			return "Não foi possível iniciar a conexão neste aparelho (ERR_CANT_CREATE)."
+		ERR_ALREADY_IN_USE:
+			return "Você já está em uma partida."
+		ERR_CANT_RESOLVE:
+			return "Não foi possível encontrar esse endereço."
+		ERR_INVALID_PARAMETER:
+			return "Endereço ou porta inválidos."
+	return "Erro de rede (código %d: %s)." % [err, error_string(err)]
+
+
+## Proteção CASUAL de sala: o hash evita enviar a senha pura, mas não protege contra quem escuta a rede
+## (o ENet atual não é criptografado). Não armazenar a senha; só este hash.
+static func password_hash(pw: String) -> String:
+	if pw == "":
+		return ""
+	return ("geo8:" + pw).sha256_text()
+
+
+static func clamp_room_players(n: int) -> int:
+	return clampi(n, MIN_ROOM_PLAYERS, MAX_ROOM_PLAYERS)
+
+
+## Identificador curto de sala (8 hex) a partir de um texto de semente (não usa o RNG do jogo).
+static func make_room_id(seed_text: String) -> String:
+	return seed_text.sha256_text().substr(0, 8)

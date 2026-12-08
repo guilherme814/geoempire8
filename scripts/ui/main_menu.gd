@@ -717,7 +717,7 @@ func _upd_button(text: String, cb: Callable) -> void:
 ## Painel Multijogador: apresenta e pede ações; quem decide é o Net (e o motor).
 func _show_multiplayer() -> void:
 	var body := _open_panel("Multijogador")
-	var info := UIKit.label("Cada jogador comanda um país; o anfitrião dita o ritmo do tempo. Funciona na mesma rede Wi-Fi ou por VPN (Tailscale/ZeroTier) / porta aberta. Recurso novo, ainda não testado em aparelhos reais.", 15, UIKit.TEXT_DIM)
+	var info := UIKit.label("Cada jogador comanda um país; o anfitrião dita o ritmo do tempo. As salas da mesma rede Wi-Fi aparecem sozinhas. Salas pela internet virão em uma próxima fase. Recurso novo, ainda não testado em aparelhos reais.", 15, UIKit.TEXT_DIM)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(info)
 	body.add_child(UIKit.label("Seu nome", 16, UIKit.TEXT_DIM))
@@ -726,57 +726,133 @@ func _show_multiplayer() -> void:
 	name_in.max_length = NetRules.MAX_NAME
 	name_in.custom_minimum_size = Vector2(0, 48)
 	body.add_child(name_in)
+	var msg := UIKit.label("", 16, UIKit.WARN)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# --- Partidas na rede local (descoberta automática) ---
+	body.add_child(HSeparator.new())
+	body.add_child(UIKit.serif_label("Partidas na rede local", 22, UIKit.GOLD_BRIGHT))
+	var lan_status := UIKit.label("Procurando salas na sua rede Wi-Fi…", 15, UIKit.TEXT_DIM)
+	lan_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(lan_status)
+	var lan_pass := LineEdit.new()
+	lan_pass.placeholder_text = "Senha da sala (se a sala tiver cadeado)"
+	lan_pass.secret = true
+	lan_pass.custom_minimum_size = Vector2(0, 44)
+	body.add_child(lan_pass)
+	var lan_list := VBoxContainer.new()
+	lan_list.add_theme_constant_override("separation", 8)
+	body.add_child(lan_list)
+	var do_join := func(addr: String, port: int, pw: String, btn: Button):
+		var bad := NetRules.check_address(addr)
+		if bad != "":
+			msg.text = bad
+			return
+		if not NetRules.valid_port(port):
+			msg.text = "Porta inválida (use 1024–65535)."
+			return
+		Net.local_name = NetRules.sanitize_name(name_in.text)
+		var err: int = Net.join_game(addr.strip_edges(), port, pw)
+		if err != OK:
+			msg.text = NetRules.error_text(err, false)
+			if Net.last_error_detail != "":
+				msg.text += "\n(" + Net.last_error_detail + ")"
+			return
+		msg.text = "Conectando…"
+		if btn != null:
+			btn.disabled = true
+		var on_fail := func(reason: String):
+			msg.text = reason
+			if btn != null and is_instance_valid(btn):
+				btn.disabled = false
+		Net.join_failed.connect(on_fail, CONNECT_ONE_SHOT)
+		var on_state := func(s: int):
+			if s == Net.State.CONNECTED:
+				online_joined.emit()
+		Net.state_changed.connect(on_state, CONNECT_ONE_SHOT)
+	var lan := LanDiscovery.new()
+	body.add_child(lan)
+	var last_sig := [""]
+	var refresh := func():
+		var sig: String = lan.rooms.signature() + str(Net.map_id())
+		if sig == last_sig[0]:
+			return
+		last_sig[0] = sig
+		for ch in lan_list.get_children():
+			ch.queue_free()
+		var rooms: Array = lan.rooms.list()
+		lan_status.text = "Procurando salas na sua rede Wi-Fi…" if rooms.is_empty() else "%d sala(s) encontrada(s). Toque para entrar." % rooms.size()
+		for r in rooms:
+			var why := LanProto.incompatible_reason(r, NetRules.PROTOCOL_VERSION, Net.map_id())
+			var b := UIKit.button("", Vector2(0, 64))
+			var txt := "%s%s  —  %s\n%s · %d/%d jogadores · %s" % ["[senha] " if bool(r["pw"]) else "", r["camp"], r["host"], r["country"], r["players"], r["max"], "aguardando" if r["state"] == "waiting" else ("em andamento" if r["state"] == "started" else "cheia")]
+			if why != "":
+				txt += "\n" + why
+				b.disabled = true
+			b.text = txt
+			var addr: String = str(r["ip"])
+			var prt: int = int(r["port"])
+			b.pressed.connect(func(): do_join.call(addr, prt, lan_pass.text, b))
+			lan_list.add_child(b)
+	lan.rooms_changed.connect(refresh)
+	if not lan.escutar():
+		lan_status.text = lan.last_error + " Use a conexão direta abaixo."
+	# --- Criar partida ---
+	body.add_child(HSeparator.new())
+	body.add_child(UIKit.serif_label("Criar partida", 22, UIKit.GOLD_BRIGHT))
+	body.add_child(UIKit.label("Nome da sala", 16, UIKit.TEXT_DIM))
+	var room_in := LineEdit.new()
+	room_in.placeholder_text = "ex.: Mesa do Luis"
+	room_in.max_length = NetRules.MAX_ROOM_NAME
+	room_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(room_in)
+	body.add_child(UIKit.label("Máximo de jogadores", 16, UIKit.TEXT_DIM))
+	var max_in := OptionButton.new()
+	for n in range(NetRules.MIN_ROOM_PLAYERS, NetRules.MAX_ROOM_PLAYERS + 1):
+		max_in.add_item(str(n), n)
+	max_in.select(2)   # 4 jogadores
+	max_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(max_in)
+	body.add_child(UIKit.label("Senha (opcional; proteção simples, não criptografada)", 16, UIKit.TEXT_DIM))
+	var pass_in := LineEdit.new()
+	pass_in.secret = true
+	pass_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(pass_in)
 	body.add_child(UIKit.label("Porta", 16, UIKit.TEXT_DIM))
 	var port_in := LineEdit.new()
 	port_in.text = str(Net.DEFAULT_PORT)
 	port_in.custom_minimum_size = Vector2(0, 48)
 	body.add_child(port_in)
-	var msg := UIKit.label("", 16, UIKit.WARN)
-	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var read_port := func() -> int:
-		var p := int(port_in.text.strip_edges())
-		return p if NetRules.valid_port(p) else -1
 	var b_host := UIKit.button("Hospedar partida (escolher país)", Vector2(0, 56))
 	b_host.pressed.connect(func():
-		var p: int = read_port.call()
-		if p < 0:
+		var p := int(port_in.text.strip_edges())
+		if not NetRules.valid_port(p):
 			msg.text = "Porta inválida (use 1024–65535)."
 			return
 		Net.local_name = NetRules.sanitize_name(name_in.text)
+		Net.pending_opts = {"name": room_in.text, "max": max_in.get_selected_id(), "password": pass_in.text}
 		_close_panel()
 		host_requested.emit(Net.local_name, p))
 	body.add_child(b_host)
+	# --- Conexão direta (avançado) ---
 	body.add_child(HSeparator.new())
-	body.add_child(UIKit.label("Endereço do anfitrião (IP)", 16, UIKit.TEXT_DIM))
+	body.add_child(UIKit.serif_label("Conexão direta (avançado)", 22, UIKit.GOLD_BRIGHT))
+	body.add_child(UIKit.label("Endereço do anfitrião (IP ou nome)", 16, UIKit.TEXT_DIM))
 	var addr_in := LineEdit.new()
 	addr_in.placeholder_text = "ex.: 192.168.0.10"
 	addr_in.custom_minimum_size = Vector2(0, 48)
 	body.add_child(addr_in)
+	var dport_in := LineEdit.new()
+	dport_in.text = str(Net.DEFAULT_PORT)
+	dport_in.placeholder_text = "Porta"
+	dport_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(dport_in)
+	var dpass_in := LineEdit.new()
+	dpass_in.placeholder_text = "Senha (se houver)"
+	dpass_in.secret = true
+	dpass_in.custom_minimum_size = Vector2(0, 48)
+	body.add_child(dpass_in)
 	var b_join := UIKit.button("Entrar na partida", Vector2(0, 56))
-	b_join.pressed.connect(func():
-		var p: int = read_port.call()
-		if p < 0:
-			msg.text = "Porta inválida (use 1024–65535)."
-			return
-		if not NetRules.valid_address(addr_in.text):
-			msg.text = "Endereço inválido."
-			return
-		Net.local_name = NetRules.sanitize_name(name_in.text)
-		var err: int = Net.join_game(addr_in.text.strip_edges(), p)
-		if err != OK:
-			msg.text = "Não foi possível iniciar a conexão (%s)." % error_string(err)
-			return
-		msg.text = "Conectando…"
-		b_join.disabled = true
-		var on_fail := func(reason: String):
-			msg.text = reason
-			if is_instance_valid(b_join):
-				b_join.disabled = false
-		Net.join_failed.connect(on_fail, CONNECT_ONE_SHOT)
-		var on_state := func(s: int):
-			if s == Net.State.CONNECTED:
-				online_joined.emit()
-		Net.state_changed.connect(on_state, CONNECT_ONE_SHOT))
+	b_join.pressed.connect(func(): do_join.call(addr_in.text, int(dport_in.text.strip_edges()), dpass_in.text, b_join))
 	body.add_child(b_join)
 	body.add_child(msg)
 	_add_close()

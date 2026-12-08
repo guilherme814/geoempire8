@@ -190,12 +190,14 @@ func _on_select_finished() -> void:
 		var port := _host_port
 		_host_port = 0
 		Game.slice_months = false
-		var err: int = Net.host_game(port, Game.player_country)
+		var err: int = Net.host_game(port, Game.player_country, Net.pending_opts)
+		Net.pending_opts = {}
 		if err != OK:
 			Game.slice_months = true
-			Events.notice.emit("Não foi possível hospedar (%s)." % error_string(err))
+			Events.notice.emit(NetRules.error_text(err, true))
+			Events.trace.emit("rede", "falha ao hospedar: " + Net.last_error_detail)
 		else:
-			Events.notice.emit("Partida hospedada na porta %d. Os outros entram pelo seu IP." % port)
+			Events.notice.emit("Partida hospedada na porta %d. Quem estiver na mesma rede Wi-Fi vê a sala sozinho; outros entram pelo seu IP." % port)
 	Events.trace.emit("tela", "País escolhido: %s" % Game.countries[Game.player_country].tag)
 	select = null
 	if not Onboarding.tutorial_done():

@@ -700,6 +700,8 @@ func run_all() -> void:
 	_diplomacy_central()
 	_atlas()
 	_multiplayer_rules()
+	_net_fase1()
+	_net_fase2()
 	_multiplayer_lockstep()
 	_touch_gesture()
 	_ia_inventario()
@@ -3336,3 +3338,121 @@ func _ged_detectores() -> void:
 	var ex: Dictionary = GedExport.export_game(g, false)
 	check("ged: exportacao da partida gera zip", bool(ex["ok"]) and FileAccess.file_exists(str(ex["zip"])))
 	check("ged: exportacao nao altera o estado", g.state_hash() == h)
+
+
+## Fase 1: validacao de endereco, mensagens de erro e senha.
+func _net_fase1() -> void:
+	check("net: endereco IPv4 valido", NetRules.check_address("192.168.0.10") == "")
+	check("net: nome de host valido", NetRules.check_address("meu-host.exemplo.com") == "")
+	check("net: IPv4 com octeto > 255 recusado", NetRules.check_address("999.1.1.1") != "")
+	check("net: IPv4 incompleto recusado", NetRules.check_address("192.168.1") != "")
+	check("net: 0.0.0.0 recusado", NetRules.check_address("0.0.0.0") != "")
+	check("net: endereco vazio recusado", NetRules.check_address("  ") != "")
+	check("net: caracteres invalidos recusados", NetRules.check_address("a b;c") != "")
+	check("net: rotulo de host com hifen na ponta recusado", NetRules.check_address("-abc.com") != "")
+	check("net: IPv6 simples aceito", NetRules.check_address("fe80::1") == "")
+	check("net: erro de porta ocupada e especifico", NetRules.error_text(ERR_CANT_CREATE, true).find("porta") >= 0)
+	check("net: erro generico traz o codigo", NetRules.error_text(ERR_BUSY, false).find(str(ERR_BUSY)) >= 0)
+	check("net: senha vazia = sem senha", NetRules.password_hash("") == "")
+	check("net: hash de senha estavel e nao e a senha", NetRules.password_hash("abc") == NetRules.password_hash("abc") and NetRules.password_hash("abc") != "abc" and NetRules.password_hash("abc") != NetRules.password_hash("abd"))
+	check("net: vagas da sala limitadas a 2..8", NetRules.clamp_room_players(1) == 2 and NetRules.clamp_room_players(99) == 8 and NetRules.clamp_room_players(5) == 5)
+	check("net: id de sala curto e estavel", NetRules.make_room_id("x").length() == 8 and NetRules.make_room_id("x") == NetRules.make_room_id("x"))
+	check("net: protocolo na versao da senha de sala", NetRules.PROTOCOL_VERSION >= 3)
+	var net := root.get_node("Net")
+	check("net: autoload em OFFLINE sem sala", int(net.get("state")) == 0 and str(net.get("room_id")) == "")
+	var bad_err: int = net.join_game("999.9.9.9", 7777)
+	check("net: entrar com IP invalido falha sem abrir conexao", bad_err == ERR_INVALID_PARAMETER and int(net.get("state")) == 0)
+	var bad_port: int = net.join_game("127.0.0.1", 80)
+	check("net: entrar com porta baixa falha", bad_port == ERR_INVALID_PARAMETER and int(net.get("state")) == 0)
+
+
+## Fase 2: protocolo de anuncio, lista de salas (expiracao, falsificacao, limites) e UDP em loopback.
+func _net_fase2() -> void:
+	var info := {"id": "a1b2c3d4", "host": "Luis", "camp": "Mesa", "country": "Brasil", "players": 1, "max": 4,
+		"port": 7777, "ver": "0.78.0", "proto": NetRules.PROTOCOL_VERSION, "map": "abcd1234", "state": "waiting", "pw": true}
+	var enc := LanProto.encode(info)
+	check("lan: anuncio codifica", enc.size() > 0 and enc.size() <= LanProto.MAX_PACKET)
+	var dec := LanProto.decode(enc)
+	check("lan: ida e volta preserva campos", dec.get("id") == "a1b2c3d4" and int(dec.get("max", 0)) == 4 and bool(dec.get("pw", false)) and dec.get("host") == "Luis")
+	check("lan: lixo recusado", LanProto.decode("qualquer coisa".to_utf8_buffer()).is_empty())
+	check("lan: magic errado recusado", LanProto.decode(("XXXX" + enc.get_string_from_utf8().substr(8)).to_utf8_buffer()).is_empty())
+	check("lan: pacote enorme recusado", LanProto.decode(("GEO8LAN1" + "a".repeat(700)).to_utf8_buffer()).is_empty())
+	var huge := info.duplicate()
+	huge["host"] = "h".repeat(2000)
+	check("lan: nome enorme nao estoura o pacote (e cortado)", LanProto.decode(LanProto.encode(huge)).get("host", "").length() <= NetRules.MAX_NAME)
+	var bad := info.duplicate()
+	bad["port"] = 80
+	check("lan: porta invalida recusada", LanProto.encode(bad).is_empty())
+	bad = info.duplicate()
+	bad["players"] = 9
+	check("lan: jogadores acima da capacidade recusado", LanProto.encode(bad).is_empty())
+	bad = info.duplicate()
+	bad["id"] = "zzzz"
+	check("lan: id nao hexadecimal recusado", LanProto.encode(bad).is_empty())
+	bad = info.duplicate()
+	bad["state"] = "hackeado"
+	check("lan: estado desconhecido recusado", LanProto.encode(bad).is_empty())
+	check("lan: sala compativel", LanProto.incompatible_reason(dec, NetRules.PROTOCOL_VERSION, "abcd1234") == "")
+	check("lan: protocolo diferente incompativel", LanProto.incompatible_reason(dec, NetRules.PROTOCOL_VERSION + 1, "abcd1234") != "")
+	check("lan: mapa diferente incompativel", LanProto.incompatible_reason(dec, NetRules.PROTOCOL_VERSION, "zzzz9999") != "")
+	var full := dec.duplicate()
+	full["players"] = 4
+	check("lan: sala cheia incompativel", LanProto.incompatible_reason(full, NetRules.PROTOCOL_VERSION, "abcd1234") != "")
+	# lista
+	var rl := RoomList.new()
+	check("lan: nova sala entra na lista", rl.upsert(dec, "192.168.0.5", 1000) and rl.list().size() == 1)
+	check("lan: mesmo anuncio nao muda a lista", not rl.upsert(dec, "192.168.0.5", 2000))
+	var changed := dec.duplicate()
+	changed["players"] = 2
+	check("lan: jogadores novos atualizam", rl.upsert(changed, "192.168.0.5", 3000) and int(rl.list()[0]["players"]) == 2)
+	check("lan: anuncio do mesmo id por outro IP e ignorado", not rl.upsert(dec, "10.0.0.9", 3500) and str(rl.list()[0]["ip"]) == "192.168.0.5")
+	check("lan: sala viva nao expira", not rl.expire(3000 + RoomList.TTL_MS - 1))
+	check("lan: sala sem anuncio expira", rl.expire(3000 + RoomList.TTL_MS + 1) and rl.list().is_empty())
+	rl.own_id = "a1b2c3d4"
+	check("lan: ignora a propria sala", not rl.upsert(dec, "192.168.0.5", 1))
+	rl.own_id = ""
+	var flood := RoomList.new()
+	var accepted := 0
+	for i in 10:
+		var f := dec.duplicate()
+		f["id"] = "%08x" % (i + 1)
+		if flood.upsert(f, "10.1.1.1", 1):
+			accepted += 1
+	check("lan: limite de salas por IP", accepted == RoomList.MAX_PER_IP)
+	var s1 := rl.signature()
+	rl.upsert(dec, "192.168.0.5", 5)
+	check("lan: assinatura muda quando a lista muda", rl.signature() != s1)
+	# ordenacao estavel
+	var ord := RoomList.new()
+	var b := dec.duplicate()
+	b["id"] = "00000002"
+	b["host"] = "Ana"
+	ord.upsert(dec, "10.0.0.1", 1)
+	ord.upsert(b, "10.0.0.2", 1)
+	check("lan: lista ordenada por anfitriao", ord.list()[0]["host"] == "Ana")
+	# UDP em loopback (porta de teste, sem broadcast): anunciante -> ouvinte
+	var listener := LanDiscovery.new()
+	listener.port = 47931
+	var talker := LanDiscovery.new()
+	talker.port = 47931
+	talker.dest_override = "127.0.0.1"
+	var ok_listen: bool = listener.escutar()
+	check("lan: escuta na porta de teste", ok_listen)
+	if ok_listen:
+		talker.anunciar(func(): return info)
+		var found := false
+		for i in 40:
+			talker.poll(2.0, 1000 + i * 50)
+			OS.delay_msec(10)
+			listener.poll(0.0, 1000 + i * 50)
+			if listener.rooms.list().size() == 1:
+				found = true
+				break
+		check("lan: anuncio UDP chega ao ouvinte (loopback)", found and listener.rooms.list()[0]["host"] == "Luis")
+		talker.parar_anuncio()
+		listener.poll(0.0, 1000 + 10 * 60000)
+		check("lan: sala some depois do fim do anuncio", listener.rooms.list().is_empty())
+	talker.stop()
+	listener.stop()
+	talker.free()
+	listener.free()

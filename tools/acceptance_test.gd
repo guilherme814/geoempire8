@@ -713,6 +713,7 @@ func run_all() -> void:
 	_labor_unificado()
 	_heb_base()
 	_perf_equivalencia()
+	_hud_format()
 	_ged()
 	_ged_detectores()
 	_money()
@@ -3566,3 +3567,27 @@ func _perf_equivalencia() -> void:
 		n += 1
 	check("perf: total_jobs identico a formula antiga em %d provincias" % n, bad_jobs == 0 and n > 0, "%d diferencas" % bad_jobs)
 	check("perf: production() identico a formula antiga em %d provincias" % n, bad_prod == 0, "%d diferencas" % bad_prod)
+
+
+func _hud_format() -> void:
+	# HUD-1: funcoes puras extraidas de hud.gd. Valores esperados = comportamento anterior (congelado).
+	check("hud: cor por sinal (+ / - / 0)", HudFormat.signed_color(5) == UIKit.POS and HudFormat.signed_color(-1) == UIKit.NEG and HudFormat.signed_color(0) == UIKit.TEXT)
+	check("hud: cor de satisfacao nos limiares 60/40", HudFormat.sat_color(60) == UIKit.POS and HudFormat.sat_color(59) == UIKit.WARN
+		and HudFormat.sat_color(40) == UIKit.WARN and HudFormat.sat_color(39) == UIKit.NEG)
+	var rv: int = g.REVOLT_STABILITY
+	check("hud: texto de estabilidade nos limiares 70/50/40/revolta",
+		HudFormat.stability_text(70, rv) == "Estável" and HudFormat.stability_text(69, rv) == "Tranquilo"
+		and HudFormat.stability_text(50, rv) == "Tranquilo" and HudFormat.stability_text(49, rv) == "Inquieto"
+		and HudFormat.stability_text(40, rv) == "Inquieto" and HudFormat.stability_text(rv, rv) == "Instável: a arrecadação cai"
+		and HudFormat.stability_text(rv - 1, rv) == "Revolta iminente")
+	check("hud: formato de ranking (pop, pc, liv, lit, pct, reg)",
+		HudFormat.rank_fmt("pop", 2500000) == "2.5 mi" and HudFormat.rank_fmt("pop", 1500000000) == "1.50 bi" and HudFormat.rank_fmt("pop", 54000) == "54 mil"
+		and HudFormat.rank_fmt("pc", 1234) == "12.34" and HudFormat.rank_fmt("liv", 45) == "4.5" and HudFormat.rank_fmt("lit", 455) == "45.5%"
+		and HudFormat.rank_fmt("pct", 7) == "7%" and HudFormat.rank_fmt("reg", 3) == "3 reg." and HudFormat.rank_fmt("outro", 9) == "9")
+	check("hud: formato monetario e gdp seguem Money.fmt", HudFormat.rank_fmt("money", 12345) == Money.fmt(12345) and HudFormat.rank_fmt("gdp", 99) == Money.fmt(99))
+	# Contrato: a HUD nao carrega regra economica/militar; acoes passam por Game.submit_command.
+	var src: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	check("hud: hud.gd nao define mais as 4 funcoes extraidas",
+		not src.contains("func _signed_color") and not src.contains("func _sat_color") and not src.contains("func _stability_text") and not src.contains("func _rank_fmt"))
+	check("hud: acoes da HUD usam Game.submit_command(Cmd...)", src.contains("submit_command(Cmd."))
+	check("hud: HUD nao escreve estado de simulacao direto (sem 'Game.provinces[...] .owner_id =')", not src.contains(".owner_id ="))

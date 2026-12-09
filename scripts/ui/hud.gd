@@ -1010,10 +1010,6 @@ func _card(parent: Control, title: String, icon_kind: String = "") -> VBoxContai
 	return col
 
 
-func _signed_color(v: int) -> Color:
-	return UIKit.POS if v > 0 else (UIKit.NEG if v < 0 else UIKit.TEXT)
-
-
 func _refresh_tech() -> void:
 	var body: VBoxContainer = _win_bodies["tech"]
 	UIKit.clear(body)
@@ -1056,7 +1052,7 @@ func _refresh_tech() -> void:
 	var tfx: Dictionary = Game.tech_fx(c)
 	left.add_child(UIKit.kv_row("Base + alfabetização (%.1f%%)" % (c.literacy / 10.0), "+%d" % (6 + c.literacy / 50)))
 	left.add_child(UIKit.kv_row("Escolas (%d) e universidades (%d)" % [edu.x, edu.y], "+%d" % (3 * edu.x + 10 * edu.y)))
-	left.add_child(UIKit.kv_row("Leis", "%+d" % int(lm["tech"]), _signed_color(int(lm["tech"]))))
+	left.add_child(UIKit.kv_row("Leis", "%+d" % int(lm["tech"]), HudFormat.signed_color(int(lm["tech"]))))
 	left.add_child(UIKit.kv_row("Tecnologias de Sociedade", "+%d%%" % int(tfx["tech"]), UIKit.POS if int(tfx["tech"]) > 0 else UIKit.TEXT_DIM))
 	var sci_n: int = Game.science_allies(c)
 	left.add_child(UIKit.kv_row("Cooperação científica (%d aliado%s mais avançado%s)" % [sci_n, "" if sci_n == 1 else "s", "" if sci_n == 1 else "s"], "+%d%%" % (Game.SCIENCE_ALLY_PCT * sci_n), UIKit.POS if sci_n > 0 else UIKit.TEXT_DIM))
@@ -1208,7 +1204,7 @@ func _refresh_economy() -> void:
 	body.add_child(top)
 	_big_number(top, "Receita mensal", Money.signed(income), UIKit.POS)
 	_big_number(top, "Despesa mensal", Money.signed(-expense), UIKit.NEG)
-	_big_number(top, "Saldo mensal", Money.signed(net), _signed_color(net))
+	_big_number(top, "Saldo mensal", Money.signed(net), HudFormat.signed_color(net))
 	_big_number(top, "Tesouro", Money.fmt(c.treasury), UIKit.NEG if c.treasury < 0 else UIKit.GOLD_BRIGHT)
 
 	var bt := _make_button("Ranking mundial e gráficos", Vector2(0, 46))
@@ -1223,10 +1219,10 @@ func _refresh_economy() -> void:
 
 	var left := _card(cols, "Orçamento", "coin")
 	left.add_child(UIKit.kv_row("Impostos (%d%%) + base %d" % [c.tax_pct, int(e["flat"])], Money.signed(income - int(e["industry_state"]) - int(e["trade"])), UIKit.POS))
-	left.add_child(UIKit.kv_row("Impostos das fábricas" if Province.FACTORIES_PRIVATE else "Lucro das fábricas", "%+d" % int(e["industry_state"]), _signed_color(int(e["industry_state"]))))
+	left.add_child(UIKit.kv_row("Impostos das fábricas" if Province.FACTORIES_PRIVATE else "Lucro das fábricas", "%+d" % int(e["industry_state"]), HudFormat.signed_color(int(e["industry_state"]))))
 	if int(e["factory_revenue"]) > 0:
 		left.add_child(UIKit.kv_row("   vendas %+d, insumos -%d, salários -%d%s" % [int(e["factory_revenue"]), int(e["factory_inputs"]), int(e["factory_wages"]), (", impostos -%d" % int(e["factory_tax"])) if int(e["factory_tax"]) > 0 else ""], "pagos pelas fábricas", UIKit.TEXT_DIM, 14))
-	left.add_child(UIKit.kv_row("Comércio exterior", "%+d" % int(e["trade"]), _signed_color(int(e["trade"]))))
+	left.add_child(UIKit.kv_row("Comércio exterior", "%+d" % int(e["trade"]), HudFormat.signed_color(int(e["trade"]))))
 	left.add_child(HSeparator.new())
 	left.add_child(UIKit.kv_row("Manutenção das províncias", Money.signed(-int(e["upkeep_prov"])), UIKit.NEG))
 	left.add_child(UIKit.kv_row("Exércitos (%d reg.)" % int(e["regiments"]), Money.signed(-int(e["upkeep_army"])), UIKit.NEG))
@@ -1344,7 +1340,7 @@ func _economy_dashboard(body: VBoxContainer, c: Country) -> void:
 	row1.add_theme_constant_override("separation", 12)
 	body.add_child(row1)
 	_big_number(row1, "PIB mensal (valor agregado)", Money.fmt(int(r["gdp_nominal"])), UIKit.GOLD_BRIGHT)
-	_big_number(row1, "Crescimento mensal", "%+d%%" % growth, _signed_color(growth))
+	_big_number(row1, "Crescimento mensal", "%+d%%" % growth, HudFormat.signed_color(growth))
 	_big_number(row1, "Inflação mensal", "%+d%%" % infl, UIKit.NEG if infl > 1 else (UIKit.POS if infl < 0 else UIKit.TEXT))
 	_big_number(row1, "Desemprego", "%d%%" % unemp, UIKit.NEG if unemp >= 16 else (UIKit.WARN if unemp >= 10 else UIKit.POS))
 
@@ -1373,7 +1369,7 @@ func _economy_dashboard(body: VBoxContainer, c: Country) -> void:
 		ind.add_child(UIKit.kv_row("PIB per capita (£ por ano)", "£%d" % int(float(int(r["gdp_nominal"])) * 12.0 * Money.GBP_PER_UNIT / float(int(r["population"])) * 1.0)))
 	ind.add_child(UIKit.kv_row("Índice de preços", "%d" % int(r["price_index"]), UIKit.WARN if int(r["price_index"]) > 115 else UIKit.TEXT))
 	ind.add_child(UIKit.kv_row("Valor agregado industrial", str(int(r["industry_value_added"]))))
-	ind.add_child(UIKit.kv_row("Balança comercial", "%+d" % int(r["trade_balance"]), _signed_color(int(r["trade_balance"]))))
+	ind.add_child(UIKit.kv_row("Balança comercial", "%+d" % int(r["trade_balance"]), HudFormat.signed_color(int(r["trade_balance"]))))
 	ind.add_child(UIKit.kv_row("Investimento privado (fluxo)", "%d" % int(r["investment_flow"])))
 	ind.add_child(UIKit.kv_row("Empregos formais (capacidade)", str(int(r["estimated_jobs"]) * Game.JOB_SCALE)))
 	var un := UIKit.label("Desemprego alto derruba a satisfação de trabalhadores e camponeses; construa minas, fazendas e fábricas para gerar empregos.", 14, UIKit.TEXT_DIM)
@@ -1512,23 +1508,6 @@ var _wtab_cache: Array = []
 var _wtab_stamp: int = -1
 
 
-func _rank_fmt(kind: String, v: int) -> String:
-	match kind:
-		"pc": return "%.2f" % (float(v) / 100.0)
-		"pop":
-			if v >= 1000000000:
-				return "%.2f bi" % (float(v) / 1000000000.0)
-			if v >= 1000000:
-				return "%.1f mi" % (float(v) / 1000000.0)
-			return "%d mil" % (v / 1000)
-		"money": return Money.fmt(v)
-		"reg": return "%d reg." % v
-		"liv": return "%.1f" % (float(v) / 10.0)
-		"lit": return "%.1f%%" % (float(v) / 10.0)
-		"pct": return "%d%%" % v
-	return Money.fmt(v) if kind == "gdp" else str(v)
-
-
 func _on_rank_cat(key: String) -> void:
 	_rank_cat = key
 	_refresh_ranking()
@@ -1566,9 +1545,9 @@ func _refresh_ranking() -> void:
 		if me:
 			my_pos = i
 		if i < 10:
-			rows.append({"rank": i + 1, "label": str(r["name"]), "value": int(r[_rank_cat]), "text": _rank_fmt(kind, int(r[_rank_cat])), "highlight": me})
+			rows.append({"rank": i + 1, "label": str(r["name"]), "value": int(r[_rank_cat]), "text": HudFormat.rank_fmt(kind, int(r[_rank_cat])), "highlight": me})
 	if my_pos >= 10:
-		rows.append({"rank": my_pos + 1, "label": c.name, "value": int(sorted[my_pos][_rank_cat]), "text": _rank_fmt(kind, int(sorted[my_pos][_rank_cat])), "highlight": true})
+		rows.append({"rank": my_pos + 1, "label": c.name, "value": int(sorted[my_pos][_rank_cat]), "text": HudFormat.rank_fmt(kind, int(sorted[my_pos][_rank_cat])), "highlight": true})
 	var chart := BarChart.new()
 	chart.set_rows(rows, "RANKING MUNDIAL — %s (%d países)" % [cat_name.to_upper(), sorted.size()])
 	body.add_child(chart)
@@ -1643,26 +1622,6 @@ func _market_row(grid: GridContainer, cells: Array, header: bool, price_color: C
 		grid.add_child(l)
 
 
-func _sat_color(v: int) -> Color:
-	if v >= 60:
-		return UIKit.POS
-	if v >= 40:
-		return UIKit.WARN
-	return UIKit.NEG
-
-
-func _stability_text(v: int) -> String:
-	if v >= 70:
-		return "Estável"
-	if v >= 50:
-		return "Tranquilo"
-	if v >= 40:
-		return "Inquieto"
-	if v >= Game.REVOLT_STABILITY:
-		return "Instável: a arrecadação cai"
-	return "Revolta iminente"
-
-
 func _refresh_laws() -> void:
 	var body: VBoxContainer = _win_bodies["laws"]
 	UIKit.clear(body)
@@ -1677,7 +1636,7 @@ func _refresh_laws() -> void:
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(info)
-	head.add_child(UIKit.label("Estabilidade %d%%" % c.stability, 18, _sat_color(c.stability)))
+	head.add_child(UIKit.label("Estabilidade %d%%" % c.stability, 18, HudFormat.sat_color(c.stability)))
 
 	if Game.needs_vote(c):
 		_add_bill_card(body, c)
@@ -2109,9 +2068,9 @@ func _add_groups_card(body: Control, c: Country, pol: Dictionary) -> void:
 		tl.custom_minimum_size = Vector2(150, 0)
 		row.add_child(tl)
 		var ap: int = int(e["approval"])
-		row.add_child(UIKit.bar(float(ap), 100.0, _sat_color(ap), 14.0))
+		row.add_child(UIKit.bar(float(ap), 100.0, HudFormat.sat_color(ap), 14.0))
 		var mood := "feliz" if int(e["mood"]) > 0 else ("irritado" if int(e["mood"]) < 0 else "neutro")
-		var ml := UIKit.label("%d%% · %s" % [ap, mood], 14, _sat_color(ap))
+		var ml := UIKit.label("%d%% · %s" % [ap, mood], 14, HudFormat.sat_color(ap))
 		ml.custom_minimum_size = Vector2(110, 0)
 		row.add_child(ml)
 	var fx := UIKit.label("Efeito atual: arrecadação %+d%% · comércio %+d%%. Grupos Poderosos contam em dobro; Marginalizados não ativam traços. Latifundiários → arrecadação, Industriais → comércio, Sindicatos → greves." % [c.grp_tax, c.grp_trade], 14, UIKit.TEXT_DIM)
@@ -2373,9 +2332,9 @@ func _refresh_politics() -> void:
 	var srow := HBoxContainer.new()
 	srow.add_theme_constant_override("separation", 12)
 	scard.add_child(srow)
-	srow.add_child(UIKit.serif_label("%d%%" % c.stability, 30, _sat_color(c.stability)))
-	srow.add_child(UIKit.bar(float(c.stability), 100.0, _sat_color(c.stability), 18.0))
-	var st := UIKit.label(_stability_text(c.stability), 18, _sat_color(c.stability))
+	srow.add_child(UIKit.serif_label("%d%%" % c.stability, 30, HudFormat.sat_color(c.stability)))
+	srow.add_child(UIKit.bar(float(c.stability), 100.0, HudFormat.sat_color(c.stability), 18.0))
+	var st := UIKit.label(HudFormat.stability_text(c.stability, Game.REVOLT_STABILITY), 18, HudFormat.sat_color(c.stability))
 	st.custom_minimum_size = Vector2(230, 0)
 	srow.add_child(st)
 
@@ -2433,8 +2392,8 @@ func _refresh_politics() -> void:
 		var sat: int = int(c.sat[i])
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
-		cell.add_child(UIKit.bar(float(sat), 100.0, _sat_color(sat), 12.0, 70.0))
-		var sv := UIKit.label(str(sat), 16, _sat_color(sat))
+		cell.add_child(UIKit.bar(float(sat), 100.0, HudFormat.sat_color(sat), 12.0, 70.0))
+		var sv := UIKit.label(str(sat), 16, HudFormat.sat_color(sat))
 		sv.custom_minimum_size = Vector2(30, 0)
 		sv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		cell.add_child(sv)
@@ -2908,7 +2867,7 @@ func _refresh_top() -> void:
 	if c.researching >= 0:
 		tech_sub = "%d%% da pesquisa" % mini(100, c.tech_pts * 100 / Techs.cost(c.researching))
 	_set_chip("tech", "Nível %d" % c.tech_level(), tech_sub)
-	var sc: Color = _sat_color(c.stability)
+	var sc: Color = HudFormat.sat_color(c.stability)
 	var uc: Dictionary = Game.unrest_counts(c)
 	var unrest_sub := "estabilidade"
 	var unrest_col: Color = UIKit.TEXT_DIM

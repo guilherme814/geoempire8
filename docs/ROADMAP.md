@@ -204,3 +204,9 @@ Ver `docs/MULTIPLAYER.md`. Fases 1 e 2 feitas no código (v0.78.0), sem teste em
 ## Desempenho do turno mensal (v0.79.1)
 - Log do aparelho (v0.78.0): mês de 4-6 s de espera, ~2 s de CPU de etapas: fatiamento (9 ms por quadro de ~33 ms) multiplica a espera. Agora medidos separadamente: `month_sim` x `month_wait` x `month_frames`.
 - Próximo: perfil por etapa (CI `MPROF`) e só então otimizar/ajustar orçamento. Qualquer otimização deve manter o mesmo hash para o mesmo estado e comandos.
+
+## HUD — separação do hud.gd (v0.79.4+)
+Regras de aceite (cada extração): sem regra econômica/populacional/diplomática/militar na interface; sinais preservados; ações via `Game.submit_command(Cmd...)`; atualização por `Events`; sem regressão em MapView/MapOverlay/MapCamera/CountrySelect; Net/P2P e lockstep intocados; hash da simulação idêntico antes/depois.
+- HUD-1 (v0.79.4): `HudFormat` (cor/texto/ranking) — 3536 → ~3495 linhas.
+- Próximas candidatas (uma por vez, com teste): legendas do mapa (`_build_war_legend`/`_build_atlas_legend`), painel de ranking/líderes, cartas de política (`_add_*_card`), economia/finanças, tecnologia.
+- Pendente de validação humana: layout retrato/paisagem, toque, rolagem e áreas seguras só se verificam em aparelho.

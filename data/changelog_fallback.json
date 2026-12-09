@@ -1,8 +1,13 @@
 {
- "version": "0.79.3",
- "title": "GeoEmpire 8 — v0.79.3 (Turno mensal mais leve: produção por província)",
- "body": "## Desempenho\n- Cálculo de vagas e de preenchimento de mão de obra feito uma vez por província (antes repetia até 3 vezes e percorria ~38 tipos de edifício sem necessidade).\n- Resultados idênticos aos da fórmula anterior (testado em todas as províncias); hash e salvamentos inalterados.",
+ "version": "0.79.4",
+ "title": "GeoEmpire 8 — v0.79.4 (HUD-1: primeira extração do hud.gd)",
+ "body": "## Interface (sem mudança visual)\n- Funções puras de cor e texto da HUD (sinal, satisfação, estabilidade, formato de ranking) saíram do hud.gd para HudFormat, com testes.\n- Simulação, hash, salvamentos e rede inalterados.",
  "history": [
+  {
+   "version": "0.79.3",
+   "title": "GeoEmpire 8 — v0.79.3 (Turno mensal mais leve: produção por província)",
+   "body": "## Desempenho\n- Cálculo de vagas e de preenchimento de mão de obra feito uma vez por província (antes repetia até 3 vezes e percorria ~38 tipos de edifício sem necessidade).\n- Resultados idênticos aos da fórmula anterior (testado em todas as províncias); hash e salvamentos inalterados."
+  },
   {
    "version": "0.79.2",
    "title": "GeoEmpire 8 — v0.79.2 (Diagnóstico: funções quentes do mês)",

@@ -3590,4 +3590,6 @@ func _hud_format() -> void:
 	check("hud: hud.gd nao define mais as 4 funcoes extraidas",
 		not src.contains("func _signed_color") and not src.contains("func _sat_color") and not src.contains("func _stability_text") and not src.contains("func _rank_fmt"))
 	check("hud: acoes da HUD usam Game.submit_command(Cmd...)", src.contains("submit_command(Cmd."))
-	check("hud: HUD nao escreve estado de simulacao direto (sem 'Game.provinces[...] .owner_id =')", not src.contains(".owner_id ="))
+	var rx := RegEx.new()
+	rx.compile("\\.(owner_id|treasury|population|stability|manpower)\\s*(\\+|-)?=(?!=)")
+	check("hud: HUD nao atribui estado de simulacao direto (owner_id/treasury/population/stability/manpower)", rx.search(src) == null)

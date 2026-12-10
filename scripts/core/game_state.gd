@@ -721,6 +721,55 @@ func load_world(path: String = WORLD_PATH) -> bool:
 	return true
 
 
+## Novo Jogo: descarta a campanha em andamento e reconstrói o mundo de 1836 a partir
+## dos dados históricos (load_world). Não mexe em país escolhido nem em saves; só
+## funciona offline. Quem escolhe o país depois é set_player_country (Trocar de país
+## continua preservando a campanha).
+func start_new_campaign() -> bool:
+	if Net.is_online():
+		return false
+	_reset_campaign_runtime()
+	if not load_world():
+		return false
+	lockstep = false
+	speed = 0
+	_acc = 0.0
+	Events.state_loaded.emit()
+	return true
+
+
+## Estado de execução que load_world não recria (turno mensal, fila de comandos,
+## crônica, IA, vitória/derrota). Os mesmos valores de uma inicialização limpa.
+func _reset_campaign_runtime() -> void:
+	_month_stage = -1
+	_month_running = false
+	_deadline_us = 0
+	_sub = 0
+	_ms.clear()
+	_stage_acc = 0
+	_month_sim_us = 0
+	_month_frames = 0
+	_semester_closing = false
+	semester_report = {}
+	_s0_food = null
+	_s0_pool = null
+	_s0_fam = []
+	_mt_cache = []
+	_mt_ui = []
+	_mt_ui_key = []
+	_cmd_queue.clear()
+	cmd_seq = 0
+	civil_wars = []
+	chronicle = []
+	victories = []
+	defeated = false
+	ai_notes.clear()
+	ai_theaters.clear()
+	ai_heg = -1
+	famine_regions = 0
+	net_humans = []
+
+
 # ---------------------------------------------------------------------------
 # Comandos
 # ---------------------------------------------------------------------------

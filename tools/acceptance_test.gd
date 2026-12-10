@@ -719,6 +719,7 @@ func run_all() -> void:
 	_ged()
 	_ged_detectores()
 	_money()
+	_novo_jogo()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -3715,3 +3716,43 @@ func _atualizador() -> void:
 	var r: Dictionary = AndroidInstaller.install("user://nao_existe.apk")
 	check("atualizador: fora do Android falha com java_indisponivel (sem travar)", not bool(r["ok"]) and str(r["code"]) == "java_indisponivel" and r.has("manual"))
 	check("atualizador: urls do MediaStore sao content://media", AndroidInstaller.MEDIA_DOWNLOADS.size() == 2 and str(AndroidInstaller.MEDIA_DOWNLOADS[0]).begins_with("content://media/"))
+
+
+## Novo Jogo: descarta a campanha em andamento e volta a 1836 com o mesmo hash inicial.
+func _novo_jogo() -> void:
+	check("novo jogo: reconstroi o mundo", g.start_new_campaign())
+	var h_first: int = g.state_hash()
+	var y0: int = g.clock.year
+	check("novo jogo: data inicial de 1836", y0 == 1836 and g.clock.month == 1 and g.clock.day == 1 and g.tick == 0)
+	check("novo jogo: comeca pausado", g.speed == 0)
+	# Campanha suja: meses simulados, tesouro, guerra, crônica, fila de comandos e dados da IA.
+	var me: int = g.player_country
+	for i in 3:
+		g._simulate_month()
+	g.countries[me].treasury += 777
+	g.chronicle.append([1836, 2, me, 0, "teste"])
+	g.victories.append("x")
+	g.defeated = true
+	g.cmd_seq = 55
+	g.ai_notes[1] = {"x": 1}
+	g.civil_wars.append([0, 1, 1])
+	g.set_player_country((me + 1) % g.countries.size())
+	check("novo jogo: campanha suja avancou", g.tick > 0 or g.clock.month != 1)
+	check("novo jogo: segunda campanha descarta a anterior", g.start_new_campaign())
+	check("novo jogo: data volta a 1836", g.clock.year == 1836 and g.clock.month == 1 and g.tick == 0)
+	check("novo jogo: estado de execucao limpo",
+		g.chronicle.is_empty() and g.victories.is_empty() and not g.defeated and g.cmd_seq == 0
+		and g.ai_notes.is_empty() and g.civil_wars.is_empty() and not g.month_pending() and g._cmd_queue.is_empty())
+	check("novo jogo: mesmo hash inicial em duas campanhas", g.state_hash() == h_first, "%d x %d" % [h_first, g.state_hash()])
+	# Trocar de pais preserva a campanha: a data e o mundo nao mudam.
+	var t_before: int = g.tick
+	var h_before: int = g.state_hash()
+	g.set_player_country((g.player_country + 1) % g.countries.size())
+	check("trocar de pais preserva a campanha", g.tick == t_before and g.clock.year == 1836)
+	g.set_player_country(me)
+	check("trocar de pais de volta preserva o hash", g.state_hash() == h_before)
+	# Salvar e carregar continuam funcionando depois de um novo jogo.
+	g._simulate_month()
+	var hs: int = g.state_hash()
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	check("novo jogo: save/load funciona", g.load_state(blob) and g.state_hash() == hs)

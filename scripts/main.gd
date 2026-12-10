@@ -129,6 +129,9 @@ func _open_main_menu() -> void:
 
 func _on_menu_new_game() -> void:
 	Events.trace.emit("tela", "Novo jogo")
+	# Campanha limpa: sem isto o "Novo Jogo" herdava a campanha em andamento (data, obras, guerras).
+	if not Game.start_new_campaign():
+		Events.trace.emit("tela", "Novo jogo: falha ao reconstruir o mundo")
 	if menu != null and is_instance_valid(menu):
 		menu.close()
 	_open_country_select()
@@ -137,6 +140,8 @@ func _on_menu_new_game() -> void:
 func _on_menu_host(_player_name: String, port: int) -> void:
 	Events.trace.emit("tela", "Hospedar partida (porta %d)" % port)
 	_host_port = port
+	if not Game.start_new_campaign():
+		Events.trace.emit("tela", "Hospedar: falha ao reconstruir o mundo")
 	if menu != null and is_instance_valid(menu):
 		menu.close()
 	_open_country_select()

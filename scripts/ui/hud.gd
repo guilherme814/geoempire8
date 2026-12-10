@@ -910,6 +910,26 @@ func _build_windows() -> void:
 	menu.add_child(UIKit.label("Atalhos: Espaço pausa, + e - mudam a velocidade.", 15, UIKit.TEXT_DIM))
 
 
+## Velocidade que o jogo tinha quando o menu de pausa abriu (-1 = o menu não pausou nada).
+var _menu_prev_speed: int = -1
+
+
+## O painel "Menu" pausa a simulação enquanto está aberto (só offline; online o tempo é do lockstep).
+func _sync_menu_pause() -> void:
+	var menu_w: PanelContainer = _windows.get("menu")
+	if menu_w == null or Net.is_online():
+		_menu_prev_speed = -1
+		return
+	if menu_w.visible and _menu_prev_speed < 0 and Game.speed > 0:
+		_menu_prev_speed = Game.speed
+		Game.submit_command(Cmd.set_speed(0))
+	elif not menu_w.visible and _menu_prev_speed >= 0:
+		var back: int = _menu_prev_speed
+		_menu_prev_speed = -1
+		if Game.speed == 0:
+			Game.submit_command(Cmd.set_speed(back))
+
+
 func _toggle_window(key: String) -> void:
 	var opening := false
 	for k in _windows.keys():
@@ -917,6 +937,7 @@ func _toggle_window(key: String) -> void:
 		w.visible = (not w.visible) if k == key else false
 		if k == key and w.visible:
 			opening = true
+	_sync_menu_pause()
 	for k in _windows.keys():
 		var sb: Button = _side_btns.get(k)
 		if sb != null:
@@ -2489,6 +2510,7 @@ func _on_main_menu_pressed() -> void:
 	if Net.is_online():
 		_show_toast("Indisponível online.")
 		return
+	_menu_prev_speed = -1
 	_toggle_window("menu")
 	main_menu_requested.emit()
 
@@ -2497,6 +2519,7 @@ func _on_swap_pressed() -> void:
 	if Net.is_online():
 		_show_toast("Indisponível online.")
 		return
+	_menu_prev_speed = -1   # a escolha de país não deve retomar o relógio sozinha
 	_toggle_window("menu")
 	country_select_requested.emit()
 

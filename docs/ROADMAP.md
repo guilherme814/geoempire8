@@ -217,3 +217,9 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - A pausa é a espera já existente do mês pendente (os dias não avançam); agora com aviso e orçamento maior (40 ms/quadro). Online (lockstep) o mês roda inteiro num quadro: sem aviso, sem comando de pausa, sem risco de dessincronia.
 - NÃO feito (decisão pendente): fazer o crescimento do PIB virar **regra** semestral na simulação. Isso muda balanço e hash e precisa de avaliação própria com o GED antes.
 - Fatiadas: etapa 0 (população/mão de obra) e etapa 10 (paz e ofertas da IA). Restam monolíticas, menores: `m_migr_c`, `m_trade_a/c`, `m_emit`.
+
+## v0.80.2 — Novo Jogo limpo e pausa no menu
+- `Game.start_new_campaign()` (offline): zera o estado de execução (turno mensal, comandos, crônica, IA, vitória/derrota) e recarrega o mundo histórico; chamado ao escolher Novo Jogo ou Hospedar no menu principal.
+- Trocar de país e Carregar não passam por ele.
+- O painel Menu pausa a simulação enquanto aberto (offline).
+- Teste `_novo_jogo()`: 1836 de novo, estado limpo, mesmo hash inicial em duas campanhas, save/load.

@@ -1,8 +1,13 @@
 {
- "version": "0.79.6",
- "title": "GeoEmpire 8 — v0.79.6 (Vagas por província sem varredura de 38 tipos)",
- "body": "## Desempenho\n- O total de vagas de uma província visita só as construções que existem (antes testava 38 tipos, cada um com busca em lista). Resultado idêntico, testado com construções injetadas.\n- Sem mudança de simulação, hash ou salvamentos.",
+ "version": "0.80.0",
+ "title": "GeoEmpire 8 — v0.80.0 (Fechamento semestral + mês sem travadas longas)",
+ "body": "## Economia\n- A cada 6 meses (janeiro e julho) o jogo para, mostra \"Calculando a economia\" no canto inferior direito e fecha o semestre com um balanço: PIB real em 6 meses, saldo acumulado e alertas de estagnação, contração e déficit real (e se são recorrentes). É só leitura: não muda nenhuma regra, o hash nem o multiplayer.\n- No fechamento o cálculo usa mais CPU por quadro (jogo parado e avisado), reduzindo a espera.\n\n## Desempenho\n- População/mão de obra (1140 províncias) e as ofertas/paz da IA agora são fatiadas: acabam os quadros de 130–230 ms nesses pontos. Resultado idêntico ao anterior (teste de hash).",
  "history": [
+  {
+   "version": "0.79.6",
+   "title": "GeoEmpire 8 — v0.79.6 (Vagas por província sem varredura de 38 tipos)",
+   "body": "## Desempenho\n- O total de vagas de uma província visita só as construções que existem (antes testava 38 tipos, cada um com busca em lista). Resultado idêntico, testado com construções injetadas.\n- Sem mudança de simulação, hash ou salvamentos."
+  },
   {
    "version": "0.79.5",
    "title": "GeoEmpire 8 — v0.79.5 (Auditoria: custo interno de estimate_monthly)",

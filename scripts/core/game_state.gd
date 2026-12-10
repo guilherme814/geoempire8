@@ -293,6 +293,12 @@ var _month_running: bool = false   # true enquanto uma etapa do mês executa (pr
 var month_hook: Callable = Callable()   # só para testes: chamado ao fim da última etapa
 var _month_t0: int = 0
 var month_budget_us: int = 9000   # orçamento por quadro para o mês fatiado
+const SEMESTER_BUDGET_US := 40000 # no fechamento semestral o jogo está parado e avisa: usa mais CPU por quadro
+var semester_report: Dictionary = {}   # último balanço semestral (só leitura; fora do save e do hash)
+var _semester_closing: bool = false
+var _s0_food: Variant = null            # estado da etapa 0 fatiada
+var _s0_pool: Variant = null
+var _s0_fam: Array = []
 var _deadline_us: int = 0         # 0 = sem limite (mês síncrono)
 var _sub: int = 0                 # cursor dentro da etapa atual
 var _ms: Dictionary = {}          # dados temporários do mês em andamento (não salvos)
@@ -2858,7 +2864,7 @@ func _run_month_slice() -> void:
 		return
 	var t0: int = Time.get_ticks_usec()
 	_month_frames += 1
-	_deadline_us = t0 + month_budget_us
+	_deadline_us = t0 + (SEMESTER_BUDGET_US if _semester_closing else month_budget_us)
 	while _month_stage >= 0 and not _month_running:
 		_step_month_stage()
 		if _month_stage < 0:
@@ -2878,6 +2884,35 @@ func _record_month_perf(wait_us: int) -> void:
 	PerfMonitor.add("month_frames", float(_month_frames))
 	_month_sim_us = 0
 	_month_frames = 0
+
+
+## Balanço semestral (só leitura): PIB real em 6 meses, saldo real e recorrência. Não altera o estado.
+func _semester_close() -> void:
+	var year: int = clock.year - 1 if clock.month == 1 else clock.year
+	var half: int = 2 if clock.month == 1 else 1
+	var rep := {"year": year, "half": half, "player": {}, "stagnant": 0, "contracting": 0, "deficit": 0, "countries": 0}
+	for c in countries:
+		if not c.is_alive():
+			continue
+		var a: Dictionary = EconSemester.analyze(EconomyManager.get_history(c.id))
+		if not bool(a["ok"]):
+			continue
+		rep["countries"] = int(rep["countries"]) + 1
+		if "stagnation" in a["flags"]:
+			rep["stagnant"] = int(rep["stagnant"]) + 1
+		if "contraction" in a["flags"]:
+			rep["contracting"] = int(rep["contracting"]) + 1
+		if "real_deficit" in a["flags"]:
+			rep["deficit"] = int(rep["deficit"]) + 1
+		if c.id == player_country:
+			rep["player"] = a
+	semester_report = rep
+	_semester_closing = false
+	if not rep["player"].is_empty():
+		var txt: String = EconSemester.summary_text(rep["player"], year, half)
+		Events.trace("economia", txt + " | mundo: %d países, %d estagnados, %d em contração, %d em déficit real" % [rep["countries"], rep["stagnant"], rep["contracting"], rep["deficit"]])
+		Events.notice.emit(txt)
+	Events.semester_closed.emit(rep)
 
 
 func _over_budget() -> bool:
@@ -2957,6 +2992,9 @@ func _simulate_day() -> void:
 			_month_sim_us = 0
 			_month_frames = 0
 			_month_t0 = PerfMonitor.begin()
+			if clock.month == 1 or clock.month == 7:
+				_semester_closing = true
+				Events.semester_closing.emit(clock.year - 1 if clock.month == 1 else clock.year, 2 if clock.month == 1 else 1)
 		else:
 			t_ph = PerfMonitor.begin()
 			_simulate_month()
@@ -3435,29 +3473,37 @@ func _check_outcome() -> Array:
 func _month_run_stage(i: int) -> bool:
 	match i:
 		0:
-			var food := region_food()
-			var pool := food_pool(food)
-			famine_regions = 0
-			var fam_n: Array = []
-			fam_n.resize(countries.size())
-			fam_n.fill(0)
-			for p in provinces:
+			if _sub == 0:
+				_s0_food = region_food()
+				_s0_pool = food_pool(_s0_food)
+				famine_regions = 0
+				_s0_fam = []
+				_s0_fam.resize(countries.size())
+				_s0_fam.fill(0)
+			while _sub < provinces.size():
+				var p: Province = provinces[_sub]
+				_sub += 1
 				# Crescimento demográfico: +0,1% ao mês (metade, em região com fome).
 				var own: int = p.owner_id
 				var pfx: Dictionary = tech_fx(countries[own]) if own >= 0 else {}
 				var pov: int = countries[own].poverty if own >= 0 else 50
 				var grow: int = p.population * (birth_rate(pov) - death_rate(pov)) / 100000 + p.population * int(p.bld.get("hospital", 0)) / 3500 + p.population * int(pfx.get("pop", 0)) / 10000 + p.population * int(p.bld.get("sanitation", 0)) / 2500
-				if own >= 0 and region_famine(food, p, pool):
+				if own >= 0 and region_famine(_s0_food, p, _s0_pool):
 					grow /= FAMINE_GROWTH_DIV
 					famine_regions += 1
-					fam_n[own] += 1
+					_s0_fam[own] += 1
 				p.population += grow
 				# Recuperação de mão de obra.
 				var mx := p.manpower_max() * (100 + int(pfx.get("mp", 0))) / 100
 				if p.manpower < mx:
 					p.manpower = mini(mx, p.manpower + maxi(1, mx * MANPOWER_REGEN_PCT / 100))
+				if _over_budget():
+					return false
 			for c in countries:
-				c.famine_pct = fam_n[c.id] * 100 / maxi(1, c.province_ids.size()) if c.is_alive() else 0
+				c.famine_pct = _s0_fam[c.id] * 100 / maxi(1, c.province_ids.size()) if c.is_alive() else 0
+			_s0_food = null
+			_s0_pool = null
+			_s0_fam = []
 		1:
 			_migr_init()
 		2:
@@ -3509,7 +3555,11 @@ func _month_run_stage(i: int) -> bool:
 					c.treasury -= tribute
 					ov.treasury += tribute
 		10:
-			_ai_peace()
+			if _sub == 0:
+				_ai_peace()
+				_sub = 1
+				if _over_budget():
+					return false
 			_ai_offers()
 		11:
 			_expire_diplomacy()
@@ -3551,6 +3601,8 @@ func _month_run_stage(i: int) -> bool:
 			_ms.clear()
 			_mt_cache = []
 			_check_outcome()
+			if clock.month == 1 or clock.month == 7:
+				_semester_close()
 			Events.month_changed.emit(clock.to_dict())
 			if month_hook.is_valid():
 				month_hook.call()
@@ -6462,6 +6514,7 @@ func _province_cores() -> Array:
 
 func load_state(d: Dictionary) -> bool:
 	_month_stage = -1
+	_semester_closing = false
 	_month_running = false
 	_sub = 0
 	_ms.clear()

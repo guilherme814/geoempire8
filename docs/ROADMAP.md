@@ -210,3 +210,10 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - HUD-1 (v0.79.4): `HudFormat` (cor/texto/ranking) — 3536 → ~3495 linhas.
 - Próximas candidatas (uma por vez, com teste): legendas do mapa (`_build_war_legend`/`_build_atlas_legend`), painel de ranking/líderes, cartas de política (`_add_*_card`), economia/finanças, tecnologia.
 - Pendente de validação humana: layout retrato/paisagem, toque, rolagem e áreas seguras só se verificam em aparelho.
+
+## Fechamento semestral (v0.80.0)
+- Pedido: crescimento do PIB medido a cada 6 meses para achar gargalos, erros repetidos, loops sem crescimento ou déficit sem efeito real; jogo pausado com aviso 'calculando' no canto inferior direito.
+- Feito como **análise só de leitura** (`EconSemester`): PIB real em 6 meses, saldo acumulado, `real_deficit` = saldo negativo E tesouro caiu, recorrência vs. semestre anterior. IAs usam histórico em rodízio de 6 meses (saldo aproximado).
+- A pausa é a espera já existente do mês pendente (os dias não avançam); agora com aviso e orçamento maior (40 ms/quadro). Online (lockstep) o mês roda inteiro num quadro: sem aviso, sem comando de pausa, sem risco de dessincronia.
+- NÃO feito (decisão pendente): fazer o crescimento do PIB virar **regra** semestral na simulação. Isso muda balanço e hash e precisa de avaliação própria com o GED antes.
+- Fatiadas: etapa 0 (população/mão de obra) e etapa 10 (paz e ofertas da IA). Restam monolíticas, menores: `m_migr_c`, `m_trade_a/c`, `m_emit`.

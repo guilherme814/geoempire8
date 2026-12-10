@@ -714,6 +714,7 @@ func run_all() -> void:
 	_heb_base()
 	_perf_equivalencia()
 	_hud_format()
+	_semestre()
 	_ged()
 	_ged_detectores()
 	_money()
@@ -3632,3 +3633,67 @@ func _hud_format() -> void:
 	var rx := RegEx.new()
 	rx.compile("\\.(owner_id|treasury|population|stability|manpower)\\s*(\\+|-)?=(?!=)")
 	check("hud: HUD nao atribui estado de simulacao direto (owner_id/treasury/population/stability/manpower)", rx.search(src) == null)
+
+
+func _sem_rows(n: int, start_mi: int, gdp0: int, gdp_step: int, bal: int, tr0: int, tr_step: int) -> Array:
+	var rows: Array = []
+	for i in range(n):
+		var mi: int = start_mi + i
+		rows.append({"year": (mi - 1) / 12, "month": (mi - 1) % 12 + 1, "gdp_real": gdp0 + gdp_step * i,
+			"monthly_balance": bal, "treasury": tr0 + tr_step * i})
+	return rows
+
+
+func _semestre() -> void:
+	var m0: int = 1836 * 12 + 1
+	var up := EconSemester.analyze(_sem_rows(13, m0, 1000, 17, 50, 100, 10))   # +20,4% em 12 meses; ~+10% por semestre
+	check("semestre: crescimento medido em 6 meses (+10,2%)", bool(up["ok"]) and int(up["growth_x10"]) == 102 and up["flags"].is_empty(), str(up))
+	var flat := EconSemester.analyze(_sem_rows(13, m0, 1000, 0, 50, 100, 10))
+	check("semestre: PIB parado = estagnacao", "stagnation" in flat["flags"] and "stagnation" in flat["recurrent"])
+	var down := EconSemester.analyze(_sem_rows(13, m0, 1000, -9, 50, 100, 10))
+	check("semestre: queda de 5,4% = contracao", "contraction" in down["flags"] and not ("stagnation" in down["flags"]))
+	var def := EconSemester.analyze(_sem_rows(19, m0, 1000, 10, -20, 500, -15))
+	check("semestre: saldo negativo com tesouro caindo = deficit real recorrente", "real_deficit" in def["flags"] and "real_deficit" in def["recurrent"])
+	var acct := EconSemester.analyze(_sem_rows(13, m0, 1000, 10, -20, 100, 10))
+	check("semestre: saldo negativo mas tesouro subiu NAO e deficit real", not ("real_deficit" in acct["flags"]))
+	check("semestre: historico curto nao inventa balanco", not bool(EconSemester.analyze(_sem_rows(4, m0, 1000, 5, 1, 1, 1))["ok"]) and not bool(EconSemester.analyze([])["ok"]))
+	check("semestre: base zero nao divide por zero", EconSemester.growth_x10(0, 50) == 0 and EconSemester.growth_x10(1000, 1100) == 100)
+	var txt := EconSemester.summary_text(up, 1836, 2)
+	check("semestre: texto resume PIB e saldo", txt.contains("2º semestre de 1836") and txt.contains("PIB real +10,2%") and txt.contains("saldo +300"), txt)
+	check("semestre: texto do aviso 'calculando'", HudCalcNotice.text_for(1836, 1, 2).contains("Calculando a economia") and HudCalcNotice.text_for(1836, 1, 2).contains("pausado"))
+	# Fechamento no caminho fatiado: um aviso por janeiro/julho, e nunca altera o estado de simulacao.
+	var ev: Node = root.get_node("Events")
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var cnt := {"closing": 0, "closed": 0, "m17": 0, "in_order": true, "open": false}
+	var on_closing := func(_y: int, _h: int) -> void:
+		cnt["closing"] += 1
+		cnt["open"] = true
+	var on_closed := func(_r: Dictionary) -> void:
+		cnt["closed"] += 1
+		if not cnt["open"]:
+			cnt["in_order"] = false
+		cnt["open"] = false
+	var on_month := func(_d: Dictionary) -> void:
+		if g.clock.month == 1 or g.clock.month == 7:
+			cnt["m17"] += 1
+	ev.semester_closing.connect(on_closing)
+	ev.semester_closed.connect(on_closed)
+	ev.month_changed.connect(on_month)
+	var old_speed: int = g.speed
+	var old_slice: bool = g.slice_months
+	g.slice_months = true
+	g.speed = 1
+	for i in range(430):
+		g.step()
+		if g.month_pending():
+			g.finish_month()
+	ev.semester_closing.disconnect(on_closing)
+	ev.semester_closed.disconnect(on_closed)
+	ev.month_changed.disconnect(on_month)
+	check("semestre: fechamento avisa 1x por janeiro/julho (%d avisos, %d meses 1/7)" % [cnt["closing"], cnt["m17"]],
+		int(cnt["m17"]) >= 2 and int(cnt["closing"]) == int(cnt["m17"]) and int(cnt["closed"]) == int(cnt["m17"]))
+	check("semestre: 'calculando' sempre fecha depois de abrir", bool(cnt["in_order"]) and not bool(cnt["open"]))
+	check("semestre: relatorio tem semestre valido", g.semester_report.has("half") and int(g.semester_report["half"]) in [1, 2])
+	g.speed = old_speed
+	g.slice_months = old_slice
+	g.load_state(blob)

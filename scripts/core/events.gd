@@ -33,6 +33,9 @@ signal war_changed
 
 ## Aviso curto para o jogador local (ex.: paz recusada).
 signal notice(text: String)
+## Fechamento semestral: `closing` quando o calculo comeca (aviso 'calculando'); `closed` com o balanco (so leitura).
+signal semester_closing(year: int, half: int)
+signal semester_closed(report: Dictionary)
 
 ## Rastro de diagnóstico (só para o log da sessão; nunca afeta a simulação).
 signal trace(tag: String, msg: String)

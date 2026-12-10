@@ -144,6 +144,7 @@ var _btn_army_disband: Button
 
 # Aviso e evento
 var _toast_panel: PanelContainer
+var _calc_notice: HudCalcNotice
 var _toast: Label
 var _toast_seq: int = 0
 var _leader_tag: String = ""
@@ -201,6 +202,11 @@ func _ready() -> void:
 	Events.game_event_changed.connect(_refresh_event)
 	Events.day_changed.connect(_on_day_changed)
 	Events.notice.connect(_show_toast)
+	_calc_notice = HudCalcNotice.new()
+	_body.add_child(_calc_notice)
+	Events.semester_closing.connect(_calc_notice.begin)
+	Events.semester_closed.connect(_calc_notice.finish)
+	Events.state_loaded.connect(_calc_notice.finish)
 	Events.war_changed.connect(_refresh_top)
 	Events.war_changed.connect(_refresh_info)
 	Events.war_changed.connect(_refresh_offers)

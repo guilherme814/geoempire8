@@ -1,8 +1,13 @@
 {
- "version": "0.79.4",
- "title": "GeoEmpire 8 — v0.79.4 (HUD-1: primeira extração do hud.gd)",
- "body": "## Interface (sem mudança visual)\n- Funções puras de cor e texto da HUD (sinal, satisfação, estabilidade, formato de ranking) saíram do hud.gd para HudFormat, com testes.\n- Simulação, hash, salvamentos e rede inalterados.",
+ "version": "0.79.5",
+ "title": "GeoEmpire 8 — v0.79.5 (Auditoria: custo interno de estimate_monthly)",
+ "body": "## Desempenho\n- Medição por bloco dentro de estimate_monthly (laço de províncias, produção, lucro de fábrica, relatório, cauda). Só medição; sem mudança de simulação.",
  "history": [
+  {
+   "version": "0.79.4",
+   "title": "GeoEmpire 8 — v0.79.4 (HUD-1: primeira extração do hud.gd)",
+   "body": "## Interface (sem mudança visual)\n- Funções puras de cor e texto da HUD (sinal, satisfação, estabilidade, formato de ranking) saíram do hud.gd para HudFormat, com testes.\n- Simulação, hash, salvamentos e rede inalterados."
+  },
   {
    "version": "0.79.3",
    "title": "GeoEmpire 8 — v0.79.3 (Turno mensal mais leve: produção por província)",

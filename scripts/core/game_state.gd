@@ -5165,19 +5165,26 @@ func _estimate_monthly_calc(c: Country) -> Dictionary:
 	var sub_cost := 0
 	var mono_inc := 0
 	var mono_name := str(Province.RESOURCE_PRICE.keys()[c.mono_good]) if c.mono_good >= 0 and c.mono_good < Province.RESOURCE_PRICE.size() else ""
+	var t_loop: int = Time.get_ticks_usec()
 	for pid in c.province_ids:
 		var p := provinces[pid]
 		for ik in INFRA_UPKEEP_KINDS:
 			var lv: int = int(p.bld.get(ik, 0))
 			if lv > 0:
 				up_infra += lv * int(Province.GOV_UPKEEP[ik])
+		var t_a: int = Time.get_ticks_usec()
 		var pprod: int = p.production()
+		PerfMonitor.acc("est_production", t_a)
 		var base_tax: int = pprod * c.tax_pct / 100
 		tax += Province.FLAT_TAX + base_tax * (100 + 8 * int(p.bld.get("market", 0)) + 6 * int(p.bld.get("bank", 0))) / 100
+		t_a = Time.get_ticks_usec()
 		industry += p.factory_profit()
+		PerfMonitor.acc("est_fprofit", t_a)
 		up_barracks += p.barracks * int(Province.GOV_UPKEEP["barracks"])
 		if p.factory != "" and p.factory_level > 0:
+			t_a = Time.get_ticks_usec()
 			var rp := p.building_report(p.factory, p.factory_level, c.tax_pct)
+			PerfMonitor.acc("est_report", t_a)
 			industry_state += int(rp["state_income"])
 			f_rev += int(rp["revenue"])
 			f_inputs += int(rp["inputs_cost"])
@@ -5188,6 +5195,8 @@ func _estimate_monthly_calc(c: Country) -> Dictionary:
 			mono_inc += pprod * MONOPOLY_PCT / 100
 		flat += Province.FLAT_TAX
 		prod += pprod
+	PerfMonitor.acc("est_loop_total", t_loop)
+	var t_tail: int = Time.get_ticks_usec()
 	var lm := law_mods(c)
 	var tf: Dictionary = tech_fx(c)
 	tax = tax * (100 + int(tf["prod"])) / 100       # tecnologias de produção
@@ -5233,6 +5242,7 @@ func _estimate_monthly_calc(c: Country) -> Dictionary:
 	excise_rev = excise_rev * (100 - c.inflation / 2) / 100
 	var up_research: int = maxi(0, tax + excise_rev + industry_state + trade) * c.research_pct / 100
 	var up_debt: int = c.debt * c.interest / 100
+	PerfMonitor.acc("est_tail", t_tail)
 	return {
 		"upkeep_research": up_research,
 		"income": tax + excise_rev + industry_state + trade + mono_inc, "monopoly": mono_inc, "subsidies": sub_cost, "tax": tax, "excise": excise_rev, "evasion": evasion, "industry": industry, "trade": trade,

@@ -222,7 +222,29 @@ func _on_zoom_changed(z: float) -> void:
 	overlay.set_zoom_level(z)
 
 
+## Instante (ms) do último toque que começou sobre a interface. O mapa ignora toques colados nele:
+## o dedo que acabou de apertar um botão/painel não deve selecionar o que está atrás.
+var _ui_press_ms: int = -10000
+const UI_TAP_GUARD_MS := 250
+
+
+func _input(event: InputEvent) -> void:
+	var pos := Vector2.ZERO
+	if event is InputEventScreenTouch and event.pressed:
+		pos = event.position
+	elif event is InputEventMouseButton and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION \
+			and event.button_index == MOUSE_BUTTON_LEFT:
+		pos = event.position
+	else:
+		return
+	if _is_over_ui(pos):
+		_ui_press_ms = Time.get_ticks_msec()
+
+
 func _on_map_tapped(world_pos: Vector2) -> void:
+	if Time.get_ticks_msec() - _ui_press_ms < UI_TAP_GUARD_MS:
+		Events.trace.emit("mapa", "Toque ignorado (colado numa ação da interface)")
+		return
 	var tpid: int = map_view.province_at(world_pos)
 	if tpid >= 0 and tpid < Game.provinces.size():
 		var tp: Province = Game.provinces[tpid]

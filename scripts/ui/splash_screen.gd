@@ -145,7 +145,7 @@ func _ready() -> void:
 	_prompt.modulate.a = 0.0
 	foot.add_child(_prompt)
 
-	var ver := UIKit.label("v0.12 · Alpha", 14, UIKit.TEXT_DIM)
+	var ver := UIKit.label("v%s · Beta" % str(ProjectSettings.get_setting("application/config/version", "0.0.0")), 14, UIKit.TEXT_DIM)
 	ver.anchor_left = 1.0
 	ver.anchor_right = 1.0
 	ver.anchor_top = 1.0

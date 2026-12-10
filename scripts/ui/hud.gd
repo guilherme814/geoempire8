@@ -237,6 +237,13 @@ func is_over_ui(pos: Vector2) -> bool:
 	for c in _blockers:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(pos):
 			return true
+	# Rede de segurança: qualquer painel visível que receba toque (filtro diferente de IGNORE) e
+	# não esteja na lista acima também segura o toque, em vez de vazar para o mapa.
+	if _body != null:
+		for ch in _body.get_children():
+			if ch is Control and ch.visible and ch.mouse_filter != Control.MOUSE_FILTER_IGNORE \
+					and ch.size.x < _body.size.x * 0.95 and ch.get_global_rect().has_point(pos):
+				return true
 	return false
 
 

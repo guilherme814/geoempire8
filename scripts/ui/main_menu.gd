@@ -387,8 +387,9 @@ func _build_news() -> void:
 	_news.add_child(v)
 	v.add_child(UIKit.serif_label("Novidades", 22, UIKit.GOLD_BRIGHT))
 	v.add_child(HSeparator.new())
-	v.add_child(UIKit.label("Grande Atualização v0.12", 19, UIKit.TEXT))
-	var d := UIKit.label("Árvore tecnológica, construções por era, migração, logística de exércitos e governantes históricos.", 15, UIKit.TEXT_DIM)
+	var notes: Dictionary = UpdateManager.current_notes()
+	v.add_child(UIKit.label("Atualização v%s" % str(notes.get("version", UpdateManager.current_version)), 19, UIKit.TEXT))
+	var d := UIKit.label(HudFormat.news_summary(str(notes.get("body", ""))), 15, UIKit.TEXT_DIM)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(d)
 	var more := UIKit.button("Saiba mais  →", Vector2(0, 42))
@@ -397,15 +398,9 @@ func _build_news() -> void:
 
 
 func _show_news() -> void:
-	var body := _open_panel("Novidades da v0.12")
-	for ln in [
-		"Árvore tecnológica com 36 tecnologias em 6 eras",
-		"11 construções liberadas por tecnologia",
-		"Migração e imigração entre províncias e países",
-		"Logística: depósitos de suprimentos e desgaste de tropas",
-		"Governantes históricos com retratos e sucessores",
-		"Briefing histórico de cada país em 1836",
-	]:
+	var notes: Dictionary = UpdateManager.current_notes()
+	var body := _open_panel("Novidades da v%s" % str(notes.get("version", UpdateManager.current_version)))
+	for ln in HudFormat.news_lines(str(notes.get("body", ""))):
 		var l := UIKit.label("•  " + ln, 18, UIKit.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(l)

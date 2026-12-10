@@ -721,6 +721,7 @@ func run_all() -> void:
 	_money()
 	_novo_jogo()
 	_autosave_assincrono()
+	_novidades_ui()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -3766,3 +3767,14 @@ func _autosave_assincrono() -> void:
 	g.wait_autosave()
 	check("autosave assincrono: arquivo existe", FileAccess.file_exists(g.AUTOSAVE_PATH))
 	check("autosave assincrono: carrega com o mesmo hash", g.load_game(g.AUTOSAVE_PATH) and g.state_hash() == hs, "%d x %d" % [hs, g.state_hash()])
+
+
+func _novidades_ui() -> void:
+	var ls: PackedStringArray = HudFormat.news_lines("## Correções\n- **Novo Jogo** limpo.\n\n- Menu pausa.")
+	check("novidades: linhas sem marcacao", ls.size() == 2 and ls[0] == "Novo Jogo limpo." and ls[1] == "Menu pausa.", str(ls))
+	check("novidades: resumo da primeira linha", HudFormat.news_summary("## A\n- x") == "x" and HudFormat.news_summary("") != "")
+	var ver: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	var fb: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/changelog_fallback.json"))
+	check("novidades: changelog embutido na versao do projeto", typeof(fb) == TYPE_DICTIONARY and str((fb as Dictionary).get("version", "")) == ver, ver)
+	var sp: String = FileAccess.get_file_as_string("res://scripts/ui/splash_screen.gd") + FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
+	check("novidades: sem versao fixa v0.12 na interface", not sp.contains("Atualização v0.12") and not sp.contains("\"v0.12 · Alpha\""))

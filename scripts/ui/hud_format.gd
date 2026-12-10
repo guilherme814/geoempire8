@@ -46,3 +46,19 @@ static func rank_fmt(kind: String, v: int) -> String:
 		"lit": return "%.1f%%" % (float(v) / 10.0)
 		"pct": return "%d%%" % v
 	return Money.fmt(v) if kind == "gdp" else str(v)
+
+
+## Linhas de conteúdo do changelog (sem marcação), para o cartão e a tela de novidades.
+static func news_lines(body: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for raw in body.split("\n"):
+		var t := raw.strip_edges()
+		if t.begins_with("## ") or t == "":
+			continue
+		out.append(t.trim_prefix("- ").replace("**", ""))
+	return out
+
+
+static func news_summary(body: String) -> String:
+	var ls := news_lines(body)
+	return ls[0] if ls.size() > 0 else "Veja as novidades desta versão."

@@ -660,7 +660,9 @@ func _upd_refresh(_s: int) -> void:
 					_upd_button("Instalar agora", func():
 						var r: Dictionary = AndroidInstaller.install(dl.apk_path)
 						Events.trace.emit("atualizacao", "Instalar: " + ("ok" if r["ok"] else str(r["code"])) + " | " + " > ".join(PackedStringArray(r["steps"])))
-						if r["ok"]:
+						if r["ok"] and bool(r.get("manual", false)):
+							_upd_note("O Android não abriu o instalador direto. O APK foi salvo em %s e abri a lista de Downloads: toque no arquivo para instalar. Seus saves são mantidos." % str(r.get("path", "Download/GeoEmpire")), UIKit.GOLD_BRIGHT)
+						elif r["ok"]:
 							_upd_note("Instalador aberto. Confirme na tela do Android.", UIKit.GOLD_BRIGHT)
 						else:
 							_upd_note(UpdateRules.error_text(str(r["code"])), Color(0.95, 0.55, 0.45)))

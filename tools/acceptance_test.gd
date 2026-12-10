@@ -715,6 +715,7 @@ func run_all() -> void:
 	_perf_equivalencia()
 	_hud_format()
 	_semestre()
+	_atualizador()
 	_ged()
 	_ged_detectores()
 	_money()
@@ -3697,3 +3698,20 @@ func _semestre() -> void:
 	g.speed = old_speed
 	g.slice_months = old_slice
 	g.load_state(blob)
+
+
+func _atualizador() -> void:
+	# Atualizador (U3.1): partes puras e contrato de erros; a ponte Android em si so se valida em aparelho.
+	var n1 := AndroidInstaller.unique_name("user://updates/GeoEmpire-0.79.4 build(231).apk", 1765350000)
+	check("atualizador: nome unico seguro e com carimbo", n1 == "GeoEmpire-0.79.4_build_231__1765350000.apk", n1)
+	check("atualizador: nomes de tentativas diferentes nao colidem",
+		AndroidInstaller.unique_name("x/a.apk", 1) != AndroidInstaller.unique_name("x/a.apk", 2))
+	check("atualizador: nome vazio vira GeoEmpire_*.apk", AndroidInstaller.unique_name("", 5).begins_with("GeoEmpire_") or AndroidInstaller.unique_name("", 5).ends_with("_5.apk"))
+	var miss: Array = []
+	for code in AndroidInstaller.CODES:
+		if not UpdateRules.ERRORS.has(code):
+			miss.append(code)
+	check("atualizador: todo codigo do instalador tem texto de erro %s" % str(miss), miss.is_empty())
+	var r: Dictionary = AndroidInstaller.install("user://nao_existe.apk")
+	check("atualizador: fora do Android falha com java_indisponivel (sem travar)", not bool(r["ok"]) and str(r["code"]) == "java_indisponivel" and r.has("manual"))
+	check("atualizador: urls do MediaStore sao content://media", AndroidInstaller.MEDIA_DOWNLOADS.size() == 2 and str(AndroidInstaller.MEDIA_DOWNLOADS[0]).begins_with("content://media/"))

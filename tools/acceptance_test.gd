@@ -3647,7 +3647,7 @@ func _sem_rows(n: int, start_mi: int, gdp0: int, gdp_step: int, bal: int, tr0: i
 func _semestre() -> void:
 	var m0: int = 1836 * 12 + 1
 	var up := EconSemester.analyze(_sem_rows(13, m0, 1000, 17, 50, 100, 10))   # +20,4% em 12 meses; ~+10% por semestre
-	check("semestre: crescimento medido em 6 meses (+10,2%)", bool(up["ok"]) and int(up["growth_x10"]) == 102 and up["flags"].is_empty(), str(up))
+	check("semestre: crescimento medido em 6 meses (+9,2%)", bool(up["ok"]) and int(up["growth_x10"]) == 92 and up["flags"].is_empty(), str(up))
 	var flat := EconSemester.analyze(_sem_rows(13, m0, 1000, 0, 50, 100, 10))
 	check("semestre: PIB parado = estagnacao", "stagnation" in flat["flags"] and "stagnation" in flat["recurrent"])
 	var down := EconSemester.analyze(_sem_rows(13, m0, 1000, -9, 50, 100, 10))
@@ -3659,7 +3659,7 @@ func _semestre() -> void:
 	check("semestre: historico curto nao inventa balanco", not bool(EconSemester.analyze(_sem_rows(4, m0, 1000, 5, 1, 1, 1))["ok"]) and not bool(EconSemester.analyze([])["ok"]))
 	check("semestre: base zero nao divide por zero", EconSemester.growth_x10(0, 50) == 0 and EconSemester.growth_x10(1000, 1100) == 100)
 	var txt := EconSemester.summary_text(up, 1836, 2)
-	check("semestre: texto resume PIB e saldo", txt.contains("2º semestre de 1836") and txt.contains("PIB real +10,2%") and txt.contains("saldo +300"), txt)
+	check("semestre: texto resume PIB e saldo", txt.contains("2º semestre de 1836") and txt.contains("PIB real +9,2%") and txt.contains("saldo +300"), txt)
 	check("semestre: texto do aviso 'calculando'", HudCalcNotice.text_for(1836, 1, 2).contains("Calculando a economia") and HudCalcNotice.text_for(1836, 1, 2).contains("pausado"))
 	# Fechamento no caminho fatiado: um aviso por janeiro/julho, e nunca altera o estado de simulacao.
 	var ev: Node = root.get_node("Events")

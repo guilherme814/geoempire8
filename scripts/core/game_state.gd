@@ -3532,13 +3532,23 @@ var _econ_rev: int = 0
 var _est_cache: Dictionary = {}       # id do país -> [rev, impressão, resultado]
 
 
+## Etapas que alteram o que a estimativa lê (províncias, preços, leis, obras): invalidam o cache.
+const EST_INVALIDATING_STAGES: Array = []
+var _est_stage: int = -1
+var est_hits_by_stage: Dictionary = {}
+var est_bad_by_stage: Dictionary = {}
+
+
 func _month_run_stage(i: int) -> bool:
-	_econ_rev += 1
-	_est_cache.clear()
+	if i in EST_INVALIDATING_STAGES or (i == 0 and _sub == 0):
+		_econ_rev += 1
+		_est_cache.clear()
 	_est_active = est_cache_enabled
+	_est_stage = i
 	var done: bool = _month_run_stage_inner(i)
 	_est_active = false
-	_est_cache.clear()
+	if i == 14 and done:
+		_est_cache.clear()
 	return done
 
 
@@ -5282,9 +5292,11 @@ func estimate_monthly(c: Country) -> Dictionary:
 		var ent: Variant = _est_cache.get(c.id)
 		if ent != null and int(ent[0]) == _econ_rev and int(ent[1]) == fp:
 			est_hits += 1
+			est_hits_by_stage[_est_stage] = int(est_hits_by_stage.get(_est_stage, 0)) + 1
 			var cached: Dictionary = (ent[2] as Dictionary).duplicate(true)
 			if est_verify and str(_estimate_monthly_calc(c)) != str(cached):
 				est_mismatch += 1
+				est_bad_by_stage[_est_stage] = int(est_bad_by_stage.get(_est_stage, 0)) + 1
 				Events.trace.emit("economia", "EST-CACHE divergente: %s (etapa %d)" % [c.tag, _month_stage])
 			PerfMonitor.acc("hot_estimate", t_em)
 			return cached

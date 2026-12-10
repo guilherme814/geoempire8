@@ -3782,7 +3782,7 @@ func _cache_estimativa() -> void:
 	check("cache da estimativa: mesmo hash com e sem cache", h_off == h_on, "%d x %d" % [h_off, h_on])
 	check("cache da estimativa: nenhuma divergencia nos acertos", g.est_mismatch == 0, "%d divergencias" % g.est_mismatch)
 	check("cache da estimativa: houve acertos", g.est_hits > 0, "hits %d misses %d" % [g.est_hits, g.est_misses])
-	print("EST-CACHE hits=%d misses=%d mismatch=%d" % [g.est_hits, g.est_misses, g.est_mismatch])
+	print("EST-CACHE hits=%d misses=%d mismatch=%d hits_por_etapa=%s ruins_por_etapa=%s" % [g.est_hits, g.est_misses, g.est_mismatch, str(g.est_hits_by_stage), str(g.est_bad_by_stage)])
 	# fora do mes o cache nunca vale: alterar o estado muda a estimativa na hora
 	var c: Country = g.countries[g.player_country]
 	var e0: int = int(g.estimate_monthly(c)["expense"])

@@ -1217,9 +1217,23 @@ func _on_research_pct(pct: int) -> void:
 	_refresh_tech()
 
 
+## Painel de economia montado em etapas, uma por quadro, fora da árvore; só quando termina ele
+## troca o conteúdo antigo. Nenhum quadro carrega a montagem inteira e não há piscada.
+var _eco_build_id: int = 0
+
+
+func _eco_yield(id: int) -> bool:
+	await get_tree().process_frame
+	return id == _eco_build_id and _windows["eco"].visible
+
+
 func _refresh_economy() -> void:
-	var body: VBoxContainer = _win_bodies["eco"]
-	UIKit.clear(body)
+	_eco_build_id += 1
+	var build_id: int = _eco_build_id
+	var host: VBoxContainer = _win_bodies["eco"]
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", host.get_theme_constant("separation"))
 	var c := Game.countries[Game.player_country]
 	var e := Game.estimate_monthly(c)
 	var income: int = int(e["income"])
@@ -1238,7 +1252,13 @@ func _refresh_economy() -> void:
 	bt.pressed.connect(func(): _toggle_window("ranking"))
 	body.add_child(bt)
 
+	if not await _eco_yield(build_id):
+		body.free()
+		return
 	_economy_dashboard(body, c)
+	if not await _eco_yield(build_id):
+		body.free()
+		return
 
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 12)
@@ -1284,6 +1304,9 @@ func _refresh_economy() -> void:
 	plus.pressed.connect(_on_tax_pressed.bind(5))
 	trow.add_child(plus)
 	right.add_child(UIKit.kv_row("Produção bruta", "%d/mês" % int(e["production"])))
+	if not await _eco_yield(build_id):
+		body.free()
+		return
 	_build_finance_cards(body, c)
 	var cap := Game.sea_capacity(c.id)
 	var blocked := Game.is_blockaded(c.id)
@@ -1317,6 +1340,9 @@ func _refresh_economy() -> void:
 		var gnote := UIKit.label("Quem controla um estreito cobra pedágio e pode fechá-lo a países em guerra ou embargo com ele.", 14, UIKit.TEXT_DIM)
 		gnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		gcard.add_child(gnote)
+	# Troca atômica: o conteúdo antigo só sai quando o novo está completo.
+	UIKit.clear(host)
+	host.add_child(body)
 
 
 ## Empréstimos e instrução das tropas (cartões do painel de economia).
@@ -3176,6 +3202,13 @@ func _on_outcome(kind: String) -> void:
 	Events.trace.emit("ui", "Resultado: %s" % kind)
 
 
+func _autosave_async_deferred() -> void:
+	var t0: int = PerfMonitor.begin()
+	if not Game.autosave_async():
+		return   # mês pendente ou gravação anterior em andamento: o próximo trimestre tenta de novo
+	PerfMonitor.record("autosave", t0)
+
+
 func _autosave_deferred() -> void:
 	if Game.month_pending():
 		return   # nunca grava com o mês pela metade; o próximo trimestre tenta de novo
@@ -3186,7 +3219,7 @@ func _autosave_deferred() -> void:
 
 func _on_month_changed(_date: Dictionary) -> void:
 	if int(_date.get("month", 0)) % 3 == 1 and not Net.is_online() and _root.visible:
-		_autosave_deferred.call_deferred()   # trimestral (só local); fora do sinal para não reentrar no mês
+		_autosave_async_deferred.call_deferred()   # trimestral (só local); fora do sinal para não reentrar no mês
 	_check_succession()
 	_refresh_top()
 	_refresh_info()

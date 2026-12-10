@@ -1,8 +1,13 @@
 {
- "version": "0.80.3",
- "title": "GeoEmpire 8 — v0.80.3 (Novo Jogo limpo + menu pausa o tempo)",
- "body": "## Correções\n- **Novo Jogo** agora reconstrói o mundo de 1836 antes da escolha do país. Antes ele reaproveitava a campanha em andamento (data, obras, guerras, tesouro).\n- **Trocar de país** continua preservando a campanha; **Continuar** e **Carregar** continuam lendo o save.\n- O painel **Menu** pausa o relógio enquanto está aberto (só offline) e retoma a velocidade ao fechar.\n- Não validado em aparelho.",
+ "version": "0.80.4",
+ "title": "GeoEmpire 8 — v0.80.4 (Mês mais leve, autosave e painel de economia sem travadas)",
+ "body": "## Desempenho\n- O mês fatiado usa 6 ms por quadro (antes 9 ms), devolvendo o quadro ao toque e à renderização.\n- Dentro de cada etapa do mês, a estimativa econômica de cada país é calculada uma vez e reaproveitada. O resultado é idêntico (verificado nos testes).\n- O autosave trimestral grava em segundo plano; a thread principal só copia o estado.\n- O painel de Economia monta em etapas, uma por quadro, e troca o conteúdo só no fim.\n- Não validado em aparelho.",
  "history": [
+  {
+   "version": "0.80.3",
+   "title": "GeoEmpire 8 — v0.80.3 (Novo Jogo limpo + menu pausa o tempo)",
+   "body": "## Correções\n- **Novo Jogo** agora reconstrói o mundo de 1836 antes da escolha do país. Antes ele reaproveitava a campanha em andamento (data, obras, guerras, tesouro).\n- **Trocar de país** continua preservando a campanha; **Continuar** e **Carregar** continuam lendo o save.\n- O painel **Menu** pausa o relógio enquanto está aberto (só offline) e retoma a velocidade ao fechar.\n- Não validado em aparelho."
+  },
   {
    "version": "0.80.2",
    "title": "GeoEmpire 8 — v0.80.2 (Novo Jogo limpo + menu pausa o tempo)",

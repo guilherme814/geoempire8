@@ -720,6 +720,8 @@ func run_all() -> void:
 	_ged_detectores()
 	_money()
 	_novo_jogo()
+	_cache_estimativa()
+	_autosave_assincrono()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -881,7 +883,7 @@ func _sliced_month() -> void:
 		g._run_month_slice()
 		guard += 1
 	var h_sliced: int = g.state_hash()
-	g.month_budget_us = 9000
+	g.month_budget_us = 6000
 	check("mes fatiado levou varios quadros (cursores funcionando)", guard > 20, "%d quadros" % guard)
 	check("mes fatiado gera o mesmo hash do sincrono", h_sync == h_sliced, "%d vs %d" % [h_sync, h_sliced])
 	# Diagnostico de desempenho: dois indicadores separados (CPU de simulacao x espera percebida).
@@ -3757,3 +3759,40 @@ func _novo_jogo() -> void:
 	var hs: int = g.state_hash()
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	check("novo jogo: save/load funciona", g.load_state(blob) and g.state_hash() == hs)
+
+
+## Cache de estimate_monthly dentro das etapas do mês: mesmo resultado, só mais rápido.
+func _cache_estimativa() -> void:
+	g.start_new_campaign()
+	var base: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	g.est_cache_enabled = false
+	for i in 3:
+		g._simulate_month()
+	var h_off: int = g.state_hash()
+	g.load_state(base)
+	g.est_cache_enabled = true
+	g.est_verify = true
+	g.est_hits = 0
+	g.est_misses = 0
+	g.est_mismatch = 0
+	for i in 3:
+		g._simulate_month()
+	var h_on: int = g.state_hash()
+	g.est_verify = false
+	check("cache da estimativa: mesmo hash com e sem cache", h_off == h_on, "%d x %d" % [h_off, h_on])
+	check("cache da estimativa: nenhuma divergencia nos acertos", g.est_mismatch == 0, "%d divergencias" % g.est_mismatch)
+	check("cache da estimativa: houve acertos", g.est_hits > 0, "hits %d misses %d" % [g.est_hits, g.est_misses])
+	print("EST-CACHE hits=%d misses=%d mismatch=%d" % [g.est_hits, g.est_misses, g.est_mismatch])
+	# fora do mes o cache nunca vale: alterar o estado muda a estimativa na hora
+	var c: Country = g.countries[g.player_country]
+	var e0: int = int(g.estimate_monthly(c)["expense"])
+	c.debt += 100000
+	check("cache da estimativa: fora do mes sempre recalcula", int(g.estimate_monthly(c)["expense"]) >= e0)
+
+
+func _autosave_assincrono() -> void:
+	var hs: int = g.state_hash()
+	check("autosave assincrono: inicia com o mes fechado", g.autosave_async())
+	g.wait_autosave()
+	check("autosave assincrono: arquivo existe", FileAccess.file_exists(g.AUTOSAVE_PATH))
+	check("autosave assincrono: carrega com o mesmo hash", g.load_game(g.AUTOSAVE_PATH) and g.state_hash() == hs, "%d x %d" % [hs, g.state_hash()])

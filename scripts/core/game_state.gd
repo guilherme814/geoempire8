@@ -292,7 +292,7 @@ var _month_stage: int = -1
 var _month_running: bool = false   # true enquanto uma etapa do mês executa (proteção contra reentrada)
 var month_hook: Callable = Callable()   # só para testes: chamado ao fim da última etapa
 var _month_t0: int = 0
-var month_budget_us: int = 9000   # orçamento por quadro para o mês fatiado
+var month_budget_us: int = 6000   # orçamento por quadro para o mês fatiado (6 ms: devolve o quadro ao toque e à renderização)
 const SEMESTER_BUDGET_US := 40000 # no fechamento semestral o jogo está parado e avisa: usa mais CPU por quadro
 var semester_report: Dictionary = {}   # último balanço semestral (só leitura; fora do save e do hash)
 var _semester_closing: bool = false
@@ -3519,7 +3519,30 @@ func _check_outcome() -> Array:
 
 
 @warning_ignore("integer_division")
+## Cache de estimate_monthly: vale só DENTRO de uma etapa do mês (a mesma etapa chama o
+## cálculo várias vezes por país com o estado igual). Cada etapa/fatia invalida tudo; fora do
+## turno mensal (UI, comandos, testes) o cálculo é sempre novo.
+var est_cache_enabled: bool = true
+var est_verify: bool = false          # testes/diagnóstico: recalcula em cada acerto e confere
+var est_hits: int = 0
+var est_misses: int = 0
+var est_mismatch: int = 0
+var _est_active: bool = false
+var _econ_rev: int = 0
+var _est_cache: Dictionary = {}       # id do país -> [rev, impressão, resultado]
+
+
 func _month_run_stage(i: int) -> bool:
+	_econ_rev += 1
+	_est_cache.clear()
+	_est_active = est_cache_enabled
+	var done: bool = _month_run_stage_inner(i)
+	_est_active = false
+	_est_cache.clear()
+	return done
+
+
+func _month_run_stage_inner(i: int) -> bool:
 	match i:
 		0:
 			if _sub == 0:
@@ -5243,9 +5266,32 @@ func tech_gain(c: Country) -> int:
 const INFRA_UPKEEP_KINDS := ["hospital", "market", "dock", "library", "sanitation", "academy", "arsenal", "lab", "bank", "shipyard", "telegraph", "depot", "worksite", "warehouse", "housing", "city_hall", "station"]
 
 
+func _est_fingerprint(c: Country) -> int:
+	var h: int = 17
+	for v in [c.treasury, c.debt, c.tax_pct, c.stability, c.last_income, c.private_capital, c.mono_good,
+			c.sub_mask, c.nat_mask, c.budget_code, c.province_ids.size(), c.tariff, c.admin, c.research_pct]:
+		h = (h * 31 + int(v)) & 0x7fffffffffff
+	return h
+
+
 func estimate_monthly(c: Country) -> Dictionary:
 	var t_em: int = Time.get_ticks_usec()
+	var fp: int = 0
+	if _est_active:
+		fp = _est_fingerprint(c)
+		var ent: Variant = _est_cache.get(c.id)
+		if ent != null and int(ent[0]) == _econ_rev and int(ent[1]) == fp:
+			est_hits += 1
+			var cached: Dictionary = (ent[2] as Dictionary).duplicate(true)
+			if est_verify and str(_estimate_monthly_calc(c)) != str(cached):
+				est_mismatch += 1
+				Events.trace.emit("economia", "EST-CACHE divergente: %s (etapa %d)" % [c.tag, _month_stage])
+			PerfMonitor.acc("hot_estimate", t_em)
+			return cached
 	var res: Dictionary = _estimate_monthly_calc(c)
+	if _est_active:
+		est_misses += 1
+		_est_cache[c.id] = [_econ_rev, fp, res.duplicate(true)]
 	PerfMonitor.acc("hot_estimate", t_em)
 	return res
 
@@ -6928,6 +6974,7 @@ func load_state(d: Dictionary) -> bool:
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
+	wait_autosave()
 	finish_month()
 	var t0 := Time.get_ticks_usec()
 	# Gravação atômica: escreve num arquivo temporário e só então troca pelo definitivo; um
@@ -6974,6 +7021,7 @@ func latest_save_path() -> String:
 ## Autosave com rodízio de 2 arquivos: o anterior vira _prev (troca de nome, sem copiar), então
 ## nunca falta um save íntegro, mesmo se o app fechar no meio.
 func autosave() -> bool:
+	wait_autosave()
 	var had := FileAccess.file_exists(AUTOSAVE_PATH)
 	if had:
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(AUTOSAVE_PATH), ProjectSettings.globalize_path(AUTOSAVE_PREV))
@@ -6983,7 +7031,67 @@ func autosave() -> bool:
 	return ok
 
 
+var _autosave_task: int = -1
+var autosave_async_ms: float = 0.0   # tempo gasto na thread principal pela última gravação assíncrona
+
+
+## Autosave sem travar o jogo: a thread principal só tira uma cópia do estado (barata); a
+## conversão para JSON, a escrita e a troca atômica rodam num worker. Nunca com o mês pendente.
+func autosave_async() -> bool:
+	if month_pending() or Net.is_online():
+		return false
+	if _autosave_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_autosave_task):
+			return false   # a gravação anterior ainda não terminou: tenta no próximo trimestre
+		WorkerThreadPool.wait_for_task_completion(_autosave_task)
+		_autosave_task = -1
+	var t0 := Time.get_ticks_usec()
+	var snap: Dictionary = serialize_state().duplicate(true)
+	autosave_async_ms = float(Time.get_ticks_usec() - t0) / 1000.0
+	_autosave_task = WorkerThreadPool.add_task(_autosave_worker.bind(snap, AUTOSAVE_PATH, AUTOSAVE_PREV))
+	return true
+
+
+func wait_autosave() -> void:
+	if _autosave_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_autosave_task)
+		_autosave_task = -1
+
+
+func _autosave_worker(snap: Dictionary, path: String, prev: String) -> void:
+	var text := JSON.stringify(snap)
+	var tmp := path + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
+	if file == null:
+		call_deferred("_autosave_done", false, 0)
+		return
+	file.store_string(text)
+	var werr := file.get_error()
+	file.flush()
+	file.close()
+	if werr != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		call_deferred("_autosave_done", false, 0)
+		return
+	var gp := ProjectSettings.globalize_path(path)
+	var had := FileAccess.file_exists(path)
+	if had:
+		DirAccess.rename_absolute(gp, ProjectSettings.globalize_path(prev))
+	var rerr := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), gp)
+	if rerr != OK:
+		if had and not FileAccess.file_exists(path):
+			DirAccess.rename_absolute(ProjectSettings.globalize_path(prev), gp)
+		call_deferred("_autosave_done", false, 0)
+		return
+	call_deferred("_autosave_done", true, text.length() / 1024)
+
+
+func _autosave_done(ok: bool, kb: int) -> void:
+	Events.trace.emit("save", "Autosave assíncrono %s (%d KB; %.0f ms na thread principal)" % ["gravado" if ok else "FALHOU", kb, autosave_async_ms])
+
+
 func load_game(path: String = SAVE_PATH) -> bool:
+	wait_autosave()
 	var t0 := Time.get_ticks_usec()
 	if not FileAccess.file_exists(path):
 		Events.trace.emit("load", "Save inexistente: %s" % path)

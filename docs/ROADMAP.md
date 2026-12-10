@@ -223,3 +223,9 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Trocar de país e Carregar não passam por ele.
 - O painel Menu pausa a simulação enquanto aberto (offline).
 - Teste `_novo_jogo()`: 1836 de novo, estado limpo, mesmo hash inicial em duas campanhas, save/load.
+
+## v0.80.4 — Desempenho: etapas 2 e 3 do diagnóstico
+- Orçamento do mês fatiado: 6 ms/quadro.
+- Cache de `estimate_monthly` válido só dentro de cada etapa do mês (invalidado a cada etapa/fatia); teste compara hash com e sem cache e confere cada acerto (`est_verify`).
+- `autosave_async()` (worker) no trimestre; saída para segundo plano continua síncrona.
+- Painel de economia montado em etapas fora da árvore, com troca atômica.

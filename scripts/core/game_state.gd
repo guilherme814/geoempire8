@@ -2910,7 +2910,7 @@ func _semester_close() -> void:
 	_semester_closing = false
 	if not rep["player"].is_empty():
 		var txt: String = EconSemester.summary_text(rep["player"], year, half)
-		Events.trace("economia", txt + " | mundo: %d países, %d estagnados, %d em contração, %d em déficit real" % [rep["countries"], rep["stagnant"], rep["contracting"], rep["deficit"]])
+		Events.trace.emit("economia", txt + " | mundo: %d países, %d estagnados, %d em contração, %d em déficit real" % [rep["countries"], rep["stagnant"], rep["contracting"], rep["deficit"]])
 		Events.notice.emit(txt)
 	Events.semester_closed.emit(rep)
 

@@ -3558,6 +3558,12 @@ func _perf_equivalencia() -> void:
 			ref_jobs += p.jobs_of(str(kind), p.building_level(str(kind)))
 		if p.total_jobs() != ref_jobs:
 			bad_jobs += 1
+		var lv0: Dictionary = p._extraction_levels()
+		var ref_lv := 0
+		for kind in Province.JOBS_PER_LEVEL.keys():
+			ref_lv += p.jobs_of(str(kind), int(lv0[kind]) if lv0.has(kind) else p.building_level(str(kind)))
+		if p.total_jobs(lv0) != ref_lv:
+			bad_jobs += 1
 		var lv: Dictionary = p._extraction_levels()
 		var price: int = Province.RESOURCE_PRICE.get(p.resource_type, 10)
 		var extra: int = p._side_timber_for(lv) * Province.base_price("timber") * p.price_of("timber") / 10000
@@ -3565,6 +3571,39 @@ func _perf_equivalencia() -> void:
 		if p.production() != ref_prod:
 			bad_prod += 1
 		n += 1
+	# Estresse: injeta construcoes variadas (extras, fabrica, oficina, quartel) e compara; restaura em seguida.
+	var kinds: Array = Province.EXTRA_KINDS.duplicate()
+	var facs: Array = Province.FACTORIES.keys()
+	var stress_bad := 0
+	var stress_n := 0
+	for i in range(mini(60, g.provinces.size())):
+		var q: Province = g.provinces[i]
+		var o_bld: Dictionary = q.bld.duplicate()
+		var o_f: String = q.factory
+		var o_fl: int = q.factory_level
+		var o_w: int = q.workshop
+		var o_b: int = q.barracks
+		for k in range(1 + i % 5):
+			q.set_building_level(str(kinds[(i * 7 + k * 3) % kinds.size()]), 1 + (i + k) % 4)
+		q.set_building_level(str(facs[i % facs.size()]), 1 + i % 3)
+		q.set_building_level("workshop", i % 3)
+		q.set_building_level("barracks", i % 2)
+		var rj := 0
+		for kind in Province.JOBS_PER_LEVEL.keys():
+			rj += q.jobs_of(str(kind), q.building_level(str(kind)))
+		var lvq: Dictionary = q._extraction_levels()
+		var rl := 0
+		for kind in Province.JOBS_PER_LEVEL.keys():
+			rl += q.jobs_of(str(kind), int(lvq[kind]) if lvq.has(kind) else q.building_level(str(kind)))
+		if q.total_jobs() != rj or q.total_jobs(lvq) != rl:
+			stress_bad += 1
+		stress_n += 1
+		q.bld = o_bld
+		q.factory = o_f
+		q.factory_level = o_fl
+		q.workshop = o_w
+		q.barracks = o_b
+	check("perf: total_jobs identico com construcoes injetadas em %d provincias" % stress_n, stress_bad == 0 and stress_n > 0, "%d diferencas" % stress_bad)
 	check("perf: total_jobs identico a formula antiga em %d provincias" % n, bad_jobs == 0 and n > 0, "%d diferencas" % bad_jobs)
 	check("perf: production() identico a formula antiga em %d provincias" % n, bad_prod == 0, "%d diferencas" % bad_prod)
 

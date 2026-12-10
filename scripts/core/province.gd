@@ -390,11 +390,21 @@ func jobs_of(kind: String, lv: int) -> int:
 
 ## Total de vagas da província; `lv` (opcional) troca os níveis de extração (para prever obras).
 func total_jobs(lv: Dictionary = {}) -> int:
+	# Equivalente ao laco sobre todo JOBS_PER_LEVEL (nivel 0 => 0 vagas), mas visita so o que pode ter nivel > 0:
+	# os niveis forcados em `lv`, as construcoes extras em `bld`, a fabrica atual, oficina e quartel.
+	# Mesma precedencia de building_level/set_building_level (fabrica > extra > oficina > quartel; classes disjuntas).
 	var n := 0
-	for kind in JOBS_PER_LEVEL:
-		var level: int = int(lv[kind]) if lv.has(kind) else building_level(kind)
-		if level > 0:   # nivel 0 => 0 vagas (jobs_of ja devolvia 0): evita ~38 chamadas por conta
-			n += jobs_of(kind, level)
+	for kind in lv:
+		n += jobs_of(kind, int(lv[kind]))
+	for kind in bld:
+		if not lv.has(kind) and EXTRA_KINDS.has(kind):
+			n += jobs_of(kind, int(bld[kind]))
+	if factory != "" and FACTORIES.has(factory) and not lv.has(factory):
+		n += jobs_of(factory, factory_level)
+	if not lv.has("workshop"):
+		n += jobs_of("workshop", workshop)
+	if not lv.has("barracks"):
+		n += jobs_of("barracks", barracks)
 	return n
 
 

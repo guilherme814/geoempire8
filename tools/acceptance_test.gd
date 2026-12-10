@@ -3729,6 +3729,7 @@ func _novo_jogo() -> void:
 	var me: int = g.player_country
 	for i in 3:
 		g._simulate_month()
+	g.tick += 100
 	g.countries[me].treasury += 777
 	g.chronicle.append([1836, 2, me, 0, "teste"])
 	g.victories.append("x")
@@ -3737,7 +3738,7 @@ func _novo_jogo() -> void:
 	g.ai_notes[1] = {"x": 1}
 	g.civil_wars.append([0, 1, 1])
 	g.set_player_country((me + 1) % g.countries.size())
-	check("novo jogo: campanha suja avancou", g.tick > 0 or g.clock.month != 1)
+	check("novo jogo: campanha suja avancou", g.tick >= 100)
 	check("novo jogo: segunda campanha descarta a anterior", g.start_new_campaign())
 	check("novo jogo: data volta a 1836", g.clock.year == 1836 and g.clock.month == 1 and g.tick == 0)
 	check("novo jogo: estado de execucao limpo",

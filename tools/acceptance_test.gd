@@ -720,7 +720,6 @@ func run_all() -> void:
 	_ged_detectores()
 	_money()
 	_novo_jogo()
-	_cache_estimativa()
 	_autosave_assincrono()
 
 
@@ -3759,35 +3758,6 @@ func _novo_jogo() -> void:
 	var hs: int = g.state_hash()
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	check("novo jogo: save/load funciona", g.load_state(blob) and g.state_hash() == hs)
-
-
-## Cache de estimate_monthly dentro das etapas do mês: mesmo resultado, só mais rápido.
-func _cache_estimativa() -> void:
-	g.start_new_campaign()
-	var base: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
-	g.est_cache_enabled = false
-	for i in 3:
-		g._simulate_month()
-	var h_off: int = g.state_hash()
-	g.load_state(base)
-	g.est_cache_enabled = true
-	g.est_verify = true
-	g.est_hits = 0
-	g.est_misses = 0
-	g.est_mismatch = 0
-	for i in 3:
-		g._simulate_month()
-	var h_on: int = g.state_hash()
-	g.est_verify = false
-	check("cache da estimativa: mesmo hash com e sem cache", h_off == h_on, "%d x %d" % [h_off, h_on])
-	check("cache da estimativa: nenhuma divergencia nos acertos", g.est_mismatch == 0, "%d divergencias" % g.est_mismatch)
-	check("cache da estimativa: houve acertos", g.est_hits > 0, "hits %d misses %d" % [g.est_hits, g.est_misses])
-	print("EST-CACHE hits=%d misses=%d mismatch=%d hits_por_etapa=%s ruins_por_etapa=%s" % [g.est_hits, g.est_misses, g.est_mismatch, str(g.est_hits_by_stage), str(g.est_bad_by_stage)])
-	# fora do mes o cache nunca vale: alterar o estado muda a estimativa na hora
-	var c: Country = g.countries[g.player_country]
-	var e0: int = int(g.estimate_monthly(c)["expense"])
-	c.debt += 100000
-	check("cache da estimativa: fora do mes sempre recalcula", int(g.estimate_monthly(c)["expense"]) >= e0)
 
 
 func _autosave_assincrono() -> void:

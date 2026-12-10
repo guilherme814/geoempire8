@@ -226,6 +226,6 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 
 ## v0.80.4 — Desempenho: etapas 2 e 3 do diagnóstico
 - Orçamento do mês fatiado: 6 ms/quadro.
-- Cache de `estimate_monthly` válido só dentro de cada etapa do mês (invalidado a cada etapa/fatia); teste compara hash com e sem cache e confere cada acerto (`est_verify`).
+- Cache de `estimate_monthly` TESTADO E DESCARTADO: dentro de uma etapa não há repetição (0 acertos); valendo o mês inteiro, só 21% dos cálculos repetiam e 26 de 169 acertos divergiam (etapas 8 e 9 alteram o estado entre chamadas), mudando o hash. Reduzir chamadas exige reestruturar as etapas 8/9.
 - `autosave_async()` (worker) no trimestre; saída para segundo plano continua síncrona.
 - Painel de economia montado em etapas fora da árvore, com troca atômica.

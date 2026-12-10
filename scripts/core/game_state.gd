@@ -3519,37 +3519,8 @@ func _check_outcome() -> Array:
 
 
 @warning_ignore("integer_division")
-## Cache de estimate_monthly: vale só DENTRO de uma etapa do mês (a mesma etapa chama o
-## cálculo várias vezes por país com o estado igual). Cada etapa/fatia invalida tudo; fora do
-## turno mensal (UI, comandos, testes) o cálculo é sempre novo.
-var est_cache_enabled: bool = true
-var est_verify: bool = false          # testes/diagnóstico: recalcula em cada acerto e confere
-var est_hits: int = 0
-var est_misses: int = 0
-var est_mismatch: int = 0
-var _est_active: bool = false
-var _econ_rev: int = 0
-var _est_cache: Dictionary = {}       # id do país -> [rev, impressão, resultado]
-
-
-## Etapas que alteram o que a estimativa lê (províncias, preços, leis, obras): invalidam o cache.
-const EST_INVALIDATING_STAGES: Array = []
-var _est_stage: int = -1
-var est_hits_by_stage: Dictionary = {}
-var est_bad_by_stage: Dictionary = {}
-
-
 func _month_run_stage(i: int) -> bool:
-	if i in EST_INVALIDATING_STAGES or (i == 0 and _sub == 0):
-		_econ_rev += 1
-		_est_cache.clear()
-	_est_active = est_cache_enabled
-	_est_stage = i
-	var done: bool = _month_run_stage_inner(i)
-	_est_active = false
-	if i == 14 and done:
-		_est_cache.clear()
-	return done
+	return _month_run_stage_inner(i)
 
 
 func _month_run_stage_inner(i: int) -> bool:
@@ -5276,34 +5247,9 @@ func tech_gain(c: Country) -> int:
 const INFRA_UPKEEP_KINDS := ["hospital", "market", "dock", "library", "sanitation", "academy", "arsenal", "lab", "bank", "shipyard", "telegraph", "depot", "worksite", "warehouse", "housing", "city_hall", "station"]
 
 
-func _est_fingerprint(c: Country) -> int:
-	var h: int = 17
-	for v in [c.treasury, c.debt, c.tax_pct, c.stability, c.last_income, c.private_capital, c.mono_good,
-			c.sub_mask, c.nat_mask, c.budget_code, c.province_ids.size(), c.tariff, c.admin, c.research_pct]:
-		h = (h * 31 + int(v)) & 0x7fffffffffff
-	return h
-
-
 func estimate_monthly(c: Country) -> Dictionary:
 	var t_em: int = Time.get_ticks_usec()
-	var fp: int = 0
-	if _est_active:
-		fp = _est_fingerprint(c)
-		var ent: Variant = _est_cache.get(c.id)
-		if ent != null and int(ent[0]) == _econ_rev and int(ent[1]) == fp:
-			est_hits += 1
-			est_hits_by_stage[_est_stage] = int(est_hits_by_stage.get(_est_stage, 0)) + 1
-			var cached: Dictionary = (ent[2] as Dictionary).duplicate(true)
-			if est_verify and str(_estimate_monthly_calc(c)) != str(cached):
-				est_mismatch += 1
-				est_bad_by_stage[_est_stage] = int(est_bad_by_stage.get(_est_stage, 0)) + 1
-				Events.trace.emit("economia", "EST-CACHE divergente: %s (etapa %d)" % [c.tag, _month_stage])
-			PerfMonitor.acc("hot_estimate", t_em)
-			return cached
 	var res: Dictionary = _estimate_monthly_calc(c)
-	if _est_active:
-		est_misses += 1
-		_est_cache[c.id] = [_econ_rev, fp, res.duplicate(true)]
 	PerfMonitor.acc("hot_estimate", t_em)
 	return res
 

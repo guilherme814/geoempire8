@@ -1,8 +1,13 @@
 {
- "version": "0.82.6",
- "title": "Realce do país selecionado",
- "body": "Ao tocar numa província, o contorno do país dono ganha uma borda dourada, para dar foco ao ator selecionado. É só desenho.",
+ "version": "0.82.7",
+ "title": "Centros administrativos na barra lateral",
+ "body": "A barra lateral passou de 11 botões para 7 entradas. Economia (Orçamento, Mercado, Obras) e Governo (Governantes, Leis, Pesquisa) abrem submenus. Militar, Diplomacia, População, Mapa e Menu continuam diretos. As janelas e as regras são as mesmas de antes.",
  "history": [
+  {
+   "version": "0.82.6",
+   "title": "Realce do país selecionado",
+   "body": "Ao tocar numa província, o contorno do país dono ganha uma borda dourada, para dar foco ao ator selecionado. É só desenho."
+  },
   {
    "version": "0.82.5",
    "title": "Navios no mar e diagnóstico de render",

@@ -435,6 +435,9 @@ func _set_chip(key: String, value: String, sub: String, sub_color: Color = UIKit
 	s.add_theme_color_override("font_color", sub_color)
 
 
+var _center_subs: Array = []   # submenus dos centros: {box, keys}
+
+
 func _build_sidebar() -> void:
 	var panel := PanelContainer.new()
 	panel.offset_left = MARGIN
@@ -463,27 +466,56 @@ func _build_sidebar() -> void:
 	fold.pressed.connect(func():
 		scroll.visible = not scroll.visible
 		fold.text = "‹ Recolher" if scroll.visible else "› Painéis")
-	var defs: Array = [
-		["politics", "scales", "Política: classes sociais e ideologias", "Sociedade"],
-		["leaders", "crown", "Governantes: líder atual e sucessores", "Governo"],
-		["laws", "scroll", "Leis: estrutura de poder, economia e direitos", "Leis"],
-		["diplo", "flag", "Diplomacia: relações, alianças, guerra, paz e vassalos", "Diplomacia"],
-		["war", "sword", "Guerra: exércitos, conflitos em curso e logística", "Guerra"],
-		["tech", "bulb", "Pesquisa: tecnologia, financiamento e desbloqueios", "Pesquisa"],
-		["eco", "coin", "Economia: orçamento e impostos", "Economia"],
-		["market", "bars", "Mercado: oferta, demanda e preços", "Mercado"],
-		["works", "hammer", "Obras: fila de construção, capacidade e prioridades", "Obras"],
-		["map", "globe", "Modo do mapa", "Mapa"],
-		["menu", "menu", "Menu: salvar, carregar e trocar de país", "Menu"],
+	# Centros administrativos (PDF de reestruturação da HUD): em vez de 11 botões soltos, 7 entradas;
+	# cada centro com mais de uma janela abre um submenu. As janelas e as regras são as mesmas de antes.
+	var centers: Array = [
+		{"name": "Economia", "icon": "coin", "tip": "Centro de Economia: orçamento, mercado e obras",
+			"subs": [["eco", "coin", "Economia: orçamento e impostos", "Orçamento"],
+				["market", "bars", "Mercado: oferta, demanda e preços", "Mercado"],
+				["works", "hammer", "Obras: fila de construção, capacidade e prioridades", "Obras"]]},
+		{"name": "Militar", "icon": "sword", "tip": "Guerra: exércitos, conflitos em curso e logística", "key": "war"},
+		{"name": "Diplomacia", "icon": "flag", "tip": "Diplomacia: relações, alianças, guerra, paz e vassalos", "key": "diplo"},
+		{"name": "Governo", "icon": "crown", "tip": "Centro de Governo: líder, leis e pesquisa",
+			"subs": [["leaders", "crown", "Governantes: líder atual e sucessores", "Governantes"],
+				["laws", "scroll", "Leis: estrutura de poder, economia e direitos", "Leis"],
+				["tech", "bulb", "Pesquisa: tecnologia, financiamento e desbloqueios", "Pesquisa"]]},
+		{"name": "População", "icon": "scales", "tip": "Política: classes sociais e ideologias", "key": "politics"},
+		{"name": "Mapa", "icon": "globe", "tip": "Modo do mapa", "key": "map"},
+		{"name": "Menu", "icon": "menu", "tip": "Menu: salvar, carregar e trocar de país", "key": "menu"},
 	]
-	for d in defs:
-		var key: String = d[0]
-		var b := UIKit.caption_button(str(d[1]), str(d[3]), bsz, "DockButton")
-		b.tooltip_text = str(d[2])
-		b.toggle_mode = key != "map"
-		b.pressed.connect(_on_side_pressed.bind(key))
-		col.add_child(b)
-		_side_btns[key] = b
+	for c in centers:
+		if c.has("key"):
+			var key: String = str(c["key"])
+			var b := UIKit.caption_button(str(c["icon"]), str(c["name"]), bsz, "DockButton")
+			b.tooltip_text = str(c["tip"])
+			b.toggle_mode = key != "map"
+			b.pressed.connect(_on_side_pressed.bind(key))
+			col.add_child(b)
+			_side_btns[key] = b
+			continue
+		var head := UIKit.caption_button(str(c["icon"]), str(c["name"]), bsz, "DockButton")
+		head.tooltip_text = str(c["tip"])
+		col.add_child(head)
+		var sub := VBoxContainer.new()
+		sub.add_theme_constant_override("separation", 6)
+		sub.visible = false
+		col.add_child(sub)
+		var keys: Array = []
+		for d in c["subs"]:
+			var skey: String = d[0]
+			var sb := UIKit.caption_button(str(d[1]), str(d[3]), Vector2(bsz.x, bsz.y * 0.85), "DockButton")
+			sb.tooltip_text = str(d[2])
+			sb.toggle_mode = true
+			sb.pressed.connect(_on_side_pressed.bind(skey))
+			sub.add_child(sb)
+			_side_btns[skey] = sb
+			keys.append(skey)
+		head.pressed.connect(func():
+			for g in _center_subs:
+				if g["box"] != sub:
+					(g["box"] as VBoxContainer).visible = false
+			sub.visible = not sub.visible)
+		_center_subs.append({"box": sub, "keys": keys})
 
 
 func _build_side_list() -> void:
@@ -1045,6 +1077,10 @@ func _toggle_window(key: String) -> void:
 		var sb: Button = _side_btns.get(k)
 		if sb != null:
 			sb.set_pressed_no_signal(_windows[k].visible)
+	for g in _center_subs:
+		for k in g["keys"]:
+			if _windows[k].visible:
+				(g["box"] as VBoxContainer).visible = true
 	if not opening:
 		_refresh_windows()
 		Events.trace.emit("ui", "Painel '%s' fechado" % key)

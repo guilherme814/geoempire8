@@ -275,3 +275,8 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Realce do país selecionado (contorno externo dourado de 2,5 px), só desenho em `map_view`.
 - Já existiam no código: rótulos com contorno e LOD por zoom, grade náutica, nomes de oceano, aro costeiro duplo e 9 modos de mapa.
 - Pendentes: escurecer o resto do globo, estreitos clicáveis, barra de 5 modos com badges de obra, ícone de pincel na barra inferior, pool de tooltips, pulso de toque.
+
+## v0.82.7 — HUD: centros administrativos (1a fatia)
+- Barra lateral agrupada em 7 entradas; submenus para Economia e Governo. Mesmas janelas, mesmos comandos (`submit_command`), nenhuma regra na interface.
+- Do PDF da HUD ficam pendentes: janela unica por centro com abas internas, Centro Militar integrado (substituir painel de exercito e lista lateral), top bar enxuta (PIB, saldo, estabilidade, prestigio), pool de tooltips.
+- Do PDF do mapa: o jogo nao usa arquivos de fonte (fonte padrao), entao MSDF nao se aplica; relevo (hillshade), batimetria, shader unico, clustering de fichas militares e camadas Z ficam pendentes.

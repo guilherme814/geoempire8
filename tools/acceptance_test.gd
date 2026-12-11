@@ -730,6 +730,7 @@ func run_all() -> void:
 	_fase1_ui()
 	_navios_e_render()
 	_visual_a()
+	_centros_hud()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4041,3 +4042,12 @@ func _visual_a() -> void:
 	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
 	check("mapa: realce do pais selecionado existe e reage a province_selected", mv.contains("func _rebuild_selection_outline") and mv.contains("Events.province_selected.connect(_on_selection_for_outline)"))
 	check("mapa: o realce nao escreve no estado", not mv.contains("Game.submit_command") and not mv.contains("Game.apply_command"))
+
+
+## Centros administrativos da HUD: so navegacao; todas as janelas antigas continuam alcancaveis.
+func _centros_hud() -> void:
+	var h: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	for k in ["eco", "market", "works", "war", "diplo", "leaders", "laws", "tech", "politics", "map", "menu"]:
+		check("hud: janela '%s' continua acessivel pelos centros" % k, h.contains("\"%s\"" % k) and (h.contains("[\"%s\", \"" % k) or h.contains("\"key\": \"%s\"" % k)))
+	check("hud: centros agrupam janelas em submenus", h.contains("var _center_subs") and h.contains("Centro de Economia") and h.contains("Centro de Governo"))
+	check("hud: acoes continuam por submit_command", h.contains("Game.submit_command(Cmd."))

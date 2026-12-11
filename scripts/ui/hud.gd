@@ -79,6 +79,9 @@ var _density := 0
 var _fit_busy := false
 var _fit_last_ms := 0
 const LOW_PRIORITY_CHIPS := ["lit", "sol", "tech"]
+## Indicadores que saíram da barra superior (PDF da HUD: só PIB, saldo, estabilidade e prestígio).
+## Continuam sendo atualizados e aparecem nos centros.
+const HIDDEN_CHIPS := ["pop", "lit", "sol", "tech", "pov", "works", "army"]
 const KEEP_SUB := ["gold"]
 var _flag: FlagRect
 var _country_label: Label
@@ -316,6 +319,7 @@ func _build_top_bar() -> void:
 	var sep := VSeparator.new()
 	row.add_child(sep)
 
+	_add_chip(row, "gdp", "bars", "PIB mensal (valor agregado) e crescimento")
 	_add_chip(row, "gold", "coin", "Tesouro e saldo mensal")
 	_add_chip(row, "pop", "people", "População total")
 	_add_chip(row, "lit", "book", "Alfabetização: aumenta a arrecadação e a pesquisa")
@@ -325,6 +329,7 @@ func _build_top_bar() -> void:
 	_add_chip(row, "army", "sword", "Regimentos e mão de obra disponível")
 	_add_chip(row, "pov", "tent", "Miséria: % da população pobre. Alimenta o socialismo e a agitação")
 	_add_chip(row, "works", "hammer", "Obras na fila e uso da capacidade do setor de obras")
+	_add_chip(row, "prest", "crown", "Prestígio: posição entre as maiores economias")
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -362,7 +367,7 @@ func _set_density(d: int) -> void:
 	_density = d
 	for k in _chips.keys():
 		var ch: Dictionary = _chips[k]
-		(ch["box"] as Control).visible = not (d >= 2 and LOW_PRIORITY_CHIPS.has(k))
+		(ch["box"] as Control).visible = not HIDDEN_CHIPS.has(k) and not (d >= 2 and LOW_PRIORITY_CHIPS.has(k))
 		(ch["sub"] as Control).visible = d == 0 or KEEP_SUB.has(k)
 	_top_row.add_theme_constant_override("separation", 14 if d == 0 else (9 if d == 1 else 7))
 	_country_label.custom_minimum_size.x = 190.0 if d == 0 else (150.0 if d == 1 else 120.0)
@@ -445,6 +450,7 @@ func _build_sidebar() -> void:
 	_body.add_child(panel)
 	_blockers.append(panel)
 	_dock_panel = panel
+	panel.visible = false   # a navegação agora é o dock inferior com os 6 centros
 	panel.resized.connect(_place_info_panel)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 6)
@@ -586,7 +592,7 @@ func _build_dock() -> void:
 	box.anchor_right = 0.5
 	box.anchor_top = 1.0
 	box.anchor_bottom = 1.0
-	var dock_half := minf(290.0, get_viewport().get_visible_rect().size.x * 0.4)
+	var dock_half := minf(340.0, get_viewport().get_visible_rect().size.x * 0.46)
 	box.offset_left = -dock_half
 	box.offset_right = dock_half
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -626,6 +632,98 @@ func _build_dock() -> void:
 		b.pressed.connect(_on_build_tab_pressed.bind(tab))
 		row.add_child(b)
 		_build_tab_btns[tab] = b
+	_dock_tab_row = row
+	row.visible = false   # as abas de construção só aparecem com uma província sua selecionada
+	_build_center_dock(box)
+
+
+## Dock inferior com os 6 centros administrativos (A-F). Cada botão abre a janela do centro; os centros
+## com mais de uma janela mostram uma fileira de atalhos acima do dock. Só navegação: nenhuma regra aqui.
+const CENTERS := [
+	{"id": "eco", "icon": "coin", "label": "A. ECONOMIA", "subs": [["eco", "Orçamento"], ["market", "Mercado"], ["works", "Obras"]]},
+	{"id": "mil", "icon": "sword", "label": "B. MILITAR", "key": "war"},
+	{"id": "dip", "icon": "flag", "label": "C. DIPLOMACIA", "key": "diplo"},
+	{"id": "gov", "icon": "crown", "label": "D. GOVERNO", "subs": [["leaders", "Governantes"], ["laws", "Leis"], ["tech", "Pesquisa"]]},
+	{"id": "pop", "icon": "scales", "label": "E. POPULAÇÃO", "key": "politics"},
+	{"id": "map", "icon": "globe", "label": "F. MAPA", "key": "map"},
+]
+var _dock_tab_row: HBoxContainer
+var _center_row: HBoxContainer
+var _center_sub_row: HBoxContainer
+var _center_btns: Dictionary = {}      # id -> Button
+var _center_open: String = ""
+
+
+func _build_center_dock(box: VBoxContainer) -> void:
+	_center_sub_row = HBoxContainer.new()
+	_center_sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_center_sub_row.add_theme_constant_override("separation", 6)
+	_center_sub_row.visible = false
+	box.add_child(_center_sub_row)
+	_center_row = HBoxContainer.new()
+	_center_row.add_theme_constant_override("separation", 6)
+	box.add_child(_center_row)
+	var h: float = UiLayout.dock_button_h(get_viewport().get_visible_rect().size.y)
+	for c in CENTERS:
+		var b := UIKit.caption_button(str(c["icon"]), str(c["label"]), Vector2(84, h + 10.0), "DockButton")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_on_center_pressed.bind(str(c["id"])))
+		_center_row.add_child(b)
+		_center_btns[str(c["id"])] = b
+
+
+func _center_def(id: String) -> Dictionary:
+	for c in CENTERS:
+		if str(c["id"]) == id:
+			return c
+	return {}
+
+
+func _on_center_pressed(id: String) -> void:
+	var c: Dictionary = _center_def(id)
+	if c.is_empty():
+		return
+	if c.has("key"):
+		_close_center_sub()
+		_on_side_pressed(str(c["key"]))
+		return
+	# Centro com submenu: abre/fecha a fileira de atalhos.
+	if _center_open == id:
+		_close_center_sub()
+		return
+	_center_open = id
+	UIKit.clear(_center_sub_row)
+	for d in c["subs"]:
+		var sb := UIKit.button(str(d[1]), Vector2(110, 46), "DockButton")
+		sb.pressed.connect(_on_center_sub_pressed.bind(str(d[0])))
+		_center_sub_row.add_child(sb)
+	_center_sub_row.visible = true
+
+
+func _on_center_sub_pressed(key: String) -> void:
+	_close_center_sub()
+	_on_side_pressed(key)
+
+
+func _close_center_sub() -> void:
+	_center_open = ""
+	if _center_sub_row != null:
+		_center_sub_row.visible = false
+
+
+## As abas de construção só fazem sentido com uma província sua selecionada (ou pintando obras).
+func _sync_build_row() -> void:
+	if _dock_tab_row == null:
+		return
+	var mine := false
+	if _selected >= 0 and _selected < Game.provinces.size():
+		mine = Game.provinces[_selected].owner_id == Game.player_country
+	mine = mine or _paint_kind != ""
+	_dock_tab_row.visible = mine
+	if not mine and _build_tab != "":
+		_build_tab = ""
+		for t in _build_tab_btns.keys():
+			(_build_tab_btns[t] as Button).set_pressed_no_signal(false)
 
 
 func _on_build_tab_pressed(tab: String) -> void:
@@ -771,6 +869,7 @@ func _paint_banner() -> void:
 
 
 func _refresh_build_panel() -> void:
+	_sync_build_row()
 	for t in _build_tab_btns.keys():
 		_build_tab_btns[t].set_pressed_no_signal(t == _build_tab)
 	_build_panel.visible = _build_tab != ""
@@ -2780,13 +2879,13 @@ func _build_info_panel() -> void:
 func _place_info_panel() -> void:
 	if _info_panel == null or _dock_panel == null:
 		return
-	var left: float = _dock_panel.position.x + _dock_panel.size.x + MARGIN
+	var left: float = MARGIN if not _dock_panel.visible else _dock_panel.position.x + _dock_panel.size.x + MARGIN
 	var w: float = _info_panel.offset_right - _info_panel.offset_left
 	_info_panel.offset_left = left
 	_info_panel.offset_right = left + w
 	# Se o cartão invade horizontalmente a barra inferior (Governo/Recursos/...), sobe acima dela.
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var dock_left: float = vp.x * 0.5 - minf(290.0, vp.x * 0.4) - _inset.x
+	var dock_left: float = vp.x * 0.5 - minf(340.0, vp.x * 0.46) - _inset.x
 	var lift: float = 0.0
 	if left + w > dock_left:
 		lift = UiLayout.dock_button_h(vp.y) + 14.0
@@ -3082,6 +3181,33 @@ func _refresh_all() -> void:
 	_on_map_mode_changed(map_view.mode if map_view != null else 0)
 
 
+var _top_gdp_stamp: int = -1
+var _top_gdp_val: int = 0
+var _top_gdp_growth: int = 0
+var _top_rank: int = 0
+
+
+## PIB e prestígio da barra superior: recalculados uma vez por mês (o ranking já é cacheado por mês).
+func _refresh_top_gdp(c: Country) -> void:
+	var stamp: int = Game.clock.year * 12 + Game.clock.month
+	if stamp != _top_gdp_stamp or _top_gdp_stamp < 0:
+		_top_gdp_stamp = stamp
+		var t0: int = PerfMonitor.begin()
+		var r: Dictionary = EconomyManager.country_report(Game, c.id)
+		_top_gdp_val = int(r.get("gdp_nominal", 0))
+		var hist: Array = EconomyManager.get_history(c.id)
+		_top_gdp_growth = int(hist.back().get("gdp_growth_pct", 0)) if not hist.is_empty() else 0
+		_top_rank = 0
+		var ranking: Array = _ranking_cached()
+		for i in ranking.size():
+			if int(ranking[i]["id"]) == c.id:
+				_top_rank = i + 1
+				break
+		PerfMonitor.record("top_gdp", t0)
+	_set_chip("gdp", Money.fmt(_top_gdp_val), "%+d%% no mês" % _top_gdp_growth, HudFormat.signed_color(_top_gdp_growth))
+	_set_chip("prest", "#%d" % _top_rank if _top_rank > 0 else "—", "maiores economias")
+
+
 func _refresh_top() -> void:
 	_check_top_overflow.call_deferred()
 	var c := Game.countries[Game.player_country]
@@ -3093,6 +3219,7 @@ func _refresh_top() -> void:
 	var e := Game.estimate_monthly(c)
 	var net: int = int(e["income"]) - int(e["expense"])
 	_set_chip("gold", Money.fmt(c.treasury), "%s/mês" % Money.signed(net), UIKit.POS if net >= 0 else UIKit.NEG, UIKit.NEG if c.treasury < 0 else UIKit.TEXT)
+	_refresh_top_gdp(c)
 	_set_chip("pop", _fmt_pop(Game.population_of(c)), "habitantes")
 	_set_chip("lit", "%d,%d%%" % [c.literacy / 10, c.literacy % 10], "alfabetização")
 	_set_chip("sol", "%.1f" % (float(Game.standard_of_living_x10(c, e)) / 10.0), "padrão de vida")

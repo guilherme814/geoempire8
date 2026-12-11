@@ -280,3 +280,9 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Barra lateral agrupada em 7 entradas; submenus para Economia e Governo. Mesmas janelas, mesmos comandos (`submit_command`), nenhuma regra na interface.
 - Do PDF da HUD ficam pendentes: janela unica por centro com abas internas, Centro Militar integrado (substituir painel de exercito e lista lateral), top bar enxuta (PIB, saldo, estabilidade, prestigio), pool de tooltips.
 - Do PDF do mapa: o jogo nao usa arquivos de fonte (fonte padrao), entao MSDF nao se aplica; relevo (hillshade), batimetria, shader unico, clustering de fichas militares e camadas Z ficam pendentes.
+
+## v0.83.0 — HUD fase 1 (dock de centros, barra superior enxuta)
+- Dock inferior A-F; barra lateral escondida (codigo mantido para o estado das janelas).
+- Barra superior: PIB (+crescimento), tesouro/saldo, estabilidade e prestigio (posicao no ranking do PIB, calculado 1x/mes). Demais indicadores ficam fora da barra.
+- Abas de construcao contextuais (provincia propria selecionada ou pintura ativa).
+- Proximas: Centro de Economia em gaveta lateral com abas (fase 2); mapa vivo (fase 3).

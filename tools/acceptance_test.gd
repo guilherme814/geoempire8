@@ -731,6 +731,7 @@ func run_all() -> void:
 	_navios_e_render()
 	_visual_a()
 	_centros_hud()
+	_dock_centros()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4051,3 +4052,13 @@ func _centros_hud() -> void:
 		check("hud: janela '%s' continua acessivel pelos centros" % k, h.contains("\"%s\"" % k) and (h.contains("[\"%s\", \"" % k) or h.contains("\"key\": \"%s\"" % k)))
 	check("hud: centros agrupam janelas em submenus", h.contains("var _center_subs") and h.contains("Centro de Economia") and h.contains("Centro de Governo"))
 	check("hud: acoes continuam por submit_command", h.contains("Game.submit_command(Cmd."))
+
+
+## Dock inferior com os 6 centros e barra superior enxuta (so navegacao e leitura).
+func _dock_centros() -> void:
+	var h: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	for lb in ["A. ECONOMIA", "B. MILITAR", "C. DIPLOMACIA", "D. GOVERNO", "E. POPULAÇÃO", "F. MAPA"]:
+		check("hud: dock tem o centro '%s'" % lb, h.contains("\"label\": \"%s\"" % lb))
+	check("hud: barra superior so mostra PIB, saldo, estabilidade e prestigio", h.contains("const HIDDEN_CHIPS") and h.contains("_add_chip(row, \"prest\"") and h.contains("_add_chip(row, \"gdp\""))
+	check("hud: abas de construcao so com provincia propria", h.contains("func _sync_build_row"))
+	check("hud: centros so navegam (sem escrita de estado)", not h.contains("Game.countries[Game.player_country].treasury ="))

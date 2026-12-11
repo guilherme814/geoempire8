@@ -722,6 +722,7 @@ func run_all() -> void:
 	_novo_jogo()
 	_autosave_assincrono()
 	_novidades_ui()
+	_diplomacia_realista()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -3778,3 +3779,39 @@ func _novidades_ui() -> void:
 	check("novidades: changelog embutido na versao do projeto", typeof(fb) == TYPE_DICTIONARY and str((fb as Dictionary).get("version", "")) == ver, ver)
 	var sp: String = FileAccess.get_file_as_string("res://scripts/ui/splash_screen.gd") + FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
 	check("novidades: sem versao fixa v0.12 na interface", not sp.contains("Atualização v0.12") and not sp.contains("\"v0.12 · Alpha\""))
+
+
+## Diplomacia: trégua de 5 anos; vassalagem/anexação só ao alcance e (vassalo) com 2x a população.
+func _diplomacia_realista() -> void:
+	check("diplomacia: trégua de 5 anos (1800 dias)", g.TRUCE_DAYS == 1800)
+	var alive: Array = []
+	for c in g.countries:
+		if c.is_alive() and c.overlord < 0:
+			alive.append(int(c.id))
+	var big_near := [-1, -1]
+	var near_equal := [-1, -1]
+	var far := [-1, -1]
+	for a in alive:
+		var nb: Array = AiBrain.neighbors(g, g.countries[a])
+		var pa: int = g.population_of(g.countries[a])
+		for b in alive:
+			if a == b:
+				continue
+			var pb: int = g.population_of(g.countries[b])
+			if nb.has(b):
+				if big_near[0] < 0 and pa >= 2 * pb:
+					big_near = [a, b]
+				if near_equal[0] < 0 and pa < 2 * pb and pb < 2 * pa:
+					near_equal = [a, b]
+			elif far[0] < 0 and pa >= 2 * pb:
+				far = [a, b]
+		if big_near[0] >= 0 and near_equal[0] >= 0 and far[0] >= 0:
+			break
+	check("diplomacia: achou pares de teste", big_near[0] >= 0 and near_equal[0] >= 0 and far[0] >= 0, "%s %s %s" % [str(big_near), str(near_equal), str(far)])
+	check("diplomacia: vizinho 2x maior pode vassalizar", g.vassal_plausible(big_near[0], big_near[1]))
+	check("diplomacia: vizinho de porte parecido nao vassaliza", not g.vassal_plausible(near_equal[0], near_equal[1]))
+	check("diplomacia: potencia distante nao vassaliza", not g.vassal_plausible(far[0], far[1]))
+	check("diplomacia: distante nao anexa por alcance", not g.within_reach(far[0], far[1]))
+	g._apply_peace(big_near[0], big_near[1], "white")
+	check("diplomacia: paz grava trégua de 1800 dias", g.truce_left(big_near[0], big_near[1]) == 1800)
+	check("diplomacia: nao declara guerra em trégua", not g.can_declare_war(big_near[0], big_near[1]))

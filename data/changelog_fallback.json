@@ -1,8 +1,13 @@
 {
- "version": "0.80.7",
- "title": "GeoEmpire 8 — v0.80.7 (Mês com menos espera; atualizador mais claro)",
- "body": "## Desempenho\n- O mês fatiado volta a usar um orçamento grande por quadro (40 ms). No aparelho, 6 ms deixava a espera em 4,6 s por mês; o relógio já fica parado durante o cálculo.\n\n## Atualizador\n- Se o Android recusar abrir o instalador, o jogo tenta também a ação de instalação de pacote e, se nada abrir, mostra onde o APK ficou salvo (Download/GeoEmpire).\n- Em caso de falha, a tela mostra os passos tentados.\n- Não validado em aparelho.",
+ "version": "0.81.0",
+ "title": "GeoEmpire 8 — v0.81.0 (Diplomacia: trégua de 5 anos e vassalagem plausível)",
+ "body": "## Diplomacia\n- Após a paz, a trégua dura 5 anos (antes 1), o que reduz as guerras ioiô entre os mesmos pares.\n- Vassalagem só é possível contra vizinho (terra ou ligação marítima direta) e com pelo menos 2x a população do alvo; anexação só contra vizinho.\n- Isso muda a simulação: o hash e os resultados do GED mudam em relação à v0.80.7.\n- Não validado em aparelho.",
  "history": [
+  {
+   "version": "0.80.7",
+   "title": "GeoEmpire 8 — v0.80.7 (Mês com menos espera; atualizador mais claro)",
+   "body": "## Desempenho\n- O mês fatiado volta a usar um orçamento grande por quadro (40 ms). No aparelho, 6 ms deixava a espera em 4,6 s por mês; o relógio já fica parado durante o cálculo.\n\n## Atualizador\n- Se o Android recusar abrir o instalador, o jogo tenta também a ação de instalação de pacote e, se nada abrir, mostra onde o APK ficou salvo (Download/GeoEmpire).\n- Em caso de falha, a tela mostra os passos tentados.\n- Não validado em aparelho."
+  },
   {
    "version": "0.80.6",
    "title": "GeoEmpire 8 — v0.80.6 (Toque: mapa não pega toques da interface; versão correta)",

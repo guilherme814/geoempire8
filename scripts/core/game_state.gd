@@ -211,7 +211,8 @@ const SCORE_INDEMNITY := 15        # pontuação de guerra mínima para cada ter
 const SCORE_VASSAL := 45
 const SCORE_ANNEX := 75
 const CAPITAL_SCORE := 30          # bônus por capturar a capital inimiga
-const TRUCE_DAYS := 360          # após a paz, ninguém declara guerra por 1 ano
+const TRUCE_DAYS := 1800         # após a paz, ninguém declara guerra por 5 anos (60 meses de 30 dias): fim das guerras ioiô
+const VASSAL_POP_RATIO := 2      # suserano precisa de >= 2x a população do vassalo (proxy determinístico do PIB)
 const AI_WAR_GRACE_TICKS := 360  # a IA só declara guerra depois do primeiro ano
 const AI_WAR_CHANCE := 12        # 1 em N por mês, por país elegível
 
@@ -1579,10 +1580,24 @@ func can_peace_term(issuer: int, target: int, term: String) -> bool:
 		"indemnity":
 			return sc >= SCORE_INDEMNITY and countries[target].treasury > 0
 		"vassal":
-			return sc >= SCORE_VASSAL and countries[target].overlord < 0 and countries[issuer].overlord < 0
+			return sc >= SCORE_VASSAL and countries[target].overlord < 0 and countries[issuer].overlord < 0 \
+				and vassal_plausible(issuer, target)
 		"annex":
-			return sc >= SCORE_ANNEX
+			return sc >= SCORE_ANNEX and within_reach(issuer, target)
 	return false
+
+
+## Alcance: vizinhos por terra ou por ligação marítima direta. Sem isso a Grã-Bretanha virava
+## vassala da Coreia e a França da Sardenha nos logs.
+func within_reach(winner: int, loser: int) -> bool:
+	return AiBrain.neighbors(self, countries[winner]).has(loser)
+
+
+## Vassalagem plausível: ao alcance e com pelo menos 2x a população do alvo.
+func vassal_plausible(winner: int, loser: int) -> bool:
+	if population_of(countries[winner]) < VASSAL_POP_RATIO * population_of(countries[loser]):
+		return false
+	return within_reach(winner, loser)
 
 
 func _offer_index(from: int, to: int) -> int:

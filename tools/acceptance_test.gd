@@ -723,6 +723,7 @@ func run_all() -> void:
 	_autosave_assincrono()
 	_novidades_ui()
 	_diplomacia_realista()
+	_pontos_diplomaticos()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -3815,3 +3816,55 @@ func _diplomacia_realista() -> void:
 	g._apply_peace(big_near[0], big_near[1], "white")
 	check("diplomacia: paz grava trégua de 1800 dias", g.truce_left(big_near[0], big_near[1]) == 1800)
 	check("diplomacia: nao declara guerra em trégua", not g.can_declare_war(big_near[0], big_near[1]))
+
+
+## Pontos diplomáticos, ultimato da IA e bloqueio de guerra sem PD.
+func _pontos_diplomaticos() -> void:
+	var a: int = -1
+	var b: int = -1
+	for c in g.countries:
+		if c.is_alive() and not g.is_human(c.id) and c.overlord < 0:
+			if a < 0:
+				a = int(c.id)
+			elif b < 0:
+				b = int(c.id)
+	var ca: Country = g.countries[a]
+	var cb: Country = g.countries[b]
+	ca.stability = 50
+	ca.infamy = 0
+	ca.dp = 0
+	g._dp_step(ca)
+	check("PD: renda base de 4 por mes", ca.dp == 4, str(ca.dp))
+	ca.dp = 199
+	g._dp_step(ca)
+	check("PD: teto de 200", ca.dp == g.DP_MAX)
+	ca.dp = 0
+	ca.infamy = 90
+	g._dp_step(ca)
+	check("PD: infamia alta reduz a renda (minimo 1)", ca.dp == 1, str(ca.dp))
+	ca.infamy = 0
+	ca.stability = 100
+	ca.dp = 0
+	g._dp_step(ca)
+	check("PD: estabilidade alta aumenta a renda", ca.dp == 6, str(ca.dp))
+	# sem PD a IA nao declara guerra
+	ca.dp = 0
+	var wars_before: int = g.wars.size()
+	for i in 40:
+		g._ai_declare_war(ca, {"stage": "war", "target": b, "motive": 99, "ratio": 100, "goal": ""})
+	check("PD: sem pontos diplomaticos nao ha declaracao de guerra", g.wars.size() == wars_before and ca.dp == 0)
+	# ultimato
+	ca.dp = 30
+	cb.treasury = 1000
+	var t0: int = ca.treasury
+	var inf0: int = ca.infamy
+	g._ai_ultimatum(ca, b)
+	check("ultimato: o alvo cede 25% do tesouro", cb.treasury == 750 and ca.treasury == t0 + 250, "%d %d" % [cb.treasury, ca.treasury])
+	check("ultimato: custa PD e sobe a infamia", ca.dp == 30 - g.DP_ULTIMATUM and ca.infamy == inf0 + g.INFAMY_ULTIMATUM)
+	check("ultimato: sem guerra e com trégua de 1 ano", not g.at_war(a, b) and g.truce_left(a, b) == g.TRUCE_DAYS / 5)
+	# salvar/carregar preserva PD
+	ca.dp = 77
+	var hs: int = g.state_hash()
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	ca.dp = 3
+	check("PD: salvar e carregar preservam o saldo", g.load_state(blob) and g.countries[a].dp == 77 and g.state_hash() == hs)

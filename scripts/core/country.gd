@@ -33,6 +33,7 @@ var overlord: int = -1        # suserano (-1 = independente); vassalo paga tribu
 var overlord_since: int = 0   # dia (tick) em que virou vassalo
 var debt: int = 0             # dívida (empréstimos) em ouro
 var infamy: int = 0             # infâmia: sobe ao atacar/anexar, cai devagar
+var dp: int = 25                # pontos diplomáticos: orçamento escasso de guerras e ultimatos da IA
 var budget_code: int = 13       # orçamento: nível de cada ministério (Government)
 var decree: int = -1            # decreto em vigor (-1 = nenhum)
 var decree_left: int = 0        # meses restantes do decreto

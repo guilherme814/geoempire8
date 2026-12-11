@@ -193,6 +193,12 @@ const INFAMY_DECAY := 2          # queda mensal
 const INFAMY_BAD := 50           # mal visto: todos perdem opinião sobre o país a cada mês
 const INFAMY_PARIAH := 100       # pária: ninguém aceita aliança, ajuda ou melhora de relações
 const INFAMY_MAX := 300
+const DP_MAX := 200               # teto de pontos diplomáticos acumulados
+const DP_WAR := 25                # custo de a IA declarar guerra
+const DP_ULTIMATUM := 25          # custo de um ultimato
+const ULTIMATUM_RATIO := 210      # poder próprio / percebido do alvo (x100) a partir do qual o alvo recua
+const ULTIMATUM_TAKE_PCT := 25    # fatia do tesouro do alvo cedida no ultimato
+const INFAMY_ULTIMATUM := 6
 const HEGEMONY_PCT := 25         # % das províncias do mundo para a vitória por hegemonia
 const GREAT_POWER_YEAR := 1900   # ano em que se avalia a vitória "Grande Potência" (top 5 em províncias)
 const SPY_COST := 300            # custo de uma operação de espionagem
@@ -3272,6 +3278,31 @@ func _ai_offers() -> void:
 			AiDiplomacy.review(self, c)
 
 
+## Pontos diplomáticos: renda mensal = 4 + (estabilidade-50)/25 - infâmia/30, entre 1 e 12; teto DP_MAX.
+func _dp_step(c: Country) -> void:
+	if not c.is_alive():
+		return
+	var gain: int = clampi(4 + (c.stability - 50) / 25 - c.infamy / 30, 1, 12)
+	c.dp = clampi(c.dp + gain, 0, DP_MAX)
+
+
+## Ultimato da IA contra outra IA: com vantagem esmagadora e alvo que não é fanático, o alvo recua e cede parte do
+## tesouro, sem guerra. A infâmia sobe, os PD são gastos e o par ganha uma trégua curta (1 ano).
+func _ai_ultimatum(c: Country, tgt: int) -> void:
+	var t: Country = countries[tgt]
+	var take: int = maxi(0, t.treasury) * ULTIMATUM_TAKE_PCT / 100
+	t.treasury -= take
+	c.treasury += take
+	c.dp -= DP_ULTIMATUM
+	_add_infamy(c.id, INFAMY_ULTIMATUM)
+	truces[_pair(c.id, tgt)] = tick + TRUCE_DAYS / 5
+	relations[_pair(c.id, tgt)] = clampi(opinion(c.id, tgt) - 30, -100, 100)
+	pressure.erase(c.id * 1000 + tgt)
+	Events.trace.emit("diplomacia", "Ultimato: %s -> %s cedeu %d" % [c.name, t.name, take])
+	if tgt == player_country or c.id == player_country:
+		Events.notice.emit("%s cedeu a um ultimato de %s." % [t.name, c.name])
+
+
 ## Ciclo da IA (ver AiBrain): só declara guerra se o plano do mês for "war"; em "pressure"
 ## ameaça o alvo e busca coalizão. Atacar um rival forte exige razão excepcional.
 func _ai_declare_war(c: Country, plan: Dictionary) -> void:
@@ -3289,12 +3320,20 @@ func _ai_declare_war(c: Country, plan: Dictionary) -> void:
 	if rng.randi_range(0, chance - 1) != 0:
 		return
 	var tgt: int = int(plan["target"])
+	# Orçamento diplomático e reputação: sem PD ou como pária, a IA não parte para a guerra.
+	if c.dp < DP_WAR or c.infamy >= INFAMY_PARIAH:
+		return
+	if not is_human(tgt) and int(plan["ratio"]) >= ULTIMATUM_RATIO and AiWar.personality_key(self, countries[tgt]) != "aggressive" \
+			and c.dp >= DP_ULTIMATUM and not at_war(c.id, tgt):
+		_ai_ultimatum(c, tgt)
+		return
 	if is_human(tgt):
 		# Aviso justo: contra o jogador a IA precisa ter escalado a pressão até o ultimato.
 		if pressure_level(c.id, tgt) < PRESSURE_WAR_LEVEL:
 			AiBrain.apply_pressure(self, c, plan)
 			return
 		Events.notice.emit("%s declara guerra para %s." % [c.name, AiBrain.goal_label(str(plan["goal"]))])
+	c.dp -= DP_WAR
 	_start_war(c.id, tgt)
 
 
@@ -3820,6 +3859,7 @@ func _country_month(c: Country) -> void:
 			c.decree = -1
 			c.decree_left = 0
 			c.decree_cd = Government.DECREE_COOLDOWN
+	_dp_step(c)
 	c.infamy = maxi(0, c.infamy - INFAMY_DECAY)
 	for gi in c.law_cd.size():
 		if int(c.law_cd[gi]) > 0:
@@ -6228,6 +6268,7 @@ func state_hash() -> int:
 		h = _mix(h, c.research_pct)
 		h = _mix(h, c.debt * 5 + c.drill)
 		h = _mix(h, c.spy_cd * 7 + c.infamy)
+		h = _mix(h, c.dp)
 		h = _mix(h, c.budget_code * 1000 + (c.decree + 1) * 100 + c.decree_left)
 		h = _mix(h, c.decree_cd)
 		h = _mix(h, c.private_capital)
@@ -6530,6 +6571,7 @@ func serialize_state() -> Dictionary:
 		"interest": _country_ints("interest"),
 		"inflation": _country_ints("inflation"),
 		"infamy": _country_ints("infamy"),
+		"dp": _country_ints("dp"),
 		"ai_heg": ai_heg,
 		"victories": victories.duplicate(),
 		"defeated": defeated,
@@ -6740,6 +6782,7 @@ func load_state(d: Dictionary) -> bool:
 	var drl: Array = d.get("drill", [])
 	var spc: Array = d.get("spy_cd", [])
 	var inf: Array = d.get("infamy", [])
+	var dpa: Array = d.get("dp", [])
 	var bcs: Array = d.get("budget_code", [])
 	var dcs: Array = d.get("decree", [])
 	var dls: Array = d.get("decree_left", [])
@@ -6801,6 +6844,7 @@ func load_state(d: Dictionary) -> bool:
 		countries[i].drill = int(drl[i]) if i < drl.size() else 0
 		countries[i].spy_cd = int(spc[i]) if i < spc.size() else 0
 		countries[i].infamy = int(inf[i]) if i < inf.size() else 0
+		countries[i].dp = int(dpa[i]) if i < dpa.size() else 25
 		countries[i].budget_code = int(bcs[i]) if i < bcs.size() else Government.DEFAULT_CODE
 		countries[i].decree = int(dcs[i]) if i < dcs.size() else -1
 		countries[i].decree_left = int(dls[i]) if i < dls.size() else 0

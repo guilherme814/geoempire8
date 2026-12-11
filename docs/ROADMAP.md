@@ -241,3 +241,7 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 ## v0.81.0 — Diplomacia realista (PDF Iniciativa Privada & Diplomacia, pilar II, parte 1)
 - Trégua 360 → 1800 dias; vassalagem exige alcance + 2x população; anexação exige alcance. Muda a simulação (hash/GED).
 - Pendente do PDF: projeção naval pelo alcance da marinha, escalonar a IA diplomática por dia (já fatiada), exaustão de guerra; fundo privado e pintura de obras.
+
+## v0.82.0 — Pontos diplomáticos e ultimato (PDF IA, Diplomacia, Infâmia e PD)
+- A infâmia já existia (INFAMY_*); novo: `Country.dp`, `_dp_step`, custo de guerra da IA, `_ai_ultimatum` (IA contra IA). Jogador não gasta PD ainda (falta UI); ultimato contra jogador segue a escalada de pressão existente.
+- Pendente: exaustão como limiar de declaração, alcance naval, IDE/concessões, bloqueio naval, união aduaneira.

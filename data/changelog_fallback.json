@@ -1,8 +1,13 @@
 {
- "version": "0.82.1",
- "title": "GeoEmpire 8 — v0.82.1 (Revoltas: guarnição e exaustão rebelde)",
- "body": "## Estabilidade e revoltas\n- Uma guarnição parada numa província agitada (acima de 40) reduz a agitação-alvo dela em 12 pontos.\n- Depois de uma revolta pontual, a província entra em \"exaustão rebelde\" por 24 meses e não sofre outra revolta pontual nesse período. Salvo e incluído no hash.\n- A estabilidade já variava no máximo 2 pontos por mês e o imposto até 30% já era neutro, então esses itens do PDF não precisaram de mudança.\n- Isso muda a simulação (hash e GED). Não validado em aparelho.",
+ "version": "0.82.2",
+ "title": "GeoEmpire 8 — v0.82.2 (Investimento privado vira obra)",
+ "body": "## Economia\n- O lucro das fábricas privadas financia uma OBRA na fila do país, em vez de subir o nível da fábrica na hora. A obra consome capacidade e materiais, leva pelo menos 3 meses e é paga pelo capital privado, não pelo tesouro.\n- Até 2 obras privadas ao mesmo tempo, só com estabilidade de 45 ou mais, e o capital precisa cobrir o custo mais o que já está comprometido.\n- Obras privadas não podem ser canceladas pelo jogador (evita ouro grátis).\n- Muda a simulação (hash e GED). Não validado em aparelho.",
  "history": [
+  {
+   "version": "0.82.1",
+   "title": "GeoEmpire 8 — v0.82.1 (Revoltas: guarnição e exaustão rebelde)",
+   "body": "## Estabilidade e revoltas\n- Uma guarnição parada numa província agitada (acima de 40) reduz a agitação-alvo dela em 12 pontos.\n- Depois de uma revolta pontual, a província entra em \"exaustão rebelde\" por 24 meses e não sofre outra revolta pontual nesse período. Salvo e incluído no hash.\n- A estabilidade já variava no máximo 2 pontos por mês e o imposto até 30% já era neutro, então esses itens do PDF não precisaram de mudança.\n- Isso muda a simulação (hash e GED). Não validado em aparelho."
+  },
   {
    "version": "0.82.0",
    "title": "GeoEmpire 8 — v0.82.0 (Pontos diplomáticos e ultimatos da IA)",

@@ -1201,7 +1201,7 @@ func apply_command(cmd: Dictionary) -> void:
 		if issuer >= 0 and issuer < countries.size():
 			var wc: Country = countries[issuer]
 			var wi: int = int(cmd.get("index", -1))
-			if wi >= 0 and wi < wc.works.size():
+			if wi >= 0 and wi < wc.works.size() and not is_private_work(wc.works[wi]):
 				var wpid: int = int(wc.works[wi][0])
 				var back: int = work_refund(wc.works[wi])
 				wc.works.remove_at(wi)
@@ -2779,8 +2779,13 @@ func _works_step(c: Country) -> void:
 					if short > 0:
 						var val: int = int(r["value"]) * (done + step) / total - int(r["value"]) * done / total
 						extra += val * short / u * prem / 100
-			if step > 0 and c.treasury >= gold + extra:
-				c.treasury -= gold + extra
+			var priv: bool = is_private_work(w)
+			var pool: int = c.private_capital if priv else c.treasury
+			if step > 0 and pool >= gold + extra:
+				if priv:
+					c.private_capital -= gold + extra   # obra privada: paga o capital dos investidores, não o tesouro
+				else:
+					c.treasury -= gold + extra
 				for gk in use.keys():
 					c.mat_stock[gk] = int(c.mat_stock.get(gk, 0)) - int(use[gk])
 				w[3] = done + step
@@ -3728,6 +3733,8 @@ func _month_run_stage_inner(i: int) -> bool:
 const PRIVATE_INVEST_PCT := [40, 25, 60]     # mercantilismo, intervencionismo, livre mercado
 const PRIVATE_NET_PCT := 60                   # lucro após salários (aprox.), % do lucro operacional
 const PRIVATE_CAPITAL_MAX := 200000
+const PRIVATE_WORK_SLOTS := 2                 # obras privadas simultâneas na fila do país
+const PRIVATE_MIN_STABILITY := 45             # abaixo disso os investidores não abrem obras novas
 
 
 @warning_ignore("integer_division")
@@ -3755,13 +3762,40 @@ func _private_invest(c: Country) -> void:
 			best = p
 	profit = profit * PRIVATE_NET_PCT / 100 * (100 - c.tax_pct) / 100
 	c.private_capital = mini(PRIVATE_CAPITAL_MAX, c.private_capital + profit * pct / 100)
-	if best != null:
+	# O lucro financia uma OBRA na fila do país (consome capacidade e materiais, leva meses) em vez de
+	# subir o nível da fábrica na hora. O ouro sai do capital privado conforme a obra avança.
+	if best != null and c.stability >= PRIVATE_MIN_STABILITY and private_work_count(c) < PRIVATE_WORK_SLOTS \
+			and c.works.size() < WORK_QUEUE_MAX and work_index(c, best.id, best.factory) < 0:
 		var cost: int = build_total_cost(best, best.factory)
-		if c.private_capital >= cost:
-			c.private_capital -= cost
-			best.factory_level += 1
+		if c.private_capital >= cost + private_committed(c):
+			var ki: int = Province.BUILDINGS.keys().find(best.factory)
+			c.works.append([best.id, ki, best.building_level(best.factory) + 1, 0, work_points(best, best.factory), cost, 1])
+			Events.province_updated.emit(best.id)
 			if c.id == player_country:
-				Events.notice.emit("Capitalistas ampliaram a fábrica de %s (nível %d)." % [best.name, best.factory_level])
+				Events.notice.emit("Capitalistas iniciaram uma obra em %s (%s)." % [best.name, str(Province.BUILDINGS[best.factory]["name"])])
+
+
+func is_private_work(w: Array) -> bool:
+	return w.size() > 6 and int(w[6]) == 1
+
+
+func private_work_count(c: Country) -> int:
+	var n := 0
+	for w in c.works:
+		if is_private_work(w):
+			n += 1
+	return n
+
+
+## Ouro ainda devido pelas obras privadas em andamento (reserva do capital privado).
+@warning_ignore("integer_division")
+func private_committed(c: Country) -> int:
+	var tot := 0
+	for w in c.works:
+		if is_private_work(w):
+			var total: int = maxi(1, int(w[4]))
+			tot += int(w[5]) - int(w[5]) * int(w[3]) / total
+	return tot
 
 
 ## IA (B24): reage a crises e usa os instrumentos de B20-B23. Determinística (sem sorteios);

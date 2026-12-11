@@ -248,3 +248,7 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 
 ## v0.82.1 — Revoltas (PDF Economia, UI, IA e Revoltas, seção 3)
 - Guarnição (-12 na agitação-alvo se > 40) e `Province.rebel_cd` (24 meses). Amortecimento e imposto neutro já existiam (sat ±2/mês; (imposto-30)/2).
+
+## v0.82.2 — Investimento privado na fila de obras
+- `_private_invest` enfileira obra (7º campo = 1) paga por `private_capital`; `_works_step` usa o capital privado como fonte de pagamento; cancelamento bloqueado.
+- Pendente: produção limitada por insumos; Pintura de Obras (UI).

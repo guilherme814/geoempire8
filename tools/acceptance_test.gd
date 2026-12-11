@@ -725,6 +725,7 @@ func run_all() -> void:
 	_diplomacia_realista()
 	_pontos_diplomaticos()
 	_revoltas()
+	_investimento_privado()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -3937,3 +3938,53 @@ func _revoltas() -> void:
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	g.provinces[pid].rebel_cd = 0
 	check("revoltas: salvar e carregar preservam a exaustao", g.load_state(blob) and g.provinces[pid].rebel_cd == 17)
+
+
+## Investimento privado: o lucro financia uma obra na fila (paga pelo capital privado), não sobe o nível direto.
+func _investimento_privado() -> void:
+	g.start_new_campaign()
+	var cid: int = g.player_country
+	var c: Country = g.countries[cid]
+	var pid := -1
+	for q in c.province_ids:
+		var pp: Province = g.provinces[q]
+		if pp.can_host("smithy") and pp.factory == "":
+			pid = int(q)
+			break
+	check("privado: achou provincia para a fabrica", pid >= 0)
+	var p: Province = g.provinces[pid]
+	var ki: int = Province.BUILDINGS.keys().find("smithy")
+	var cost: int = g.build_total_cost(p, "smithy")
+	c.works.clear()
+	c.works.append([pid, ki, 1, 0, g.work_points(p, "smithy"), cost, 1])
+	check("privado: obra reconhecida como privada", g.is_private_work(c.works[0]) and g.private_work_count(c) == 1)
+	check("privado: reserva do capital igual ao custo", g.private_committed(c) == cost, "%d x %d" % [g.private_committed(c), cost])
+	c.private_capital = cost * 2
+	var t0: int = c.treasury
+	var k0: int = c.private_capital
+	g._works_step(c)
+	check("privado: o tesouro nao paga a obra privada", c.treasury == t0)
+	check("privado: o capital privado paga o avanço", c.private_capital < k0, "%d x %d" % [c.private_capital, k0])
+	# o jogador nao cancela obra privada (seria dinheiro grátis)
+	var cc: Dictionary = Cmd.work_cancel(0)
+	cc["issuer"] = cid
+	g.apply_command(cc)
+	check("privado: cancelar obra privada e ignorado", c.works.size() == 1 and c.treasury == t0)
+	# sem capital a obra privada para (nao usa o tesouro)
+	c.private_capital = 0
+	var d0: int = int(c.works[0][3])
+	g._works_step(c)
+	check("privado: sem capital a obra privada para", int(c.works[0][3]) == d0 and c.treasury == t0)
+	# termina e o nivel da fabrica so sobe na conclusao
+	c.private_capital = cost * 2
+	check("privado: o nivel nao subiu antes da conclusao", p.building_level("smithy") == 0)
+	for i in 24:
+		g._works_step(c)
+		if c.works.is_empty():
+			break
+	check("privado: a fabrica entra em operacao so depois da obra", c.works.is_empty() and p.building_level("smithy") == 1)
+	# salvar/carregar preserva a marca de obra privada
+	c.works.append([pid, ki, 2, 0, 10, 100, 1])
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	c.works.clear()
+	check("privado: salvar e carregar preservam a marca", g.load_state(blob) and g.is_private_work(g.countries[cid].works[0]))

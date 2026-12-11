@@ -52,6 +52,7 @@ var _bucket: int = 0
 var _debug_draw := true
 var _fx: UnrestFx
 var _bfx: BuildingFx
+var _sfx: ShipTrafficFx
 var _cfx: CityFx
 var _rfx: RoadFx
 var _tfx: TerrainFx
@@ -107,6 +108,8 @@ func _ready() -> void:
 	add_child(_cfx)
 	_bfx = BuildingFx.new()
 	add_child(_bfx)
+	_sfx = ShipTrafficFx.new()
+	add_child(_sfx)
 	var pacer := FramePacer.new()
 	pacer.note.connect(func(m: String): Events.trace.emit("desempenho", m))
 	add_child(pacer)

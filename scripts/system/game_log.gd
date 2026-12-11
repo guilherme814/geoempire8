@@ -241,6 +241,45 @@ func _sample_resources() -> void:
 		tweens = get_tree().get_processed_tweens().size()
 	buf.add(LogBuffer.INFO, "recursos", "tweens %d | mem %.1f MB (pico %.1f) | nós %d (órfãos %d) | objetos %d | fps %d | draw calls %d | primitivas %d | vram %.1f MB | gfx %s | %s" % [
 		tweens, mem, peak, nodes, orphans, objs, fps, draws, prims, vram, AppSettings.GFX_NAMES[AppSettings.gfx_quality()], _game_stamp()])
+	buf.add(LogBuffer.INFO, "render", "dc=%d prim=%d nós=%d | visíveis por camada: %s" % [draws, prims, nodes, _render_breakdown()])
+
+
+## Nós visíveis por camada da cena (diagnóstico de draw calls): mostra se o aumento vem da interface ou do mapa.
+func _count_visible_items(n: Node) -> int:
+	var c := 0
+	if n is CanvasItem and (n as CanvasItem).visible:
+		c = 1
+	elif n is CanvasItem:
+		return 0
+	for ch in n.get_children():
+		c += _count_visible_items(ch)
+	return c
+
+
+func _render_breakdown() -> String:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return ""
+	var rows: Array = []
+	var walk: Array = [[scene, 0, scene.name]]
+	while not walk.is_empty():
+		var it: Array = walk.pop_back()
+		var n: Node = it[0]
+		var depth: int = it[1]
+		for ch in n.get_children():
+			if not (ch is CanvasItem):
+				continue
+			var nm := "%s/%s" % [it[2], ch.name]
+			var cnt := _count_visible_items(ch)
+			if cnt > 0:
+				rows.append([cnt, nm])
+			if depth < 2:
+				walk.append([ch, depth + 1, nm])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	var parts := PackedStringArray()
+	for i in mini(rows.size(), 8):
+		parts.append("%s=%d" % [str(rows[i][1]), int(rows[i][0])])
+	return ", ".join(parts)
 
 
 func _on_notice(text: String) -> void:

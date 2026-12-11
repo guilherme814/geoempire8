@@ -265,3 +265,8 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Marcador de tropa desvia do rótulo do país (só desenho; o mesmo retângulo vale para o toque).
 - Evento: esconde o painel lateral e pausa o relógio (offline), restaura ao resolver.
 - Simulação, hash e saves inalterados. Fase 2 (draw calls) pendente: o mapa é desenhado por `_draw`, não por nós por província; precisa de medição por camada antes de mexer.
+
+## v0.82.5 — Navios ambientais e diagnóstico de render
+- `ShipTrafficFx`: rotas por `find_sea_path` entre portos (doca/estaleiro) ou pares de mar; zoom >= 1,7, qualidade >= 2; sem estado, sem hash, sem RNG do jogo.
+- Log: linha `render` com dc/prim/nós e nós visíveis por camada da cena.
+- Das 7 construções do pacote, ja existem: ferrovia, universidade, siderurgica (aco) e estaleiro. Faltam porto comercial, fabrica de fertilizantes e quartel-general: mexem no balanço e precisam de avaliacao no GED.

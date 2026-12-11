@@ -1,8 +1,13 @@
 {
- "version": "0.82.4",
- "title": "Textos em português, telemetria e foco em eventos",
- "body": "Gargalos e monopólio no painel de Economia mostram o nome do recurso em português. O log passa a informar CPU e RAM no Android. O marcador de tropas desvia do nome do país. Ao abrir um evento, o painel lateral se esconde e o tempo pausa; ao resolver, tudo volta.",
+ "version": "0.82.5",
+ "title": "Navios no mar e diagnóstico de render",
+ "body": "Com zoom, navios passam pelo mar entre os portos: veleiros até 1850 e vapores com fumaça depois. É só visual. O log ganhou a linha 'render', que mostra quantos elementos visíveis cada camada da cena tem, para achar a origem dos draw calls.",
  "history": [
+  {
+   "version": "0.82.4",
+   "title": "Textos em português, telemetria e foco em eventos",
+   "body": "Gargalos e monopólio no painel de Economia mostram o nome do recurso em português. O log passa a informar CPU e RAM no Android. O marcador de tropas desvia do nome do país. Ao abrir um evento, o painel lateral se esconde e o tempo pausa; ao resolver, tudo volta."
+  },
   {
    "version": "0.82.3",
    "title": "Pintura de obras e correção do investimento privado",

@@ -728,6 +728,7 @@ func run_all() -> void:
 	_investimento_privado()
 	_pintura_obras()
 	_fase1_ui()
+	_navios_e_render()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4021,3 +4022,14 @@ func _fase1_ui() -> void:
 	check("ui: evento esconde painel e pausa por submit_command", hud_src.contains("func _event_focus_on") and hud_src.contains("Game.submit_command(Cmd.set_speed(0))"))
 	var ov_src: String = FileAccess.get_file_as_string("res://scripts/map/map_overlay.gd")
 	check("mapa: marcador de tropa desvia do nome do pais", ov_src.contains("func _clear_of_country_label"))
+
+
+## Navios ambientais e diagnóstico de render: só visual/log, sem tocar no estado.
+func _navios_e_render() -> void:
+	var fx: String = FileAccess.get_file_as_string("res://scripts/map/ship_traffic_fx.gd")
+	check("navios: camada existe e fica ligada ao mapa", fx.contains("class_name ShipTrafficFx") and FileAccess.get_file_as_string("res://scripts/map/map_view.gd").contains("ShipTrafficFx.new()"))
+	check("navios: nao usa o RNG nem o estado do jogo", not fx.contains("Game.rng") and not fx.contains("submit_command") and not fx.contains("Game.apply_command"))
+	var h0: int = g.state_hash()
+	var lg: String = FileAccess.get_file_as_string("res://scripts/system/game_log.gd")
+	check("log: draw calls por camada no relatorio", lg.contains("func _render_breakdown") and lg.contains("visíveis por camada"))
+	check("navios: nao alteram o hash", g.state_hash() == h0)

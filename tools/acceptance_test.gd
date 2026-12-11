@@ -3792,7 +3792,7 @@ func _diplomacia_realista() -> void:
 	var near_equal := [-1, -1]
 	var far := [-1, -1]
 	for a in alive:
-		var nb: Array = AiBrain.neighbors(g, g.countries[a])
+		var nb: Array = g.ai_neighbors(a)
 		var pa: int = g.population_of(g.countries[a])
 		for b in alive:
 			if a == b:

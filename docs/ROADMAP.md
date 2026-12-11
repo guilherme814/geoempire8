@@ -258,3 +258,10 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - 'Construir nos melhores': até 5 províncias por líquido previsto do próximo nível.
 - Corrige serialização da marca de obra privada (7º campo) e o teste antigo do capital privado.
 - Simulação inalterada em relação à v0.82.2.
+
+## v0.82.4 — Fase 1 do plano de refatoração (UI e telemetria)
+- Nome em português nos gargalos e no monopólio (`RESOURCE_PT`).
+- Telemetria: CPU via /proc/cpuinfo, RAM via /proc/meminfo, memória do GDScript via `Performance.MEMORY_STATIC`.
+- Marcador de tropa desvia do rótulo do país (só desenho; o mesmo retângulo vale para o toque).
+- Evento: esconde o painel lateral e pausa o relógio (offline), restaura ao resolver.
+- Simulação, hash e saves inalterados. Fase 2 (draw calls) pendente: o mapa é desenhado por `_draw`, não por nós por província; precisa de medição por camada antes de mexer.

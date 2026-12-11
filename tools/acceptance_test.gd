@@ -727,6 +727,7 @@ func run_all() -> void:
 	_revoltas()
 	_investimento_privado()
 	_pintura_obras()
+	_fase1_ui()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4004,3 +4005,19 @@ func _pintura_obras() -> void:
 	check("pintura: constroi por Cmd.build via submit_command", src.count("submit_command(Cmd.build(") >= 3)
 	check("pintura: a regra de construcao continua no Game (can_build)", src.contains("Game.can_build(pid, me, _paint_kind)"))
 	check("pintura: ao fechar a aba o modo sai", src.contains("_paint_kind = \"\"\n\t\t_paint_count = 0\n\t\treturn"))
+
+
+## Fase 1 do plano de refatoração: textos em português, telemetria e foco em evento (sem tocar na simulação).
+func _fase1_ui() -> void:
+	var hud_src: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	var miss := PackedStringArray()
+	for k in Province.RESOURCE_PRICE.keys():
+		if not hud_src.contains("\"%s\": \"" % str(k)):
+			miss.append(str(k))
+	check("ui: todo recurso tem nome em portugues no painel", miss.is_empty(), ", ".join(miss))
+	check("ui: gargalo usa o nome em portugues", hud_src.contains("RESOURCE_PT.get(str(a[\"good\"])"))
+	var log_src: String = FileAccess.get_file_as_string("res://scripts/system/game_log.gd")
+	check("log: telemetria de RAM e CPU tem alternativa para o Android", log_src.contains("/proc/meminfo") and log_src.contains("Performance.MEMORY_STATIC") and log_src.contains("func _cpu_name"))
+	check("ui: evento esconde painel e pausa por submit_command", hud_src.contains("func _event_focus_on") and hud_src.contains("Game.submit_command(Cmd.set_speed(0))"))
+	var ov_src: String = FileAccess.get_file_as_string("res://scripts/map/map_overlay.gd")
+	check("mapa: marcador de tropa desvia do nome do pais", ov_src.contains("func _clear_of_country_label"))

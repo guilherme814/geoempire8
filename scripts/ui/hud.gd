@@ -1553,7 +1553,7 @@ func _economy_dashboard(body: VBoxContainer, c: Country) -> void:
 		if na >= 4:
 			break
 		var surplus := str(a["severity"]) == "surplus"
-		rk.add_child(UIKit.kv_row("%s %s" % ["Excesso de" if surplus else "Falta de", str(a["good"])], "preço %d%%" % int(a["price_pct"]), UIKit.POS if surplus else (UIKit.NEG if str(a["severity"]) == "critical" else UIKit.WARN), 16))
+		rk.add_child(UIKit.kv_row("%s %s" % ["Excesso de" if surplus else "Falta de", str(RESOURCE_PT.get(str(a["good"]), str(a["good"]).capitalize()))], "preço %d%%" % int(a["price_pct"]), UIKit.POS if surplus else (UIKit.NEG if str(a["severity"]) == "critical" else UIKit.WARN), 16))
 		na += 1
 	if na == 0:
 		rk.add_child(UIKit.label("Mercado equilibrado.", 15, UIKit.TEXT_DIM))
@@ -2151,7 +2151,7 @@ func _add_intervention_card(body: Control, c: Country) -> void:
 	if c.plan_left > 0:
 		st.append("Plano quinquenal: %s, +%d%% de produção, %d meses restantes." % [Game._sector_key(c.plan_sector), Province.PLAN_OUT_PCT, c.plan_left])
 	if c.mono_good >= 0:
-		st.append("Monopólio estatal: %s (%d%% da produção vai ao tesouro, produtores se agitam)." % [str(Province.RESOURCE_PRICE.keys()[c.mono_good]), Game.MONOPOLY_PCT])
+		st.append("Monopólio estatal: %s (%d%% da produção vai ao tesouro, produtores se agitam)." % [str(RESOURCE_PT.get(str(Province.RESOURCE_PRICE.keys()[c.mono_good]), str(Province.RESOURCE_PRICE.keys()[c.mono_good]))), Game.MONOPOLY_PCT])
 	var e: Dictionary = Game.estimate_monthly(c)
 	st.append("Renda de monopólio: %s/mês · Subsídios pagos: %s/mês." % [Money.fmt(int(e["monopoly"])), Money.fmt(int(e["subsidies"]))])
 	var il := UIKit.label("\n".join(PackedStringArray(st)), 14, UIKit.TEXT_DIM)
@@ -2938,12 +2938,50 @@ func _build_event_popup() -> void:
 
 
 ## Mostra o evento pendente do país do jogador (se houver) com um botão por opção.
+## Foco no evento: ao abrir, esconde o painel lateral aberto e pausa o relógio (só offline);
+## ao resolver, devolve o painel e a velocidade. Tudo por submit_command, nada de regra na interface.
+var _event_prev_speed: int = -1
+var _event_hidden_win: String = ""
+
+
+func _event_focus_on() -> void:
+	if _event_hidden_win == "":
+		for k in _windows.keys():
+			if (_windows[k] as PanelContainer).visible and k != "menu":
+				_event_hidden_win = str(k)
+				(_windows[k] as PanelContainer).visible = false
+				var sb: Button = _side_btns.get(k)
+				if sb != null:
+					sb.set_pressed_no_signal(false)
+	if not Net.is_online() and _event_prev_speed < 0 and Game.speed > 0:
+		_event_prev_speed = Game.speed
+		Game.submit_command(Cmd.set_speed(0))
+
+
+func _event_focus_off() -> void:
+	if _event_hidden_win != "":
+		var w: PanelContainer = _windows.get(_event_hidden_win)
+		if w != null and not _event_panel.visible:
+			w.visible = true
+			var sb: Button = _side_btns.get(_event_hidden_win)
+			if sb != null:
+				sb.set_pressed_no_signal(true)
+			_refresh_windows()
+		_event_hidden_win = ""
+	if _event_prev_speed >= 0:
+		var back: int = _event_prev_speed
+		_event_prev_speed = -1
+		if Game.speed == 0 and _menu_prev_speed < 0 and not Net.is_online():
+			Game.submit_command(Cmd.set_speed(back))
+
+
 func _refresh_event() -> void:
 	var e := Game.pending_event_for(Game.player_country)
 	var d := Game.find_event_def(str(e.get("event", ""))) if not e.is_empty() else {}
 	if e.is_empty() or d.is_empty():
 		_event_uid = -1
 		_event_panel.visible = false
+		_event_focus_off()
 		return
 	if int(e["uid"]) == _event_uid and _event_panel.visible:
 		_update_event_timer()
@@ -2960,6 +2998,7 @@ func _refresh_event() -> void:
 		_event_options.add_child(b)
 	_update_event_timer()
 	_event_panel.visible = true
+	_event_focus_on()
 
 
 func _update_event_timer() -> void:

@@ -147,6 +147,25 @@ func _show_owner(owner: int) -> bool:
 
 
 ## Posições dos marcadores: exércitos na mesma província ficam lado a lado.
+## Só visual: se o marcador cairia em cima do nome do país, empurra para baixo do rótulo.
+## O mesmo retângulo vale para o desenho e para o toque, então nada fica fora de lugar.
+func _clear_of_country_label(center: Vector2, owner: int, w: float, h: float, z: float) -> Vector2:
+	if owner < 0 or owner >= Game.countries.size():
+		return center
+	var c: Country = Game.countries[owner]
+	if not c.is_alive():
+		return center
+	var fs := float(mini(c.label_size, int(40.0 / z)))
+	if fs * z < 9.0 or z > 2.4:
+		return center      # rótulo não aparece neste zoom
+	var half_w := maxf(float(c.name.length()) * fs * 0.32, fs) + w * 0.5
+	var half_h := fs * 0.6 + h * 0.5
+	var d := center - c.label_pos
+	if absf(d.x) >= half_w or absf(d.y) >= half_h:
+		return center
+	return Vector2(center.x, c.label_pos.y + fs * 0.9 + h * 0.5)
+
+
 func _layout() -> Array:
 	var z := maxf(zoom_level, 0.05)
 	var w := MARKER_W / z
@@ -162,7 +181,7 @@ func _layout() -> Array:
 	var out: Array = []
 	for pid in by_prov.keys():
 		var ids: Array = by_prov[pid]
-		var center := Game.provinces[int(pid)].center
+		var center := _clear_of_country_label(Game.provinces[int(pid)].center, Game.provinces[int(pid)].owner_id, w, h, z)
 		for i in ids.size():
 			var off := (float(i) - float(ids.size() - 1) * 0.5) * (w + 2.0 / z)
 			var rect := Rect2(center + Vector2(off - w * 0.5, -h * 0.5), Vector2(w, h))

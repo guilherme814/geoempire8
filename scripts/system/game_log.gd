@@ -98,15 +98,73 @@ func error(tag: String, msg: String) -> void:
 	buf.add(LogBuffer.ERROR, tag, msg)
 
 
+## Memória estática do GDScript em MB. `OS.get_static_memory_usage()` devolve 0 em builds de release;
+## o monitor do motor funciona no Android.
+func _static_mem_mb() -> float:
+	var v := float(Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0
+	if v <= 0.0:
+		v = float(OS.get_static_memory_usage()) / 1048576.0
+	return maxf(v, 0.0)
+
+
+func _static_mem_peak_mb() -> float:
+	var v := float(Performance.get_monitor(Performance.MEMORY_STATIC_MAX)) / 1048576.0
+	if v <= 0.0:
+		v = float(OS.get_static_memory_peak_usage()) / 1048576.0
+	return maxf(v, 0.0)
+
+
+## Nome da CPU: `OS.get_processor_name()` vem vazio no Android; tenta /proc/cpuinfo e cai para ARM64 + núcleos.
+func _cpu_name() -> String:
+	var n := OS.get_processor_name().strip_edges()
+	if n != "":
+		return n
+	if FileAccess.file_exists("/proc/cpuinfo"):
+		var f := FileAccess.open("/proc/cpuinfo", FileAccess.READ)
+		if f != null:
+			var guard := 0
+			while not f.eof_reached() and guard < 400:
+				guard += 1
+				var ln := f.get_line()
+				if ln.begins_with("Hardware") or ln.begins_with("model name"):
+					var parts := ln.split(":", true, 1)
+					if parts.size() == 2 and parts[1].strip_edges() != "":
+						f.close()
+						return "%s (%d núcleos)" % [parts[1].strip_edges(), OS.get_processor_count()]
+			f.close()
+	return "ARM64 (%d núcleos)" % OS.get_processor_count()
+
+
+## RAM física e livre em MB, ou -1 quando o sistema não informa (Android costuma devolver -1).
+func _ram_text() -> String:
+	var mem := OS.get_memory_info()
+	var phys := float(mem.get("physical", -1))
+	var free := float(mem.get("free", -1))
+	if phys <= 0.0 and FileAccess.file_exists("/proc/meminfo"):
+		var f := FileAccess.open("/proc/meminfo", FileAccess.READ)
+		if f != null:
+			var guard := 0
+			while not f.eof_reached() and guard < 60:
+				guard += 1
+				var ln := f.get_line()
+				if ln.begins_with("MemTotal:"):
+					phys = float(ln.split(" ", false)[1]) * 1024.0
+				elif ln.begins_with("MemAvailable:"):
+					free = float(ln.split(" ", false)[1]) * 1024.0
+			f.close()
+	if phys <= 0.0:
+		return "RAM do aparelho n/d | GDScript %.1f MB (pico %.1f) | VRAM %.1f MB" % [_static_mem_mb(), _static_mem_peak_mb(), float(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576.0]
+	return "RAM %.0f MB (livre %.0f) | GDScript %.1f MB (pico %.1f) | VRAM %.1f MB" % [phys / 1048576.0, maxf(free, 0.0) / 1048576.0, _static_mem_mb(), _static_mem_peak_mb(), float(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576.0]
+
+
 func device_summary() -> String:
 	var renderer := str(ProjectSettings.get_setting("rendering/renderer/rendering_method", "?"))
 	var scr := DisplayServer.screen_get_size()
 	var gpu := "%s / %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()]
-	var mem := OS.get_memory_info()
-	return "%s | modelo %s | CPU %s | Godot %s | %s | GPU %s | tela %dx%d @%.0f Hz, %d dpi | CPUs %d | RAM %.0f MB (livre %.0f) | debug=%s | idioma %s" % [
-		OS.get_name(), OS.get_model_name(), OS.get_processor_name(), Engine.get_version_info().get("string", "?"),
+	return "%s | modelo %s | CPU %s | Godot %s | %s | GPU %s | tela %dx%d @%.0f Hz, %d dpi | CPUs %d | %s | debug=%s | idioma %s" % [
+		OS.get_name(), OS.get_model_name(), _cpu_name(), Engine.get_version_info().get("string", "?"),
 		renderer, gpu, scr.x, scr.y, DisplayServer.screen_get_refresh_rate(), DisplayServer.screen_get_dpi(),
-		OS.get_processor_count(), float(mem.get("physical", 0)) / 1048576.0, float(mem.get("free", 0)) / 1048576.0,
+		OS.get_processor_count(), _ram_text(),
 		str(OS.is_debug_build()), OS.get_locale()]
 
 
@@ -157,7 +215,7 @@ func _write_crumb() -> void:
 		pend = Game.month_pending()
 	f.store_string("sessão %s | log %s | %s | mês pendente %s (etapa %d) | mem %.1f MB | nós %d | tweens %d\n%s" % [
 		session_stamp, LogBuffer.fmt_time(Time.get_ticks_msec()), _game_stamp(), str(pend), stage,
-		float(OS.get_static_memory_usage()) / 1048576.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), tw,
+		_static_mem_mb(), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), tw,
 		buf.tail(30)])
 	f.close()
 
@@ -169,11 +227,11 @@ func _game_stamp() -> String:
 
 
 func _sample_resources() -> void:
-	var mem := float(OS.get_static_memory_usage()) / 1048576.0
+	var mem := _static_mem_mb()
 	var nodes := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	var objs := int(Performance.get_monitor(Performance.OBJECT_COUNT))
 	var fps := int(Performance.get_monitor(Performance.TIME_FPS))
-	var peak := float(OS.get_static_memory_peak_usage()) / 1048576.0
+	var peak := _static_mem_peak_mb()
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	var draws := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var prims := int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))

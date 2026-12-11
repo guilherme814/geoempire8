@@ -245,3 +245,6 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 ## v0.82.0 — Pontos diplomáticos e ultimato (PDF IA, Diplomacia, Infâmia e PD)
 - A infâmia já existia (INFAMY_*); novo: `Country.dp`, `_dp_step`, custo de guerra da IA, `_ai_ultimatum` (IA contra IA). Jogador não gasta PD ainda (falta UI); ultimato contra jogador segue a escalada de pressão existente.
 - Pendente: exaustão como limiar de declaração, alcance naval, IDE/concessões, bloqueio naval, união aduaneira.
+
+## v0.82.1 — Revoltas (PDF Economia, UI, IA e Revoltas, seção 3)
+- Guarnição (-12 na agitação-alvo se > 40) e `Province.rebel_cd` (24 meses). Amortecimento e imposto neutro já existiam (sat ±2/mês; (imposto-30)/2).

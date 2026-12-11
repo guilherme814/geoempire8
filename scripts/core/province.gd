@@ -223,6 +223,7 @@ var religion: int = 0                             # religião da população (B2
 var assim: int = 0                                # progresso de assimilação cultural 0..100 (B22)
 var conv: int = 0                                 # progresso de conversão religiosa 0..100 (B22)
 var unrest: int = 0                                # agitação local 0..100 (B18): >=40 protestos, >=70 rebeldes
+var rebel_cd: int = 0                              # meses de "exaustão rebelde": sem nova revolta pontual nesta província
 var region: String = ""                           # província histórica (data/regions.json)
 var owner_id: int = -1                              # -1 = terra sem dono
 var lon: float = 0.0

@@ -67,6 +67,8 @@ const SURPLUS_LABOR_PCT := LaborRules.FORMAL_SEEKER_PCT                    # % d
 const JOB_SCALE := LaborRules.WORKERS_PER_JOB                            # trabalhadores por vaga declarada em JOBS_PER_LEVEL
 const UNEMP_BASE := 14                           # desemprego "neutro" para a satisfação
 const REVOLT_STABILITY := 25                     # abaixo disso há risco de revolta
+const REBEL_COOLDOWN := 24                       # meses sem nova revolta pontual na mesma província
+const GARRISON_CALM := 12                        # guarnição acalma a agitação-alvo da província (> protesto)
 const UNREST_TAX_STABILITY := 40                 # abaixo disso a arrecadação cai
 const SCHOOL_UPKEEP := 2         # por nível de escola / mês
 const UNIVERSITY_UPKEEP := 5     # por nível de universidade / mês
@@ -4430,14 +4432,23 @@ func _update_politics(c: Country) -> void:
 	c.stability = _stability_from(c, pol)
 	if c.stability < REVOLT_STABILITY and not c.province_ids.is_empty():
 		if rng.randi_range(0, 99) < (REVOLT_STABILITY - c.stability) * 2:
-			var pid: int = c.province_ids[rng.randi_range(0, c.province_ids.size() - 1)]
-			var p := provinces[pid]
-			p.population -= p.population * 3 / 100
-			p.manpower /= 2
-			c.treasury -= 40
-			Events.province_updated.emit(pid)
-			if c.id == player_country:
-				Events.notice.emit("Revolta em %s! O país está instável." % p.name)
+			var n_pv: int = c.province_ids.size()
+			var start: int = rng.randi_range(0, n_pv - 1)
+			var pid := -1
+			for k in n_pv:   # primeira província fora da "exaustão rebelde", a partir do sorteio
+				var cand: int = c.province_ids[(start + k) % n_pv]
+				if provinces[cand].rebel_cd <= 0:
+					pid = cand
+					break
+			if pid >= 0:
+				var p := provinces[pid]
+				p.rebel_cd = REBEL_COOLDOWN
+				p.population -= p.population * 3 / 100
+				p.manpower /= 2
+				c.treasury -= 40
+				Events.province_updated.emit(pid)
+				if c.id == player_country:
+					Events.notice.emit("Revolta em %s! O país está instável." % p.name)
 	_unrest_step(c, pol)
 
 
@@ -4482,8 +4493,14 @@ func _unrest_step(c: Country, pol: Dictionary) -> void:
 	var mono_n := str(Province.RESOURCE_PRICE.keys()[c.mono_good]) if c.mono_good >= 0 and c.mono_good < Province.RESOURCE_PRICE.size() else ""
 	var protest := 0
 	var rebels := 0
+	var garrison := {}   # províncias com exército parado do dono: a tropa acalma a agitação
+	for aid in armies:
+		var ga: Army = armies[aid]
+		if ga.owner_id == c.id and ga.regiments > 0 and not ga.is_moving():
+			garrison[ga.province_id] = true
 	for pid in c.province_ids:
 		var p := provinces[pid]
+		p.rebel_cd = maxi(0, p.rebel_cd - 1)
 		var occ := 25 if (p.core_owner >= 0 and p.core_owner != c.id) else 0
 		var pen := 0
 		if p.culture != c.culture:
@@ -4504,6 +4521,8 @@ func _unrest_step(c: Country, pol: Dictionary) -> void:
 		pen -= 5 * int(p.bld.get("housing", 0))            # bairros operários acalmam a província (B26b)
 		if mono_n != "" and p.resource_type == mono_n:
 			pen += 6                               # produtores revoltam-se contra o monopólio estatal (B23)
+		if p.unrest > UNREST_PROTEST and garrison.has(pid):
+			pen -= GARRISON_CALM
 		var tg := maxi(0, base + occ + pen + (pid * 37 % 11) - 5)
 		var was := p.unrest
 		p.unrest = clampi(p.unrest + clampi(tg - p.unrest, -3, 3), 0, 100)
@@ -6182,7 +6201,7 @@ func state_hash() -> int:
 		h = _mix(h, p.population)
 		h = _mix(h, p.manpower)
 		h = _mix(h, p.workshop * 10 + p.barracks)
-		h = _mix(h, p.unrest)
+		h = _mix(h, p.unrest * 100 + p.rebel_cd)
 		h = _mix(h, p.culture * 100000 + p.religion * 1000 + p.assim * 10 + p.conv)
 		for k in Province.EXTRA_KINDS:
 			h = _mix(h, int(p.bld.get(k, 0)))
@@ -6460,12 +6479,14 @@ func serialize_state() -> Dictionary:
 	var fmethods: Array = []
 	var rmethods: Array = []
 	var unrests: Array = []
+	var rcds: Array = []
 	var pcul: Array = []
 	var prel: Array = []
 	var pass_: Array = []
 	var pconv: Array = []
 	for p in provinces:
 		unrests.append(p.unrest)
+		rcds.append(p.rebel_cd)
 		pcul.append(p.culture)
 		prel.append(p.religion)
 		pass_.append(p.assim)
@@ -6505,6 +6526,7 @@ func serialize_state() -> Dictionary:
 		"manpower": mps,
 		"workshops": workshops,
 		"unrest": unrests,
+		"rebel_cd": rcds,
 		"p_culture": pcul,
 		"p_religion": prel,
 		"p_assim": pass_,
@@ -6658,6 +6680,8 @@ func load_state(d: Dictionary) -> bool:
 		provinces[i].barracks = int(barracks[i])
 		var unr: Array = d.get("unrest", [])
 		provinces[i].unrest = int(unr[i]) if i < unr.size() else 0
+		var rcd: Array = d.get("rebel_cd", [])
+		provinces[i].rebel_cd = int(rcd[i]) if i < rcd.size() else 0
 		var pcu: Array = d.get("p_culture", [])
 		var pre: Array = d.get("p_religion", [])
 		var pas: Array = d.get("p_assim", [])

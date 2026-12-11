@@ -1,8 +1,13 @@
 {
- "version": "0.82.0",
- "title": "GeoEmpire 8 — v0.82.0 (Pontos diplomáticos e ultimatos da IA)",
- "body": "## Diplomacia da IA\n- Cada país ganha Pontos Diplomáticos por mês (4, mais estabilidade, menos infâmia; teto 200). A IA gasta 25 para declarar guerra e não declara sem eles nem como pária.\n- Ultimato: com vantagem esmagadora (2,1x) sobre outra IA que não é agressiva, o alvo cede 25% do tesouro, a infâmia do agressor sobe e o par ganha trégua de 1 ano, sem guerra.\n- Salvos e hash incluem os PD. Isso muda a simulação (hash e GED).\n- Não validado em aparelho. Jogadores não gastam PD nesta versão.",
+ "version": "0.82.1",
+ "title": "GeoEmpire 8 — v0.82.1 (Revoltas: guarnição e exaustão rebelde)",
+ "body": "## Estabilidade e revoltas\n- Uma guarnição parada numa província agitada (acima de 40) reduz a agitação-alvo dela em 12 pontos.\n- Depois de uma revolta pontual, a província entra em \"exaustão rebelde\" por 24 meses e não sofre outra revolta pontual nesse período. Salvo e incluído no hash.\n- A estabilidade já variava no máximo 2 pontos por mês e o imposto até 30% já era neutro, então esses itens do PDF não precisaram de mudança.\n- Isso muda a simulação (hash e GED). Não validado em aparelho.",
  "history": [
+  {
+   "version": "0.82.0",
+   "title": "GeoEmpire 8 — v0.82.0 (Pontos diplomáticos e ultimatos da IA)",
+   "body": "## Diplomacia da IA\n- Cada país ganha Pontos Diplomáticos por mês (4, mais estabilidade, menos infâmia; teto 200). A IA gasta 25 para declarar guerra e não declara sem eles nem como pária.\n- Ultimato: com vantagem esmagadora (2,1x) sobre outra IA que não é agressiva, o alvo cede 25% do tesouro, a infâmia do agressor sobe e o par ganha trégua de 1 ano, sem guerra.\n- Salvos e hash incluem os PD. Isso muda a simulação (hash e GED).\n- Não validado em aparelho. Jogadores não gastam PD nesta versão."
+  },
   {
    "version": "0.81.1",
    "title": "GeoEmpire 8 — v0.81.1 (Diplomacia: trégua de 5 anos e vassalagem plausível)",

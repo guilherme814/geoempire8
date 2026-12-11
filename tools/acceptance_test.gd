@@ -724,6 +724,7 @@ func run_all() -> void:
 	_novidades_ui()
 	_diplomacia_realista()
 	_pontos_diplomaticos()
+	_revoltas()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -3868,3 +3869,71 @@ func _pontos_diplomaticos() -> void:
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	ca.dp = 3
 	check("PD: salvar e carregar preservam o saldo", g.load_state(blob) and g.countries[a].dp == 77 and g.state_hash() == hs)
+
+
+## Revoltas: guarnição acalma a província agitada; exaustão rebelde de 24 meses por província.
+func _revoltas() -> void:
+	g.start_new_campaign()
+	var cid: int = g.player_country
+	var c: Country = g.countries[cid]
+	var pid := -1
+	for q in c.province_ids:
+		var pp: Province = g.provinces[q]
+		if q != c.capital and pp.culture == c.culture and pp.religion == c.faith and pp.core_owner == cid:
+			pid = int(q)
+			break
+	check("revoltas: achou provincia de teste", pid >= 0)
+	var base: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	c.stability = 25
+	c.security = 0
+	c.repress_left = 0
+	c.siege_left = 0
+	g.provinces[pid].unrest = 41
+	g._unrest_step(c, g.politics_of(c))
+	var r0: int = g.provinces[pid].unrest
+	g.load_state(base)
+	c = g.countries[cid]
+	c.stability = 25
+	c.security = 0
+	c.repress_left = 0
+	c.siege_left = 0
+	var a := Army.new()
+	a.id = 987654
+	a.owner_id = cid
+	a.province_id = pid
+	a.regiments = 3
+	g.armies[a.id] = a
+	g.provinces[pid].unrest = 41
+	g._unrest_step(c, g.politics_of(c))
+	var r1: int = g.provinces[pid].unrest
+	check("revoltas: guarnicao acalma a agitacao", r1 < r0, "%d x %d" % [r1, r0])
+	g.armies.erase(a.id)
+	# exaustao rebelde: sem provincia livre nao ha revolta pontual
+	g.load_state(base)
+	c = g.countries[cid]
+	for q in c.province_ids:
+		g.provinces[q].rebel_cd = g.REBEL_COOLDOWN
+	for i in 6:
+		c.sat[i] = 0
+	var t0: int = c.treasury
+	for i in 10:
+		g._update_politics(c)
+		for i2 in 6:
+			c.sat[i2] = 0
+	check("revoltas: provincias em exaustao rebelde nao se revoltam", c.treasury == t0, "%d x %d" % [c.treasury, t0])
+	# com uma provincia livre, ela se revolta e entra em exaustao
+	g.provinces[pid].rebel_cd = 0
+	var got := false
+	for i in 40:
+		g._update_politics(c)
+		for i2 in 6:
+			c.sat[i2] = 0
+		if g.provinces[pid].rebel_cd >= g.REBEL_COOLDOWN - 1:
+			got = true
+			break
+	check("revoltas: provincia livre se revolta e entra em exaustao de 24 meses", got)
+	# salvar/carregar preserva a exaustao
+	g.provinces[pid].rebel_cd = 17
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	g.provinces[pid].rebel_cd = 0
+	check("revoltas: salvar e carregar preservam a exaustao", g.load_state(blob) and g.provinces[pid].rebel_cd == 17)

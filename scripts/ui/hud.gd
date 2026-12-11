@@ -652,13 +652,103 @@ func _building_detail(p: Province, kind: String, lv: int, me: int) -> String:
 	return "\n".join(parts)
 
 
+## Modo Pintura de Obras: escolhido um edifício, cada toque numa província sua enfileira a obra.
+var _paint_kind: String = ""
+var _paint_count: int = 0
+const PAINT_BEST_MAX := 5
+
+
+func _paint_start(kind: String) -> void:
+	_paint_kind = kind
+	_paint_count = 0
+	Events.notice.emit("Pintura de obras: toque nas suas províncias para construir %s." % str(Province.BUILDINGS[kind]["name"]))
+	_refresh_build_panel()
+
+
+func _paint_stop() -> void:
+	if _paint_kind == "":
+		return
+	var n := _paint_count
+	_paint_kind = ""
+	_paint_count = 0
+	if n > 0:
+		Events.notice.emit("Pintura concluída: %d obra(s) na fila." % n)
+	_refresh_build_panel()
+
+
+## Toque numa província durante a pintura. Só decide o que enviar; a regra de construção é do Game.
+func _paint_tap(pid: int) -> void:
+	var me := Game.player_country
+	if pid < 0 or pid >= Game.provinces.size() or Game.provinces[pid].owner_id != me:
+		Events.notice.emit("Toque numa província sua.")
+		return
+	var pr: Province = Game.provinces[pid]
+	if not Game.can_build(pid, me, _paint_kind):
+		Events.notice.emit("Não dá para construir %s em %s (já em obras, sem vaga, nível máximo ou sem ouro)." % [str(Province.BUILDINGS[_paint_kind]["name"]), pr.name])
+		return
+	Game.submit_command(Cmd.build(pid, _paint_kind))
+	_paint_count += 1
+	Events.notice.emit("Obra na fila: %s em %s (%d)." % [str(Province.BUILDINGS[_paint_kind]["name"]), pr.name, _paint_count])
+
+
+## "Construir nos melhores": ordena as províncias com vaga pelo líquido mensal previsto do próximo nível.
+func _paint_best() -> void:
+	var me := Game.player_country
+	var c: Country = Game.countries[me]
+	var rows: Array = []
+	for q in c.province_ids:
+		var pr: Province = Game.provinces[int(q)]
+		if not pr.can_host(_paint_kind) or not Game.can_build(int(q), me, _paint_kind):
+			continue
+		var rep := pr.building_report(_paint_kind, mini(Province.MAX_BUILDING, pr.building_level(_paint_kind) + 1), c.tax_pct)
+		rows.append([int(rep["net"]), int(q)])
+	rows.sort_custom(func(x, y): return x[0] > y[0] or (x[0] == y[0] and x[1] < y[1]))
+	var done := 0
+	for r in rows:
+		if done >= PAINT_BEST_MAX:
+			break
+		if Game.can_build(int(r[1]), me, _paint_kind):
+			Game.submit_command(Cmd.build(int(r[1]), _paint_kind))
+			done += 1
+	_paint_count += done
+	Events.notice.emit("Construir nos melhores: %d obra(s) na fila." % done if done > 0 else "Nenhuma província elegível (ouro, vagas ou fila cheia).")
+
+
+func _paint_banner() -> void:
+	var pc := PanelContainer.new()
+	pc.theme_type_variation = "CardPanel"
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_rows.add_child(pc)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	pc.add_child(box)
+	var l := UIKit.label("Pintura de obras: %s · %d na fila. Toque nas províncias do mapa." % [str(Province.BUILDINGS[_paint_kind]["name"]), _paint_count], 17, UIKit.GOLD_BRIGHT)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(l)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	var best := _make_button("Construir nos melhores", Vector2(0, 52))
+	best.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	best.pressed.connect(_paint_best)
+	row.add_child(best)
+	var done_b := _make_button("Concluir", Vector2(0, 52))
+	done_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	done_b.pressed.connect(_paint_stop)
+	row.add_child(done_b)
+
+
 func _refresh_build_panel() -> void:
 	for t in _build_tab_btns.keys():
 		_build_tab_btns[t].set_pressed_no_signal(t == _build_tab)
 	_build_panel.visible = _build_tab != ""
 	if _build_tab == "":
+		_paint_kind = ""
+		_paint_count = 0
 		return
 	UIKit.clear(_build_rows)
+	if _paint_kind != "":
+		_paint_banner()
 	var me := Game.player_country
 	var tech: int = Game.countries[me].tech_level()
 	var p: Province = null
@@ -757,6 +847,12 @@ func _refresh_build_panel() -> void:
 		tog.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tog.pressed.connect(_on_build_details.bind(k))
 		box.add_child(tog)
+		if lv < Province.MAX_BUILDING and tech >= int(b["tech"]) and (int(b.get("req", -1)) < 0 or Game.countries[me].techs.has(int(b["req"]))):
+			var paint_b := _make_button("Pintar no mapa" if _paint_kind != k else "Pintando…", Vector2(0, 48))
+			paint_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			paint_b.disabled = _paint_kind == k
+			paint_b.pressed.connect(_paint_start.bind(k))
+			box.add_child(paint_b)
 		if Province.FACTORIES.has(k) and p.factory == k and lv > 0 and p.owner_id == me:
 			_add_method_row(box, p, me)
 		elif k == p.primary_extractor() and lv > 0 and p.owner_id == me and Province.WAGE_PCT.has(k) and not Province.FACTORIES.has(k):
@@ -3264,6 +3360,8 @@ func _on_speed_changed(s: int) -> void:
 
 func _on_province_selected(pid: int) -> void:
 	_selected = pid
+	if _paint_kind != "" and _build_tab != "" and pid >= 0:
+		_paint_tap(pid)
 	_refresh_info()
 
 

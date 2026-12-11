@@ -6436,7 +6436,10 @@ func _country_works() -> Array:
 	for c in countries:
 		var rows: Array = []
 		for w in c.works:
-			rows.append([int(w[0]), int(w[1]), int(w[2]), int(w[3]), int(w[4]), int(w[5])])
+			var row: Array = [int(w[0]), int(w[1]), int(w[2]), int(w[3]), int(w[4]), int(w[5])]
+			if is_private_work(w):
+				row.append(1)   # marca de obra financiada pelo capital privado
+			rows.append(row)
 		out.append(rows)
 	return out
 
@@ -6943,8 +6946,11 @@ func load_state(d: Dictionary) -> bool:
 		countries[i].works = []
 		if i < wrk_a.size() and wrk_a[i] is Array:
 			for wr in wrk_a[i]:
-				if wr is Array and (wr as Array).size() == 6:
-					countries[i].works.append([int(wr[0]), int(wr[1]), int(wr[2]), int(wr[3]), int(wr[4]), int(wr[5])])
+				if wr is Array and ((wr as Array).size() == 6 or (wr as Array).size() == 7):
+					var nw: Array = [int(wr[0]), int(wr[1]), int(wr[2]), int(wr[3]), int(wr[4]), int(wr[5])]
+					if (wr as Array).size() == 7 and int(wr[6]) == 1:
+						nw.append(1)
+					countries[i].works.append(nw)
 		countries[i].poverty = int(pov_a[i]) if i < pov_a.size() else 50
 		countries[i].famine_pct = int(fam_a[i]) if i < fam_a.size() else 0
 		countries[i].culture = int(ccu_a[i]) if i < ccu_a.size() else -1

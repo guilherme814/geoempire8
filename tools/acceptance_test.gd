@@ -726,6 +726,7 @@ func run_all() -> void:
 	_pontos_diplomaticos()
 	_revoltas()
 	_investimento_privado()
+	_pintura_obras()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -1320,9 +1321,15 @@ func _private_capital() -> void:
 		break
 	check("grupo de lei economico existe", Laws.group_index("economy") >= 0)
 	c.private_capital = 100000
+	c.stability = 60
+	c.works.clear()
 	var t0: int = c.treasury
 	g._private_invest(c)
-	check("capitalistas ampliam a fabrica sem gastar o tesouro", fp.factory_level >= 2 and c.treasury == t0 and c.private_capital < 100000)
+	# o investimento agora vira obra na fila (nivel so sobe na conclusao), paga pelo capital privado
+	var priv_work: bool = c.works.size() > 0 and g.is_private_work(c.works[c.works.size() - 1])
+	for i in 60:
+		g._works_step(c)
+	check("capitalistas ampliam a fabrica sem gastar o tesouro", priv_work and fp.factory_level >= 2 and c.treasury == t0 and c.private_capital < 100000)
 	var bl: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	var hh: int = g.state_hash()
 	c.private_capital = 0
@@ -3988,3 +3995,12 @@ func _investimento_privado() -> void:
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	c.works.clear()
 	check("privado: salvar e carregar preservam a marca", g.load_state(blob) and g.is_private_work(g.countries[cid].works[0]))
+
+
+## Pintura de Obras: só interface; toda construção passa por Game.submit_command(Cmd.build(...)).
+func _pintura_obras() -> void:
+	var src: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	check("pintura: modo e funcoes existem", src.contains("func _paint_tap") and src.contains("func _paint_best") and src.contains("func _paint_stop"))
+	check("pintura: constroi por Cmd.build via submit_command", src.count("submit_command(Cmd.build(") >= 3)
+	check("pintura: a regra de construcao continua no Game (can_build)", src.contains("Game.can_build(pid, me, _paint_kind)"))
+	check("pintura: ao fechar a aba o modo sai", src.contains("_paint_kind = \"\"\n\t\t_paint_count = 0\n\t\treturn"))

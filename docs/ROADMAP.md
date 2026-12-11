@@ -252,3 +252,9 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 ## v0.82.2 — Investimento privado na fila de obras
 - `_private_invest` enfileira obra (7º campo = 1) paga por `private_capital`; `_works_step` usa o capital privado como fonte de pagamento; cancelamento bloqueado.
 - Pendente: produção limitada por insumos; Pintura de Obras (UI).
+
+## v0.82.3 — Pintura de Obras
+- Modo de pintura no painel Construir (só interface; construção via `Cmd.build` / `submit_command`, regra no `Game.can_build`).
+- 'Construir nos melhores': até 5 províncias por líquido previsto do próximo nível.
+- Corrige serialização da marca de obra privada (7º campo) e o teste antigo do capital privado.
+- Simulação inalterada em relação à v0.82.2.

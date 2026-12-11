@@ -1,8 +1,13 @@
 {
- "version": "0.82.5",
- "title": "Navios no mar e diagnóstico de render",
- "body": "Com zoom, navios passam pelo mar entre os portos: veleiros até 1850 e vapores com fumaça depois. É só visual. O log ganhou a linha 'render', que mostra quantos elementos visíveis cada camada da cena tem, para achar a origem dos draw calls.",
+ "version": "0.82.6",
+ "title": "Realce do país selecionado",
+ "body": "Ao tocar numa província, o contorno do país dono ganha uma borda dourada, para dar foco ao ator selecionado. É só desenho.",
  "history": [
+  {
+   "version": "0.82.5",
+   "title": "Navios no mar e diagnóstico de render",
+   "body": "Com zoom, navios passam pelo mar entre os portos: veleiros até 1850 e vapores com fumaça depois. É só visual. O log ganhou a linha 'render', que mostra quantos elementos visíveis cada camada da cena tem, para achar a origem dos draw calls."
+  },
   {
    "version": "0.82.4",
    "title": "Textos em português, telemetria e foco em eventos",

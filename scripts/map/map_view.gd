@@ -39,6 +39,8 @@ var _fills: Array[Color] = []
 var _grid: Dictionary = {}        # Vector2i -> Array[int] de ids de províncias
 var _prov_lines: PackedVector2Array = PackedVector2Array()
 var _country_lines: PackedVector2Array = PackedVector2Array()
+var _sel_lines: PackedVector2Array = PackedVector2Array()   # contorno do país da província selecionada
+var _sel_owner: int = -1
 var _coast_lines: PackedVector2Array = PackedVector2Array()
 var _front_lines: PackedVector2Array = PackedVector2Array()   # fronteiras entre países em guerra
 var _sea_lines: PackedVector2Array = PackedVector2Array()
@@ -120,6 +122,7 @@ func _ready() -> void:
 	Events.gfx_changed.connect(_on_gfx_changed)
 	Events.month_changed.connect(_on_month_changed)
 	Events.state_loaded.connect(_refresh_all)
+	Events.province_selected.connect(_on_selection_for_outline)
 	Events.war_changed.connect(_refresh_all)
 
 
@@ -295,8 +298,38 @@ func _build_coast_and_sea() -> void:
 		_halo.set_data(_coast_lines)
 
 
+## Contorno externo (fronteiras e costa) do país do dono dado. Só desenho: não toca no estado.
+func _rebuild_selection_outline() -> void:
+	_sel_lines.clear()
+	if _sel_owner < 0 or not Game.loaded:
+		return
+	for pid in Game.countries[_sel_owner].province_ids:
+		var p: Province = Game.provinces[int(pid)]
+		var n := p.poly.size()
+		if p.edges.size() != n:
+			continue
+		for i in n:
+			var nb: int = p.edges[i]
+			if nb >= 0 and Game.provinces[nb].owner_id == _sel_owner:
+				continue
+			_sel_lines.append(p.poly[i])
+			_sel_lines.append(p.poly[(i + 1) % n])
+
+
+func _on_selection_for_outline(pid: int) -> void:
+	var o := -1
+	if pid >= 0 and pid < Game.provinces.size():
+		o = Game.provinces[pid].owner_id
+	if o == _sel_owner:
+		return
+	_sel_owner = o
+	_rebuild_selection_outline()
+	queue_redraw()
+
+
 ## Fronteiras mudam quando uma província troca de dono.
 func _rebuild_borders() -> void:
+	_rebuild_selection_outline()
 	_prov_lines.clear()
 	_country_lines.clear()
 	_front_lines.clear()
@@ -461,6 +494,9 @@ func _draw() -> void:
 		draw_multiline(_country_lines, Color(0.98, 0.84, 0.50, 0.28), 0.8 / z)         # filete dourado fino
 	if not _front_lines.is_empty():
 		draw_multiline(_front_lines, Color(0.95, 0.18, 0.12, 0.95), 3.6 / z)
+	if not _sel_lines.is_empty():
+		draw_multiline(_sel_lines, Color(0.0, 0.0, 0.0, 0.45), 5.0 / z)                # realce do país selecionado
+		draw_multiline(_sel_lines, Color(1.0, 0.86, 0.40, 0.95), 2.5 / z)
 	if q >= 1:
 		draw_multiline(_coast_lines, Color(0.80, 0.95, 1.0, 0.30), 3.0 / z)            # aro claro da costa
 	draw_multiline(_coast_lines, Color(0.04, 0.12, 0.18, 0.85), 1.3 / z)

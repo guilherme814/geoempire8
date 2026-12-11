@@ -270,3 +270,8 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - `ShipTrafficFx`: rotas por `find_sea_path` entre portos (doca/estaleiro) ou pares de mar; zoom >= 1,7, qualidade >= 2; sem estado, sem hash, sem RNG do jogo.
 - Log: linha `render` com dc/prim/nós e nós visíveis por camada da cena.
 - Das 7 construções do pacote, ja existem: ferrovia, universidade, siderurgica (aco) e estaleiro. Faltam porto comercial, fabrica de fertilizantes e quartel-general: mexem no balanço e precisam de avaliacao no GED.
+
+## v0.82.6 — Repaginação visual, Etapa A (parcial)
+- Realce do país selecionado (contorno externo dourado de 2,5 px), só desenho em `map_view`.
+- Já existiam no código: rótulos com contorno e LOD por zoom, grade náutica, nomes de oceano, aro costeiro duplo e 9 modos de mapa.
+- Pendentes: escurecer o resto do globo, estreitos clicáveis, barra de 5 modos com badges de obra, ícone de pincel na barra inferior, pool de tooltips, pulso de toque.

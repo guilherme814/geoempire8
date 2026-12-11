@@ -729,6 +729,7 @@ func run_all() -> void:
 	_pintura_obras()
 	_fase1_ui()
 	_navios_e_render()
+	_visual_a()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4033,3 +4034,10 @@ func _navios_e_render() -> void:
 	var lg: String = FileAccess.get_file_as_string("res://scripts/system/game_log.gd")
 	check("log: draw calls por camada no relatorio", lg.contains("func _render_breakdown") and lg.contains("visíveis por camada"))
 	check("navios: nao alteram o hash", g.state_hash() == h0)
+
+
+## Etapa A da repaginacao visual: contorno do pais selecionado (so desenho; estado intocado).
+func _visual_a() -> void:
+	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
+	check("mapa: realce do pais selecionado existe e reage a province_selected", mv.contains("func _rebuild_selection_outline") and mv.contains("Events.province_selected.connect(_on_selection_for_outline)"))
+	check("mapa: o realce nao escreve no estado", not mv.contains("Game.submit_command") and not mv.contains("Game.apply_command"))

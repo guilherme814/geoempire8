@@ -124,6 +124,21 @@ static func _open_view(a: Object, uri: Object) -> bool:
 	return true
 
 
+## Alternativa ao VIEW: a acao de instalacao de pacote do sistema, com o mesmo content://.
+static func _open_install_package(a: Object, uri: Object, steps: Array) -> bool:
+	var intent_cls: Object = JavaClassWrapper.wrap("android.content.Intent")
+	if intent_cls == null or uri == null:
+		return false
+	var it: Object = intent_cls.new("android.intent.action.INSTALL_PACKAGE")
+	if it == null:
+		return false
+	it.setData(uri)
+	it.addFlags(1 | 268435456)
+	a.startActivity(it)
+	steps.append("instalador aberto (INSTALL_PACKAGE)")
+	return true
+
+
 ## Estrategia 1: cria a entrada em MediaStore.Downloads e grava o APK nela. Devolve o Uri (ou null) e anota `steps`.
 static func _mediastore_insert(a: Object, apk_path: String, name: String, steps: Array) -> Object:
 	var cv_cls: Object = JavaClassWrapper.wrap("android.content.ContentValues")
@@ -261,7 +276,12 @@ static func install(apk_path: String) -> Dictionary:
 	if files_uri != null and _open_view(a, files_uri):
 		steps.append("instalador aberto (copia direta)")
 		return {"ok": true, "code": "", "steps": steps, "manual": false, "path": path}
-	# Estrategia 3: o jogador toca no arquivo salvo.
-	if _open_downloads_ui(a, steps):
-		return {"ok": true, "code": "", "steps": steps, "manual": true, "path": path}
-	return {"ok": false, "code": "copia_falhou", "steps": steps, "manual": false, "path": path}
+	if files_uri != null and _open_install_package(a, files_uri, steps):
+		return {"ok": true, "code": "", "steps": steps, "manual": false, "path": path}
+	if files_uri == null:
+		steps.append("sem content:// para o arquivo copiado")
+	# Estrategia 3: o jogador toca no arquivo salvo (o APK ja esta em Download/GeoEmpire).
+	var listed := _open_downloads_ui(a, steps)
+	if not listed:
+		steps.append("lista de Downloads nao abriu; abrir pelo gerenciador de arquivos")
+	return {"ok": true, "code": "", "steps": steps, "manual": true, "path": path, "listed": listed}

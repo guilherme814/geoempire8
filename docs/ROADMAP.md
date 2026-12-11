@@ -233,3 +233,7 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 ## v0.80.6 — Etapa 1 do diagnóstico (UI/toque)
 - Guarda de 250 ms contra toque do mapa logo após toque na interface; rede de segurança em `Hud.is_over_ui`.
 - Versão e novidades dinâmicas (cartão, tela de novidades, splash).
+
+## v0.80.7 — Ajustes pós-log do aparelho (v0.80.6)
+- Orçamento do mês 6 ms → 40 ms: log mostrou espera 4648 ms (3,7x a CPU, 111 quadros) com 6 ms; meses de fechamento (40 ms) esperaram ~2,2 s.
+- Atualizador: INSTALL_PACKAGE como alternativa; APK copiado vale como resultado manual com o caminho; passos na tela quando falha.

@@ -656,11 +656,15 @@ func _upd_refresh(_s: int) -> void:
 						var r: Dictionary = AndroidInstaller.install(dl.apk_path)
 						Events.trace.emit("atualizacao", "Instalar: " + ("ok" if r["ok"] else str(r["code"])) + " | " + " > ".join(PackedStringArray(r["steps"])))
 						if r["ok"] and bool(r.get("manual", false)):
-							_upd_note("O Android não abriu o instalador direto. O APK foi salvo em %s e abri a lista de Downloads: toque no arquivo para instalar. Seus saves são mantidos." % str(r.get("path", "Download/GeoEmpire")), UIKit.GOLD_BRIGHT)
+							var where: String = str(r.get("path", "Download/GeoEmpire")).trim_prefix("/storage/emulated/0/")
+							if bool(r.get("listed", true)):
+								_upd_note("O Android não abriu o instalador direto. O APK foi salvo em %s e abri a lista de Downloads: toque no arquivo para instalar. Seus saves são mantidos." % where, UIKit.GOLD_BRIGHT)
+							else:
+								_upd_note("O Android não abriu o instalador direto. O APK está salvo em %s: abra o app Arquivos, vá nessa pasta e toque no arquivo para instalar. Seus saves são mantidos." % where, UIKit.GOLD_BRIGHT)
 						elif r["ok"]:
 							_upd_note("Instalador aberto. Confirme na tela do Android.", UIKit.GOLD_BRIGHT)
 						else:
-							_upd_note(UpdateRules.error_text(str(r["code"])), Color(0.95, 0.55, 0.45)))
+							_upd_note(UpdateRules.error_text(str(r["code"])) + "\n(" + " > ".join(PackedStringArray(r["steps"])).left(260) + ")", Color(0.95, 0.55, 0.45)))
 				else:
 					_upd_note("Para instalar de dentro do jogo, libere \"instalar apps desconhecidos\" para o GeoEmpire e volte aqui.", UIKit.TEXT)
 					_upd_button("Liberar instalação", func():

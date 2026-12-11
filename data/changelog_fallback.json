@@ -1,8 +1,13 @@
 {
- "version": "0.80.6",
- "title": "GeoEmpire 8 — v0.80.6 (Toque: mapa não pega toques da interface; versão correta)",
- "body": "## Interface\n- Toques colados numa ação da interface (botão, painel) são ignorados pelo mapa por 0,25 s, evitando seleções fantasma.\n- Qualquer painel visível que receba toque agora também segura o toque, mesmo fora da lista da HUD.\n- O cartão de Novidades, a tela de Novidades e a abertura mostram a versão e o changelog reais, não mais \"v0.12\".\n- Não validado em aparelho.",
+ "version": "0.80.7",
+ "title": "GeoEmpire 8 — v0.80.7 (Mês com menos espera; atualizador mais claro)",
+ "body": "## Desempenho\n- O mês fatiado volta a usar um orçamento grande por quadro (40 ms). No aparelho, 6 ms deixava a espera em 4,6 s por mês; o relógio já fica parado durante o cálculo.\n\n## Atualizador\n- Se o Android recusar abrir o instalador, o jogo tenta também a ação de instalação de pacote e, se nada abrir, mostra onde o APK ficou salvo (Download/GeoEmpire).\n- Em caso de falha, a tela mostra os passos tentados.\n- Não validado em aparelho.",
  "history": [
+  {
+   "version": "0.80.6",
+   "title": "GeoEmpire 8 — v0.80.6 (Toque: mapa não pega toques da interface; versão correta)",
+   "body": "## Interface\n- Toques colados numa ação da interface (botão, painel) são ignorados pelo mapa por 0,25 s, evitando seleções fantasma.\n- Qualquer painel visível que receba toque agora também segura o toque, mesmo fora da lista da HUD.\n- O cartão de Novidades, a tela de Novidades e a abertura mostram a versão e o changelog reais, não mais \"v0.12\".\n- Não validado em aparelho."
+  },
   {
    "version": "0.80.5",
    "title": "GeoEmpire 8 — v0.80.5 (Autosave em segundo plano e painel de economia em etapas)",

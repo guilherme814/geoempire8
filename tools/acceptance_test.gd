@@ -883,7 +883,7 @@ func _sliced_month() -> void:
 		g._run_month_slice()
 		guard += 1
 	var h_sliced: int = g.state_hash()
-	g.month_budget_us = 6000
+	g.month_budget_us = 40000
 	check("mes fatiado levou varios quadros (cursores funcionando)", guard > 20, "%d quadros" % guard)
 	check("mes fatiado gera o mesmo hash do sincrono", h_sync == h_sliced, "%d vs %d" % [h_sync, h_sliced])
 	# Diagnostico de desempenho: dois indicadores separados (CPU de simulacao x espera percebida).

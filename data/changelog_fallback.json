@@ -1,8 +1,13 @@
 {
- "version": "0.83.4",
- "title": "Botão de menu de volta",
- "body": "O ícone de menu (salvar, carregar, trocar de país) voltou, agora na barra superior ao lado da data. Ele tinha sumido junto com a barra lateral.",
+ "version": "0.84.0",
+ "title": "Validação de dados na abertura; eventos e revoluções suspensos",
+ "body": "Ao abrir, o jogo confere os arquivos, as províncias e os países, aplica correções seguras e registra avisos. Eventos e revoluções ficam suspensos por uma chave única. Nomes não são mais cortados na borda da tela, e a HUD bloqueia toques atrás dos painéis.",
  "history": [
+  {
+   "version": "0.83.4",
+   "title": "Botão de menu de volta",
+   "body": "O ícone de menu (salvar, carregar, trocar de país) voltou, agora na barra superior ao lado da data. Ele tinha sumido junto com a barra lateral."
+  },
   {
    "version": "0.83.3",
    "title": "Mapa legível: nomes que cabem, janelas exclusivas",

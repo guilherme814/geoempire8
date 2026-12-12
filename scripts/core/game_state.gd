@@ -295,6 +295,7 @@ var _acc: float = 0.0
 ## Enquanto pendente, os dias não avançam e os comandos esperam na fila; o resultado é idêntico
 ## ao turno síncrono (mesma ordem das etapas), só distribuído em vários quadros.
 var slice_months: bool = false
+var boot_report: Dictionary = {}       # relatório do BootCheck na abertura (só diagnóstico; fora do estado e do hash)
 var civil_wars: Array = []             # guerras civis em curso: [legalista, rebelde, mês de início] (B19c)
 var chronicle: Array = []              # crônica política mundial: [ano, mês, país, tipo, texto] (B19)
 var _month_stage: int = -1
@@ -322,6 +323,10 @@ var defeated: bool = false
 ## Contador de comandos aplicados (só para a interface saber se algo mudou; fora do save e do hash).
 var cmd_seq: int = 0
 var ai_heg: int = -1   # hegemon mundial calculado a cada 30 dias (usado pelo planejamento fatiado da IA)
+## Suspensão temporária (Guia v6.0): um único ponto liga e desliga. É constante, então vale igual para
+## todos os pares do lockstep e para o hash. Para reativar, troque para true.
+const ENABLE_EVENTS := false          # sorteio mensal de eventos (etapa m_events)
+const ENABLE_REVOLUTIONS := false     # agitação, rebeldes e revoluções (_unrest_step)
 const MONTH_STAGES := 15
 const STAGE_NAMES := ["m_prov", "m_migr_a", "m_migr_b", "m_migr_c", "m_trade_a", "m_trade_b", "m_trade_c", "m_countries",
 	"m_politics", "m_econ", "m_aipeace", "m_rel", "m_events", "m_record", "m_emit"]
@@ -3691,6 +3696,8 @@ func _month_run_stage_inner(i: int) -> bool:
 						if o.id != c.id and o.is_alive():
 							relations[_pair(c.id, o.id)] = maxi(-100, opinion(c.id, o.id) - 1)
 		12:
+			if not ENABLE_EVENTS:
+				return true
 			if _sub == 0:
 				_ev_prepare()
 			var defs: Array = _ms.get("ev", [])
@@ -4483,7 +4490,8 @@ func _update_politics(c: Country) -> void:
 				Events.province_updated.emit(pid)
 				if c.id == player_country:
 					Events.notice.emit("Revolta em %s! O país está instável." % p.name)
-	_unrest_step(c, pol)
+	if ENABLE_REVOLUTIONS:
+		_unrest_step(c, pol)
 
 
 ## Movimentos (B18): a insatisfação das classes radicaliza correntes; a agitação local sobe com

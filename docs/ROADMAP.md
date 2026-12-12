@@ -309,3 +309,10 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 
 ## v0.83.4 — Botão de menu
 - O Menu (salvar, carregar, trocar de país) estava só na barra lateral, oculta desde a v0.83.0. Agora há um botão na barra superior, ao lado da data, com estado pressionado sincronizado.
+
+## v0.84.0 — Guia v6.0: boot validado, eventos e revoluções suspensos
+- `BootCheck`: inventário de arquivos, schema (ids por posição, dono, vizinhança, travessias, tags, capitais), fallbacks (nomes vazios, âncora de rótulo) e relatório no log, com progresso real na abertura.
+- `ENABLE_EVENTS` e `ENABLE_REVOLUTIONS` (constantes em `game_state.gd`, ambas false): cortam a etapa m_events e o `_unrest_step`. Muda o hash e o GED; para reativar, troque para true.
+- Nomes de país e de província desaparecem com fade antes de tocar a borda da tela.
+- HUD: barra superior e painel de exércitos com MOUSE_FILTER_STOP; aviso "nenhuma província elegível" não repete a cada toque; botões de ícone aparecem com texto no log.
+- Não feito do guia: cache de estimativas (testado e descartado na v0.80.5: 21% de reuso, mudava o hash), agrupamento de draw calls, painéis recolhíveis.

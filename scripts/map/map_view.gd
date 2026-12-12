@@ -547,6 +547,17 @@ const PROV_LABEL_MAX := 140
 var _country_label_rects: Array[Rect2] = []   # retângulos (mundo) dos nomes de país desenhados neste quadro
 
 
+## Fade suave quando um nome se aproxima da borda da tela, e some se ficaria cortado (ex.: "CIA-NORUEGA").
+## Nomes maiores que 90% da tela não entram na regra (senão nunca apareceriam).
+func edge_fade(world_rect: Rect2) -> float:
+	var vp := get_viewport_rect()
+	var sr: Rect2 = get_canvas_transform() * world_rect
+	if sr.size.x > vp.size.x * 0.9 or sr.size.y > vp.size.y * 0.9:
+		return 1.0
+	var m := minf(minf(sr.position.x - vp.position.x, vp.end.x - sr.end.x), minf(sr.position.y - vp.position.y, vp.end.y - sr.end.y))
+	return clampf(m / 28.0, 0.0, 1.0)
+
+
 ## Divide um nome longo no espaço mais próximo do meio (duas linhas).
 static func label_two_lines(text: String) -> PackedStringArray:
 	var mid := text.length() / 2
@@ -620,8 +631,11 @@ func _draw_province_labels(z: float) -> void:
 					break
 		if clash:
 			continue
+		var edge := edge_fade(rect)
+		if edge <= 0.01:
+			continue
 		placed.append(rect)
-		var a := fade_z * lerpf(0.55, 1.0, clampf(float(fs - PROV_LABEL_MIN_PX) / 4.0, 0.0, 1.0))
+		var a := edge * fade_z * lerpf(0.55, 1.0, clampf(float(fs - PROV_LABEL_MIN_PX) / 4.0, 0.0, 1.0))
 		draw_set_transform(p.label_pos, 0.0, Vector2(inv, inv))
 		for i in lines.size():
 			var lw := _font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -708,6 +722,10 @@ func _draw_country_labels(z: float) -> void:
 		ts = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		# Entrada suave: o rótulo aparece de 9 a 14 px na tela e some ao afastar (zoom > 2,4x).
 		var fade := clampf((float(fs) * z - 9.0) / 5.0, 0.0, 1.0) * clampf((3.0 - z) / 0.6, 0.0, 1.0)
+		if fade <= 0.01:
+			continue
+		var tss0 := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(6, int(round(float(fs) * z))))
+		fade *= edge_fade(Rect2(c.label_pos + Vector2(-tss0.x * 0.5, -tss0.y * 0.7) / z, tss0 / z))
 		if fade <= 0.01:
 			continue
 		# Desenhado em pixels de tela (escala inversa do zoom): texto nítido, sem serrilhado de fonte escalada.

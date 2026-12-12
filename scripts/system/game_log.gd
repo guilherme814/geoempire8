@@ -521,9 +521,24 @@ func _on_button(b: BaseButton) -> void:
 		label = (b as Button).text
 	if label == "":
 		label = b.tooltip_text
+	if label == "":
+		label = _first_label_text(b)
+	if label == "":
+		label = "(sem texto)"
 	buf.bump("botoes")
 	var parent_name := str(b.get_parent().name) if b.get_parent() != null else "?"
 	buf.add(LogBuffer.INFO, "botao", "'%s' (%s em %s)" % [label.replace("\n", " ").strip_edges(), b.name, parent_name])
+
+
+## Botões de ícone guardam o texto num Label filho: procura o primeiro para o log não ficar com ''.
+static func _first_label_text(n: Node) -> String:
+	for ch in n.get_children():
+		if ch is Label and (ch as Label).text != "":
+			return (ch as Label).text
+		var deeper := _first_label_text(ch)
+		if deeper != "":
+			return deeper
+	return ""
 
 
 ## Marca de sessão: "running" em primeiro plano, "background" ao pausar; apagada ao sair normalmente.

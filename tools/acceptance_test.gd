@@ -735,6 +735,7 @@ func run_all() -> void:
 	_centro_economia()
 	_mapa_vivo()
 	_mapa_rotulos()
+	_boot_dados()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4143,3 +4144,60 @@ func _has_province_named(n: String) -> bool:
 		if p.name == n:
 			return true
 	return false
+
+
+## v0.84.0: validacao dos dados na abertura, eventos e revolucoes suspensos num unico ponto, HUD.
+func _boot_dados() -> void:
+	var BC = load("res://scripts/core/boot_check.gd")
+	var PV = load("res://scripts/core/province.gd")
+	var CT = load("res://scripts/core/country.gd")
+	var rep: Dictionary = BC.run(g)
+	check("boot: dados reais validam sem erro (%d erros)" % (rep["errors"] as Array).size(), bool(rep["ok"]))
+	check("boot: relatorio conta provincias, paises e tags", int(rep["provinces"]) == g.provinces.size() and int(rep["countries"]) == g.countries.size() and int(rep["tags"]) == g.countries.size())
+	check("boot: nenhum saneamento necessario nos dados atuais", int(rep["fixed"]) == 0)
+	# Casos ruins: o validador acusa id fora de posicao, dono invalido, vizinha inexistente e tag repetida.
+	var c0 = CT.new()
+	c0.id = 0
+	c0.tag = "AAA"
+	c0.name = ""
+	c0.capital = 0
+	var c1 = CT.new()
+	c1.id = 1
+	c1.tag = "AAA"
+	c1.name = "B"
+	c1.capital = 0
+	var p0 = PV.new()
+	p0.id = 0
+	p0.name = ""
+	p0.owner_id = 7
+	p0.poly = PackedVector2Array([Vector2(0, 0), Vector2(10, 0), Vector2(0, 10)])
+	p0.bounds = Rect2(0, 0, 10, 10)
+	p0.center = Vector2(3, 3)
+	p0.label_pos = Vector2(500, 500)
+	p0.neighbors = [9]
+	var p1 = PV.new()
+	p1.id = 5
+	var bad: Dictionary = BC.check_world([p0, p1], [c0, c1])
+	var txt := "\n".join(bad["errors"])
+	check("boot: acusa tag repetida", txt.contains("Tag repetida"))
+	check("boot: acusa dono invalido", txt.contains("dono inválido"))
+	check("boot: acusa vizinha inexistente", txt.contains("vizinha inexistente"))
+	check("boot: acusa id fora de posicao", txt.contains("indexa por posição"))
+	check("boot: nome vazio recebe fallback", p0.name == "Província 0" and c0.name == "País 0")
+	check("boot: ancora fora da provincia cai no centro", p0.label_pos == p0.center)
+	check("boot: inventario acusa arquivo obrigatorio ausente", (BC.inventory(["res://data/nao_existe.json"], [])["errors"] as Array).size() == 1)
+	# Suspensao central de eventos e revolucoes.
+	var gs: String = FileAccess.get_file_as_string("res://scripts/core/game_state.gd")
+	check("suspensao: eventos e revolucoes sao constantes unicas, desligadas", gs.contains("const ENABLE_EVENTS := false") and gs.contains("const ENABLE_REVOLUTIONS := false"))
+	check("suspensao: etapa m_events e _unrest_step passam pelas constantes", gs.contains("if not ENABLE_EVENTS:") and gs.contains("if ENABLE_REVOLUTIONS:"))
+	check("suspensao: nenhum evento pendente para o jogador", g.pending_event_for(g.player_country).is_empty())
+	# HUD e log.
+	var hud: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	check("hud: painel de exercitos e barra superior bloqueiam o toque (STOP)", hud.contains("_army_panel.mouse_filter = Control.MOUSE_FILTER_STOP") and hud.contains("_bar.mouse_filter = Control.MOUSE_FILTER_STOP"))
+	check("hud: aviso 'nenhuma provincia elegivel' nao se repete a cada toque", hud.contains("_paint_empty_msec"))
+	var lg: String = FileAccess.get_file_as_string("res://scripts/system/game_log.gd")
+	check("log: botao de icone nunca fica com nome vazio", lg.contains("_first_label_text") and lg.contains("(sem texto)"))
+	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
+	check("mapa: nomes desaparecem com fade antes de serem cortados na borda", mv.contains("func edge_fade") and mv.contains("edge_fade(rect)"))
+	var mn: String = FileAccess.get_file_as_string("res://scripts/main.gd")
+	check("boot: o BootCheck roda antes de montar o mapa e mostra progresso", mn.contains("BootCheck.run(Game)") and mn.contains("Verificando arquivos e dados"))

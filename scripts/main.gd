@@ -40,6 +40,20 @@ func _step(splash: SplashScreen, p: float, text: String) -> void:
 
 
 func _boot(splash: SplashScreen) -> void:
+	_step(splash, 0.04, "Verificando arquivos e dados do cenário…")
+	await get_tree().process_frame
+	var report: Dictionary = BootCheck.run(Game)
+	Game.boot_report = report
+	var warn_n: int = (report["warnings"] as Array).size()
+	Events.trace.emit("boot", "Dados: %d províncias, %d países, %d tags | %d correção(ões) | %d aviso(s) | %d erro(s)" % [
+		report["provinces"], report["countries"], report["tags"], report["fixed"], warn_n, (report["errors"] as Array).size()])
+	for line in (report["errors"] as Array).slice(0, 12):
+		Events.trace.emit("boot", "ERRO de dados: %s" % line)
+	for line in (report["warnings"] as Array).slice(0, 12):
+		Events.trace.emit("boot", "Aviso de dados: %s" % line)
+	_step(splash, 0.08, "Dados validados (%d províncias, %d países)" % [report["provinces"], report["countries"]])
+	await get_tree().process_frame
+
 	_step(splash, 0.1, "Preparando o som…")
 	var audio := AudioManager.new()
 	audio.name = "Audio"

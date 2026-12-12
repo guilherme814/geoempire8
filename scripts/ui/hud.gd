@@ -89,6 +89,7 @@ var _country_sub: Label
 var _chips: Dictionary = {}
 var _date_label: Label
 var _menu_top_btn: Button
+var _paint_empty_msec: int = -10000
 var _speed_buttons: Array[Button] = []
 
 # Barra lateral e janelas
@@ -287,6 +288,7 @@ func _build_top_bar() -> void:
 	_bar = PanelContainer.new()
 	_bar.theme_type_variation = "BarPanel"
 	_bar.anchor_right = 1.0
+	_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	_ui.add_child(_bar)
 	_blockers.append(_bar)
 	_bar.resized.connect(_on_bar_resized)
@@ -850,7 +852,11 @@ func _paint_best() -> void:
 			Game.submit_command(Cmd.build(int(r[1]), _paint_kind))
 			done += 1
 	_paint_count += done
-	Events.notice.emit("Construir nos melhores: %d obra(s) na fila." % done if done > 0 else "Nenhuma província elegível (ouro, vagas ou fila cheia).")
+	if done > 0:
+		Events.notice.emit("Construir nos melhores: %d obra(s) na fila." % done)
+	elif Time.get_ticks_msec() - _paint_empty_msec > 3000:   # sem repetir o mesmo aviso a cada toque
+		_paint_empty_msec = Time.get_ticks_msec()
+		Events.notice.emit("Nenhuma província elegível (ouro, vagas ou fila cheia).")
 
 
 func _paint_banner() -> void:
@@ -3276,6 +3282,7 @@ func _build_army_panel() -> void:
 	_army_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_army_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_army_panel.visible = false
+	_army_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_body.add_child(_army_panel)
 	_blockers.append(_army_panel)
 

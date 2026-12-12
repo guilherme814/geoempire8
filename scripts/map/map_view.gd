@@ -513,7 +513,7 @@ func _draw() -> void:
 		draw_multiline(_country_lines, Color(1.0, 0.95, 0.80, 0.10), 9.0 / z)          # brilho quente da fronteira
 	if q >= 1:
 		draw_multiline(_country_lines, Color(0.0, 0.0, 0.0, 0.16), 5.5 / z)            # sombra suave
-	draw_multiline(_country_lines, Color(0.07, 0.09, 0.12, 0.92), 1.9 / z)
+	draw_multiline(_country_lines, Color(0.07, 0.09, 0.12, 0.94), 2.2 / z)
 	if q >= 1:
 		draw_multiline(_country_lines, Color(0.98, 0.84, 0.50, 0.28), 0.8 / z)         # filete dourado fino
 	if not _front_lines.is_empty():
@@ -527,31 +527,111 @@ func _draw() -> void:
 	if mode == Mode.POLITICAL:
 		if z >= 2.0 and AppSettings.gfx_quality() >= 1:
 			_draw_sea_routes(z)
+		_country_label_rects.clear()
 		if z <= 3.0:
 			_draw_country_labels(z)
-		if z >= 3.2:
+		if z >= PROV_LABEL_Z:
 			_draw_province_labels(z)
 
 
-## Nomes das províncias com zoom aproximado (visão tática): só as que estão à vista, com contorno e fade.
-const PROV_LABEL_MAX := 90
+## Nomes das províncias (LOD tático/regional). Regras do PDF "Relatório de Correção", seção 2:
+## - o nome só aparece quando cabe dentro da província (largura interna ao redor do polo de
+##   inacessibilidade), com fonte reduzida até um mínimo legível e, se preciso, em duas linhas;
+## - capitais e províncias maiores têm prioridade; um nome que colidiria com outro (ou com o nome
+##   do país) é omitido até o jogador se aproximar mais;
+## - o texto é desenhado em pixels de tela (sem escala do mapa), então fica nítido em qualquer zoom.
+const PROV_LABEL_Z := 2.2          # zoom em que os nomes começam a surgir
+const PROV_LABEL_PX := 13          # tamanho-alvo do nome, em pixels de tela
+const PROV_LABEL_MIN_PX := 9       # abaixo disso o nome some em vez de ficar ilegível
+const PROV_LABEL_MAX := 140
+var _country_label_rects: Array[Rect2] = []   # retângulos (mundo) dos nomes de país desenhados neste quadro
+
+
+## Divide um nome longo no espaço mais próximo do meio (duas linhas).
+static func label_two_lines(text: String) -> PackedStringArray:
+	var mid := text.length() / 2
+	var best := -1
+	for i in text.length():
+		if text[i] == " " and (best < 0 or absi(i - mid) < absi(best - mid)):
+			best = i
+	if best < 0:
+		return PackedStringArray([text])
+	return PackedStringArray([text.substr(0, best), text.substr(best + 1)])
+
+
+## Escolhe linhas e tamanho (px de tela) para um nome caber em fit_px. Retorna {"lines","fs","w"}
+## ou um dicionário vazio se nem no tamanho mínimo coubesse.
+func fit_label(text: String, fit_px: float, base_px: int, min_px: int) -> Dictionary:
+	var lines := PackedStringArray([text])
+	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, base_px).x
+	if w > fit_px:
+		var two := label_two_lines(text)
+		if two.size() == 2:
+			var w2 := maxf(_font.get_string_size(two[0], HORIZONTAL_ALIGNMENT_LEFT, -1, base_px).x,
+					_font.get_string_size(two[1], HORIZONTAL_ALIGNMENT_LEFT, -1, base_px).x)
+			if w2 < w:
+				lines = two
+				w = w2
+	var fs := base_px
+	if w > fit_px:
+		fs = int(floor(float(base_px) * fit_px / maxf(w, 1.0)))
+	if fs < min_px:
+		return {}
+	var wf := 0.0
+	for ln in lines:
+		wf = maxf(wf, _font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	return {"lines": lines, "fs": fs, "w": wf}
 
 
 func _draw_province_labels(z: float) -> void:
 	var view: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
-	var fade := clampf((z - 3.2) / 0.6, 0.0, 1.0)
-	var fs := maxi(8, int(12.0 / z * 1.0))
-	var n := 0
+	var fade_z := clampf((z - PROV_LABEL_Z) / 0.5, 0.0, 1.0)
+	if fade_z <= 0.0:
+		return
+	var cand: Array = []
 	for p in Game.provinces:
-		if not view.has_point(p.center):
+		if view.has_point(p.label_pos):
+			cand.append(p)
+	cand.sort_custom(func(a, b):
+		if a.capital_city != b.capital_city:
+			return a.capital_city
+		return a.label_w > b.label_w)
+	var placed: Array[Rect2] = []
+	var inv := 1.0 / z
+	var n := 0
+	for p in cand:
+		var fit: Dictionary = fit_label(p.name, p.label_w * z * 0.82, PROV_LABEL_PX, PROV_LABEL_MIN_PX)
+		if fit.is_empty():
 			continue
-		var ts := _font.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var pos := p.center + Vector2(-ts.x * 0.5, ts.y * 0.9 + 6.0 / z)
-		draw_string_outline(_font, pos, p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0.02, 0.04, 0.07, 0.7 * fade))
-		draw_string(_font, pos, p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.92 * fade))
+		var fs: int = fit["fs"]
+		var lines: PackedStringArray = fit["lines"]
+		var w_px: float = fit["w"]
+		var h_px := float(lines.size()) * float(fs) * 1.15
+		var rect := Rect2(p.label_pos + Vector2(-w_px * 0.5, 2.0) * inv, Vector2(w_px, h_px) * inv).grow(2.0 * inv)
+		var clash := false
+		for r in _country_label_rects:
+			if r.intersects(rect):
+				clash = true
+				break
+		if not clash:
+			for r in placed:
+				if r.intersects(rect):
+					clash = true
+					break
+		if clash:
+			continue
+		placed.append(rect)
+		var a := fade_z * lerpf(0.55, 1.0, clampf(float(fs - PROV_LABEL_MIN_PX) / 4.0, 0.0, 1.0))
+		draw_set_transform(p.label_pos, 0.0, Vector2(inv, inv))
+		for i in lines.size():
+			var lw := _font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var pos := Vector2(-lw * 0.5, 2.0 + float(i) * float(fs) * 1.15 + float(fs) * 0.92)
+			draw_string_outline(_font, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(fs * 0.28)), Color(0.02, 0.04, 0.07, 0.75 * a))
+			draw_string(_font, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.94 * a))
 		n += 1
 		if n >= PROV_LABEL_MAX:
 			break
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Rotas marítimas tracejadas (mais legíveis que um traço contínuo sobre o mar e a terra).
@@ -626,11 +706,17 @@ func _draw_country_labels(z: float) -> void:
 		if float(fs) * z < 9.0:
 			continue
 		ts = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var pos := c.label_pos - Vector2(ts.x * 0.5, -ts.y * 0.3)
 		# Entrada suave: o rótulo aparece de 9 a 14 px na tela e some ao afastar (zoom > 2,4x).
 		var fade := clampf((float(fs) * z - 9.0) / 5.0, 0.0, 1.0) * clampf((3.0 - z) / 0.6, 0.0, 1.0)
 		if fade <= 0.01:
 			continue
-		var ol := maxi(2, int(fs * 0.12))
-		draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ol, Color(0.02, 0.04, 0.07, 0.62 * fade))
-		draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95 * fade))
+		# Desenhado em pixels de tela (escala inversa do zoom): texto nítido, sem serrilhado de fonte escalada.
+		var fss := maxi(6, int(round(float(fs) * z)))
+		var tss := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fss)
+		var ol := maxi(2, int(fss * 0.12))
+		draw_set_transform(c.label_pos, 0.0, Vector2(1.0 / z, 1.0 / z))
+		var pos := Vector2(-tss.x * 0.5, tss.y * 0.3)
+		draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fss, ol, Color(0.02, 0.04, 0.07, 0.62 * fade))
+		draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fss, Color(1, 1, 1, 0.95 * fade))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_country_label_rects.append(Rect2(c.label_pos + Vector2(-tss.x * 0.5, -tss.y * 0.7) / z, tss / z))

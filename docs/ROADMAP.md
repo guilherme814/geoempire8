@@ -297,3 +297,12 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Oceano na paleta do PDF (#5D8299 no centro, ardosia nas bordas); mistura de terreno 16% -> 28% nas cores politicas.
 - Nomes de provincia com zoom >= 3,2 (ate 90 por quadro); MSAA 2D 2x so na qualidade Alta.
 - Nao feito: hillshade por terreno (relevo e global), faixa interna colorida na fronteira, chokepoints clicaveis novos, fichas de exercito agrupadas.
+
+## v0.83.3 — Correção do mapa e da HUD (PDF "Relatório de Correção")
+- Janelas exclusivas: abrir centro, ranking ou menu esconde o cartão da província; tocar no mapa fecha as janelas globais (exceto durante a Pintura de Obras).
+- Nomes de província por LOD (zoom >= 2,2): cabem na largura interna ao redor do polo de inacessibilidade (`label`/`lw` em `world.json`, gerados por `tools/data_gen/label_anchors.py`), dividem em duas linhas, reduzem a fonte até 9 px e somem se não couberem; capitais e províncias maiores têm prioridade e não colidem entre si nem com o nome do país.
+- Texto de nomes de país e de província desenhado em pixels de tela (`draw_set_transform` com escala 1/zoom).
+- Ícone de exército acima do polo, nome abaixo. Fronteira internacional 1,9 -> 2,2 px.
+- 65 províncias numeradas (grupos de 2 a 4) renomeadas por ponto cardeal; Texas -> West/Central/East Texas (`tools/data_gen/rename_numbered_provinces.py`). 93 em grupos maiores (Nunavut, Alaska...) seguem numeradas.
+- Não encontrados no dataset: "Amstermadamchen", "Berlubsztan"; "Lincolnshire" está correto.
+- Não feito: fichas de exército agrupadas por proximidade, hillshade/rios/biomas reais (exigem DEM e hidrografia), nomes curvados, 5 modos de mapa do PDF.

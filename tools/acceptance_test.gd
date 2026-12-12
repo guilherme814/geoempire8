@@ -734,6 +734,7 @@ func run_all() -> void:
 	_dock_centros()
 	_centro_economia()
 	_mapa_vivo()
+	_mapa_rotulos()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4087,5 +4088,57 @@ func _mapa_vivo() -> void:
 	check("mapa: camada de relevo com shader de multiplicacao", rl.contains("blend_mul") and rl.contains("as_normal_map"))
 	check("mapa: relevo nao escreve no estado", not rl.contains("Game.") and not rl.contains("submit_command"))
 	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
-	check("mapa: nomes de provincia so no zoom proximo", mv.contains("func _draw_province_labels") and mv.contains("z >= 3.2"))
+	check("mapa: nomes de provincia so no zoom proximo", mv.contains("func _draw_province_labels") and mv.contains("PROV_LABEL_Z"))
 	check("mapa: MSAA 2D so na qualidade alta", mv.contains("func _sync_msaa") and mv.contains("MSAA_2X"))
+
+
+## v0.83.3: janelas exclusivas, LOD e ajuste dos nomes, ancoras do polo, nomes sem sufixo numerico.
+func _mapa_rotulos() -> void:
+	# Ancoras: todo ponto de rotulo cai dentro do poligono da propria provincia, com largura livre.
+	var fora := 0
+	var sem_largura := 0
+	var longe := 0
+	for p in g.provinces:
+		if not Geometry2D.is_point_in_polygon(p.label_pos, p.poly):
+			fora += 1
+		if p.label_w <= 0.0:
+			sem_largura += 1
+		if p.label_pos.distance_to(p.center) > 120.0:
+			longe += 1
+	check("rotulos: as %d ancoras ficam dentro da propria provincia" % g.provinces.size(), fora == 0)
+	check("rotulos: toda provincia tem largura livre para o nome", sem_largura == 0)
+	check("rotulos: ancora do polo nunca fica longe do centro simulado", longe == 0)
+	# Nomes: o Texas deixa de ser I/II/III e nenhum nome fica duplicado dentro do mesmo pais.
+	var texas := 0
+	var vistos := {}
+	var dup_no_pais := 0
+	for p in g.provinces:
+		if p.name.begins_with("Texas "):
+			texas += 1
+		var key := "%d|%s" % [p.owner_id, p.name]
+		if vistos.has(key):
+			dup_no_pais += 1
+		vistos[key] = true
+	check("nomes: Texas I/II/III virou West, Central e East Texas", texas == 0 and _has_province_named("East Texas") and _has_province_named("West Texas"))
+	check("nomes: nenhum nome repetido dentro do mesmo pais", dup_no_pais == 0)
+	check("nomes: ids e vizinhanca intactos (renomear nao mexe na geografia)", g.provinces.size() == 1140)
+	# Codigo: janelas globais e cartao da provincia sao exclusivos; rotulos em pixels de tela.
+	var hud: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	check("hud: janela global fecha o cartao da provincia", hud.contains("func _any_window_open") and hud.contains("_info_panel.visible = not _any_window_open()"))
+	check("hud: selecionar provincia fecha janelas globais (exceto pintando)", hud.contains("func _close_all_windows") and hud.contains('pid >= 0 and _paint_kind == "" and _any_window_open()'))
+	check("hud: exclusividade nao move regra para a interface", not hud.contains("Game.provinces[_selected].owner_id = "))
+	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
+	check("mapa: nomes ajustados a largura interna, com duas linhas e fonte minima", mv.contains("func fit_label") and mv.contains("label_two_lines") and mv.contains("PROV_LABEL_MIN_PX"))
+	check("mapa: nomes sem colisao entre si nem com o nome do pais", mv.contains("_country_label_rects") and mv.contains("placed"))
+	check("mapa: nomes em pixels de tela (nitidos)", mv.contains("draw_set_transform(p.label_pos") and mv.contains("draw_set_transform(c.label_pos"))
+	var ov: String = FileAccess.get_file_as_string("res://scripts/map/map_overlay.gd")
+	check("mapa: icone de exercito acima do polo, nome abaixo", ov.contains("pv.label_pos - Vector2(0.0, lift)"))
+	var pr: String = FileAccess.get_file_as_string("res://scripts/core/province.gd")
+	check("rotulos: ancora e largura sao so apresentacao (fora do estado)", pr.contains("var label_pos") and not FileAccess.get_file_as_string("res://scripts/core/game_state.gd").contains("label_w"))
+
+
+func _has_province_named(n: String) -> bool:
+	for p in g.provinces:
+		if p.name == n:
+			return true
+	return false

@@ -181,7 +181,11 @@ func _layout() -> Array:
 	var out: Array = []
 	for pid in by_prov.keys():
 		var ids: Array = by_prov[pid]
-		var center := _clear_of_country_label(Game.provinces[int(pid)].center, Game.provinces[int(pid)].owner_id, w, h, z)
+		var pv: Province = Game.provinces[int(pid)]
+		# Âncoras separadas (PDF, seção 3): o ícone fica acima do polo da província e o nome abaixo,
+		# então os dois nunca disputam o mesmo pixel. O deslocamento entra junto com os nomes (zoom ~2).
+		var lift := (h * 0.5 + 3.0 / z) * clampf((z - 1.8) / 0.5, 0.0, 1.0)
+		var center := _clear_of_country_label(pv.label_pos - Vector2(0.0, lift), pv.owner_id, w, h, z)
 		for i in ids.size():
 			var off := (float(i) - float(ids.size() - 1) * 0.5) * (w + 2.0 / z)
 			var rect := Rect2(center + Vector2(off - w * 0.5, -h * 0.5), Vector2(w, h))

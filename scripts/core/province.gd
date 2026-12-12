@@ -238,6 +238,8 @@ var manpower: int = 0
 
 # Derivados
 var center: Vector2 = Vector2.ZERO   # ponto garantidamente dentro da província
+var label_pos: Vector2 = Vector2.ZERO  # polo de inacessibilidade: onde o nome e o ícone cabem melhor (só apresentação)
+var label_w: float = 0.0               # largura horizontal livre em label_pos, em unidades do mapa (só apresentação)
 var bounds: Rect2 = Rect2()
 
 
@@ -277,6 +279,9 @@ static func from_dict(d: Dictionary) -> Province:
 
 	var c: Array = d["center"]
 	p.center = Vector2(float(c[0]), float(c[1]))
+	var lb: Array = d.get("label", c)
+	p.label_pos = Vector2(float(lb[0]), float(lb[1]))
+	p.label_w = float(d.get("lw", 0.0))
 
 	var tr: PackedInt32Array = Geometry2D.triangulate_polygon(pts)
 	if tr.is_empty():
@@ -296,6 +301,8 @@ static func from_dict(d: Dictionary) -> Province:
 		mn = Vector2(minf(mn.x, v.x), minf(mn.y, v.y))
 		mx = Vector2(maxf(mx.x, v.x), maxf(mx.y, v.y))
 	p.bounds = Rect2(mn, mx - mn)
+	if p.label_w <= 0.0:
+		p.label_w = p.bounds.size.x * 0.6
 	p.manpower = p.manpower_max()
 	return p
 

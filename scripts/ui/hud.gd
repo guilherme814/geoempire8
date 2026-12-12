@@ -1164,6 +1164,33 @@ func _sync_menu_pause() -> void:
 			Game.submit_command(Cmd.set_speed(back))
 
 
+## Janelas globais (centros, ranking, menu) e o cartão da província são exclusivos: nunca ficam
+## um atrás do outro (PDF "Relatório de Correção", seção 5).
+func _any_window_open() -> bool:
+	for k in _windows.keys():
+		if (_windows[k] as PanelContainer).visible:
+			return true
+	return false
+
+
+func _close_all_windows() -> void:
+	var any := false
+	for k in _windows.keys():
+		var w: PanelContainer = _windows[k]
+		if w.visible:
+			w.visible = false
+			any = true
+	if not any:
+		return
+	_sync_menu_pause()
+	for k in _windows.keys():
+		var sb: Button = _side_btns.get(k)
+		if sb != null:
+			sb.set_pressed_no_signal(false)
+	_refresh_windows()
+	Events.trace.emit("ui", "Janelas fechadas ao selecionar uma província")
+
+
 func _toggle_window(key: String) -> void:
 	if key == "market" or key == "works":
 		# Mercado e Obras agora são abas do Centro de Economia.
@@ -1190,6 +1217,7 @@ func _toggle_window(key: String) -> void:
 		for k in g["keys"]:
 			if _windows[k].visible:
 				(g["box"] as VBoxContainer).visible = true
+	_refresh_info()
 	if not opening:
 		_refresh_windows()
 		Events.trace.emit("ui", "Painel '%s' fechado" % key)
@@ -3397,6 +3425,7 @@ func _event_focus_on() -> void:
 				var sb: Button = _side_btns.get(k)
 				if sb != null:
 					sb.set_pressed_no_signal(false)
+		_refresh_info()
 	if not Net.is_online() and _event_prev_speed < 0 and Game.speed > 0:
 		_event_prev_speed = Game.speed
 		Game.submit_command(Cmd.set_speed(0))
@@ -3411,6 +3440,7 @@ func _event_focus_off() -> void:
 			if sb != null:
 				sb.set_pressed_no_signal(true)
 			_refresh_windows()
+			_refresh_info()
 		_event_hidden_win = ""
 	if _event_prev_speed >= 0:
 		var back: int = _event_prev_speed
@@ -3632,7 +3662,7 @@ func _refresh_info() -> void:
 	var p := Game.provinces[_selected]
 	var has_owner := p.owner_id >= 0 and p.owner_id < Game.countries.size()
 	var mine := has_owner and p.owner_id == Game.player_country
-	_info_panel.visible = true
+	_info_panel.visible = not _any_window_open()
 	_info_scene.set_province(p)
 	_fit_info_panel()
 	_info_title.text = p.name
@@ -3871,6 +3901,8 @@ func _on_speed_changed(s: int) -> void:
 
 func _on_province_selected(pid: int) -> void:
 	_selected = pid
+	if pid >= 0 and _paint_kind == "" and _any_window_open():
+		_close_all_windows()
 	if _paint_kind != "" and _build_tab != "" and pid >= 0:
 		_paint_tap(pid)
 	_refresh_info()

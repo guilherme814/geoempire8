@@ -1,8 +1,13 @@
 {
- "version": "0.83.1",
- "title": "Centro de Economia em gaveta com abas",
- "body": "A economia virou uma gaveta lateral com 8 abas: Geral, Orçamento, Produção, Mercado, Comércio, Trabalho, Investimentos e Infraestrutura. Mercado e Obras agora são abas dela. O botão A. Economia do rodapé abre a gaveta.",
+ "version": "0.83.2",
+ "title": "Mapa mais vivo: relevo, oceano claro e nomes de província",
+ "body": "Relevo sombreado sobre as cores políticas, oceano em azul ardósia mais claro, mistura maior das cores do terreno nas províncias e nomes de província no zoom próximo. Na qualidade Alta as bordas ganham suavização 2x.",
  "history": [
+  {
+   "version": "0.83.1",
+   "title": "Centro de Economia em gaveta com abas",
+   "body": "A economia virou uma gaveta lateral com 8 abas: Geral, Orçamento, Produção, Mercado, Comércio, Trabalho, Investimentos e Infraestrutura. Mercado e Obras agora são abas dela. O botão A. Economia do rodapé abre a gaveta."
+  },
   {
    "version": "0.83.0",
    "title": "Nova HUD: dock de centros e barra superior enxuta",

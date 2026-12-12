@@ -733,6 +733,7 @@ func run_all() -> void:
 	_centros_hud()
 	_dock_centros()
 	_centro_economia()
+	_mapa_vivo()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4078,3 +4079,13 @@ func _centro_economia() -> void:
 	var rep: Dictionary = root.get_node("EconomyManager").country_report(g, g.player_country)
 	for k in ["gdp_nominal", "gdp_real", "price_index", "primary_share_pct", "industry_share_pct", "production_primary", "production_industry_gross", "intermediate_inputs", "industry_value_added", "factory_count", "factory_net_profit", "factory_wages", "goods_output", "exports_value", "imports_value", "trade_balance", "employment_capacity_pct", "labor_force_estimate", "estimated_jobs", "standard_of_living_x10", "investment_flow"]:
 		check("economia: relatorio tem '%s' (usado nas abas)" % k, rep.has(k))
+
+
+## Mapa mais vivo (v0.83.2): so desenho. O relevo e um shader sobre as cores; o estado nao e tocado.
+func _mapa_vivo() -> void:
+	var rl: String = FileAccess.get_file_as_string("res://scripts/map/relief_layer.gd")
+	check("mapa: camada de relevo com shader de multiplicacao", rl.contains("blend_mul") and rl.contains("as_normal_map"))
+	check("mapa: relevo nao escreve no estado", not rl.contains("Game.") and not rl.contains("submit_command"))
+	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
+	check("mapa: nomes de provincia so no zoom proximo", mv.contains("func _draw_province_labels") and mv.contains("z >= 3.2"))
+	check("mapa: MSAA 2D so na qualidade alta", mv.contains("func _sync_msaa") and mv.contains("MSAA_2X"))

@@ -291,3 +291,9 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Gaveta lateral esquerda com 8 abas; Orçamento, Mercado e Infra. reaproveitam os painéis antigos; Geral, Produção, Comércio, Trabalho e Invest. são novas, só leitura (relatório de EconomyManager).
 - Mercado e Obras redirecionam para abas do centro.
 - Pendente: Centros Militar, Governo, Diplomacia e População no mesmo formato.
+
+## v0.83.2 — Mapa vivo (fase 3)
+- `ReliefLayer`: normais procedurais (ruido FBM) + shader `blend_mul`, forca 0.30 (0.20 em qualidade media); so nos modos politico e terreno.
+- Oceano na paleta do PDF (#5D8299 no centro, ardosia nas bordas); mistura de terreno 16% -> 28% nas cores politicas.
+- Nomes de provincia com zoom >= 3,2 (ate 90 por quadro); MSAA 2D 2x so na qualidade Alta.
+- Nao feito: hillshade por terreno (relevo e global), faixa interna colorida na fronteira, chokepoints clicaveis novos, fichas de exercito agrupadas.

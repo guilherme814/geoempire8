@@ -11,9 +11,9 @@ enum Mode { POLITICAL, TERRAIN, POPULATION, RESOURCE, UNREST, CULTURE, FAITH, WA
 
 const MODE_NAMES: Array[String] = ["Político", "Terreno", "População", "Recursos", "Revolta", "Cultura", "Religião", "Guerra", "Atlas diplomático"]
 const GRID_SIZE := 100.0
-const OCEAN_COLOR := Color(0.045, 0.125, 0.185)  # azul petróleo escuro (borda do mapa)
-const OCEAN_CENTER := Color(0.10, 0.27, 0.36)    # azul mais claro no centro (vinheta)
-const OCEAN_GLOW := Color(0.14, 0.38, 0.49)      # brilho suave no centro do oceano
+const OCEAN_COLOR := Color(0.22, 0.36, 0.46)    # azul ardósia (borda do mapa; PDF: oceano profundo #5D8299, mais escuro nas bordas)
+const OCEAN_CENTER := Color(0.364, 0.51, 0.60)  # #5D8299 no centro (vinheta)
+const OCEAN_GLOW := Color(0.45, 0.62, 0.72)     # brilho suave no centro do oceano
 const UNOWNED_COLOR := Color(0.86, 0.80, 0.64)  # pergaminho: terra sem dono
 const ZOOM_STEP := 1.35   # o zoom é agrupado em faixas deste fator para redesenhar pouco
 
@@ -55,6 +55,7 @@ var _debug_draw := true
 var _fx: UnrestFx
 var _bfx: BuildingFx
 var _sfx: ShipTrafficFx
+var _relief: ReliefLayer
 var _cfx: CityFx
 var _rfx: RoadFx
 var _tfx: TerrainFx
@@ -97,6 +98,11 @@ func _ready() -> void:
 	_mesh_node = MeshInstance2D.new()
 	_mesh_node.show_behind_parent = true
 	add_child(_mesh_node)
+	_relief = ReliefLayer.new()
+	_relief.setup(Game.map_size)
+	add_child(_relief)
+	_sync_relief()
+	_sync_msaa()
 
 	_fx = UnrestFx.new()
 	add_child(_fx)
@@ -155,8 +161,24 @@ func debug_layers(halo: bool, mesh: bool, ocean: bool, draw: bool) -> void:
 		queue_redraw()
 
 
+## O relevo só faz sentido nos modos político e de terreno, e some em qualidade gráfica mínima.
+func _sync_relief() -> void:
+	if _relief == null:
+		return
+	_relief.visible = (mode == Mode.POLITICAL or mode == Mode.TERRAIN) and AppSettings.gfx_quality() >= 1
+	_relief.set_strength(0.30 if AppSettings.gfx_quality() >= 2 else 0.20)
+
+
+## Suavização das bordas de polígonos e linhas: 2x só na qualidade alta (custo de banda na GPU móvel).
+func _sync_msaa() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.msaa_2d = Viewport.MSAA_2X if AppSettings.gfx_quality() >= 3 else Viewport.MSAA_DISABLED
+
+
 func set_mode(m: int) -> void:
 	mode = wrapi(m, 0, Mode.size())
+	_sync_relief()
 	_recolor()
 	queue_redraw()
 	Events.map_mode_changed.emit(mode)
@@ -204,6 +226,8 @@ func _flush_refresh() -> void:
 
 
 func _on_gfx_changed() -> void:
+	_sync_relief()
+	_sync_msaa()
 	if _halo != null:
 		_halo.queue_redraw()
 	queue_redraw()
@@ -438,7 +462,7 @@ func _province_color(p: Province) -> Color:
 	base.s = minf(base.s * 1.12, 1.0)   # cores um pouco mais vivas
 	base.v = minf(base.v * 1.04 + 0.02, 1.0)
 	var tc2: Color = _terrain_colors.get(p.terrain, base)
-	var out: Color = base.lerp(tc2, 0.16).darkened(shade * 0.8)
+	var out: Color = base.lerp(tc2, 0.28).darkened(shade * 0.8)
 	if p.unrest >= Game.UNREST_REBEL:
 		out = out.lerp(Color(0.80, 0.08, 0.06), 0.55)        # rebeldes
 	elif p.unrest >= Game.UNREST_PROTEST:
@@ -505,6 +529,29 @@ func _draw() -> void:
 			_draw_sea_routes(z)
 		if z <= 3.0:
 			_draw_country_labels(z)
+		if z >= 3.2:
+			_draw_province_labels(z)
+
+
+## Nomes das províncias com zoom aproximado (visão tática): só as que estão à vista, com contorno e fade.
+const PROV_LABEL_MAX := 90
+
+
+func _draw_province_labels(z: float) -> void:
+	var view: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
+	var fade := clampf((z - 3.2) / 0.6, 0.0, 1.0)
+	var fs := maxi(8, int(12.0 / z * 1.0))
+	var n := 0
+	for p in Game.provinces:
+		if not view.has_point(p.center):
+			continue
+		var ts := _font.get_string_size(p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var pos := p.center + Vector2(-ts.x * 0.5, ts.y * 0.9 + 6.0 / z)
+		draw_string_outline(_font, pos, p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0.02, 0.04, 0.07, 0.7 * fade))
+		draw_string(_font, pos, p.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.92 * fade))
+		n += 1
+		if n >= PROV_LABEL_MAX:
+			break
 
 
 ## Rotas marítimas tracejadas (mais legíveis que um traço contínuo sobre o mar e a terra).

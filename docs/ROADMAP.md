@@ -306,3 +306,6 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - 65 províncias numeradas (grupos de 2 a 4) renomeadas por ponto cardeal; Texas -> West/Central/East Texas (`tools/data_gen/rename_numbered_provinces.py`). 93 em grupos maiores (Nunavut, Alaska...) seguem numeradas.
 - Não encontrados no dataset: "Amstermadamchen", "Berlubsztan"; "Lincolnshire" está correto.
 - Não feito: fichas de exército agrupadas por proximidade, hillshade/rios/biomas reais (exigem DEM e hidrografia), nomes curvados, 5 modos de mapa do PDF.
+
+## v0.83.4 — Botão de menu
+- O Menu (salvar, carregar, trocar de país) estava só na barra lateral, oculta desde a v0.83.0. Agora há um botão na barra superior, ao lado da data, com estado pressionado sincronizado.

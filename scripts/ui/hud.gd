@@ -88,6 +88,7 @@ var _country_label: Label
 var _country_sub: Label
 var _chips: Dictionary = {}
 var _date_label: Label
+var _menu_top_btn: Button
 var _speed_buttons: Array[Button] = []
 
 # Barra lateral e janelas
@@ -334,6 +335,14 @@ func _build_top_bar() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
+
+	# O menu (salvar, carregar, trocar de país) vive na barra superior desde que a barra lateral saiu.
+	_menu_top_btn = UIKit.icon_button("menu", "", Vector2(58, 58), "SpeedButton")
+	_menu_top_btn.tooltip_text = "Menu: salvar, carregar e trocar de país"
+	_menu_top_btn.toggle_mode = true
+	_menu_top_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_menu_top_btn.pressed.connect(_on_side_pressed.bind("menu"))
+	row.add_child(_menu_top_btn)
 
 	var dcol := VBoxContainer.new()
 	dcol.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1187,6 +1196,8 @@ func _close_all_windows() -> void:
 		var sb: Button = _side_btns.get(k)
 		if sb != null:
 			sb.set_pressed_no_signal(false)
+	if _menu_top_btn != null:
+		_menu_top_btn.set_pressed_no_signal(false)
 	_refresh_windows()
 	Events.trace.emit("ui", "Janelas fechadas ao selecionar uma província")
 
@@ -1213,6 +1224,8 @@ func _toggle_window(key: String) -> void:
 		var sb: Button = _side_btns.get(k)
 		if sb != null:
 			sb.set_pressed_no_signal(_windows[k].visible)
+	if _menu_top_btn != null:
+		_menu_top_btn.set_pressed_no_signal((_windows["menu"] as PanelContainer).visible)
 	for g in _center_subs:
 		for k in g["keys"]:
 			if _windows[k].visible:

@@ -1,517 +1,522 @@
 {
-  "version": "0.83.3",
-  "title": "Mapa legível: nomes que cabem, janelas exclusivas",
-  "body": "Os nomes das províncias agora só aparecem quando cabem dentro delas (com duas linhas e fonte menor se preciso) e não se sobrepõem. O ícone do exército fica acima do nome. Abrir qualquer centro, o ranking ou o menu fecha o cartão da província. Texas e 64 outras províncias numeradas ganharam nomes regionais.",
-  "history": [
-    {
-      "version": "0.83.2",
-      "title": "Mapa mais vivo: relevo, oceano claro e nomes de província",
-      "body": "Relevo sombreado sobre as cores políticas, oceano em azul ardósia mais claro, mistura maior das cores do terreno nas províncias e nomes de província no zoom próximo. Na qualidade Alta as bordas ganham suavização 2x."
-    },
-    {
-      "version": "0.83.1",
-      "title": "Centro de Economia em gaveta com abas",
-      "body": "A economia virou uma gaveta lateral com 8 abas: Geral, Orçamento, Produção, Mercado, Comércio, Trabalho, Investimentos e Infraestrutura. Mercado e Obras agora são abas dela. O botão A. Economia do rodapé abre a gaveta."
-    },
-    {
-      "version": "0.83.0",
-      "title": "Nova HUD: dock de centros e barra superior enxuta",
-      "body": "A barra lateral saiu. No rodapé há 6 centros (A. Economia, B. Militar, C. Diplomacia, D. Governo, E. População, F. Mapa); Economia e Governo abrem atalhos. A barra superior mostra PIB, saldo, estabilidade e prestígio. As abas de construção só aparecem com uma província sua selecionada."
-    },
-    {
-      "version": "0.82.7",
-      "title": "Centros administrativos na barra lateral",
-      "body": "A barra lateral passou de 11 botões para 7 entradas. Economia (Orçamento, Mercado, Obras) e Governo (Governantes, Leis, Pesquisa) abrem submenus. Militar, Diplomacia, População, Mapa e Menu continuam diretos. As janelas e as regras são as mesmas de antes."
-    },
-    {
-      "version": "0.82.6",
-      "title": "Realce do país selecionado",
-      "body": "Ao tocar numa província, o contorno do país dono ganha uma borda dourada, para dar foco ao ator selecionado. É só desenho."
-    },
-    {
-      "version": "0.82.5",
-      "title": "Navios no mar e diagnóstico de render",
-      "body": "Com zoom, navios passam pelo mar entre os portos: veleiros até 1850 e vapores com fumaça depois. É só visual. O log ganhou a linha 'render', que mostra quantos elementos visíveis cada camada da cena tem, para achar a origem dos draw calls."
-    },
-    {
-      "version": "0.82.4",
-      "title": "Textos em português, telemetria e foco em eventos",
-      "body": "Gargalos e monopólio no painel de Economia mostram o nome do recurso em português. O log passa a informar CPU e RAM no Android. O marcador de tropas desvia do nome do país. Ao abrir um evento, o painel lateral se esconde e o tempo pausa; ao resolver, tudo volta."
-    },
-    {
-      "version": "0.82.3",
-      "title": "Pintura de obras e correção do investimento privado",
-      "body": "Novo modo Pintura de Obras: em Construir, toque em 'Pintar no mapa' e depois nas suas províncias para enfileirar obras. 'Construir nos melhores' escolhe até 5 províncias pelo maior lucro previsto. Corrige o salvamento das obras financiadas pelo capital privado."
-    },
-    {
-      "version": "0.82.2",
-      "title": "GeoEmpire 8 — v0.82.2 (Investimento privado vira obra)",
-      "body": "## Economia\n- O lucro das fábricas privadas financia uma OBRA na fila do país, em vez de subir o nível da fábrica na hora. A obra consome capacidade e materiais, leva pelo menos 3 meses e é paga pelo capital privado, não pelo tesouro.\n- Até 2 obras privadas ao mesmo tempo, só com estabilidade de 45 ou mais, e o capital precisa cobrir o custo mais o que já está comprometido.\n- Obras privadas não podem ser canceladas pelo jogador (evita ouro grátis).\n- Muda a simulação (hash e GED). Não validado em aparelho."
-    },
-    {
-      "version": "0.82.1",
-      "title": "GeoEmpire 8 — v0.82.1 (Revoltas: guarnição e exaustão rebelde)",
-      "body": "## Estabilidade e revoltas\n- Uma guarnição parada numa província agitada (acima de 40) reduz a agitação-alvo dela em 12 pontos.\n- Depois de uma revolta pontual, a província entra em \"exaustão rebelde\" por 24 meses e não sofre outra revolta pontual nesse período. Salvo e incluído no hash.\n- A estabilidade já variava no máximo 2 pontos por mês e o imposto até 30% já era neutro, então esses itens do PDF não precisaram de mudança.\n- Isso muda a simulação (hash e GED). Não validado em aparelho."
-    },
-    {
-      "version": "0.82.0",
-      "title": "GeoEmpire 8 — v0.82.0 (Pontos diplomáticos e ultimatos da IA)",
-      "body": "## Diplomacia da IA\n- Cada país ganha Pontos Diplomáticos por mês (4, mais estabilidade, menos infâmia; teto 200). A IA gasta 25 para declarar guerra e não declara sem eles nem como pária.\n- Ultimato: com vantagem esmagadora (2,1x) sobre outra IA que não é agressiva, o alvo cede 25% do tesouro, a infâmia do agressor sobe e o par ganha trégua de 1 ano, sem guerra.\n- Salvos e hash incluem os PD. Isso muda a simulação (hash e GED).\n- Não validado em aparelho. Jogadores não gastam PD nesta versão."
-    },
-    {
-      "version": "0.81.1",
-      "title": "GeoEmpire 8 — v0.81.1 (Diplomacia: trégua de 5 anos e vassalagem plausível)",
-      "body": "## Diplomacia\n- Após a paz, a trégua dura 5 anos (antes 1), o que reduz as guerras ioiô entre os mesmos pares.\n- Vassalagem só é possível contra vizinho (terra ou ligação marítima direta) e com pelo menos 2x a população do alvo; anexação só contra vizinho.\n- Isso muda a simulação: o hash e os resultados do GED mudam em relação à v0.80.7.\n- Não validado em aparelho."
-    },
-    {
-      "version": "0.80.7",
-      "title": "GeoEmpire 8 — v0.80.7 (Mês com menos espera; atualizador mais claro)",
-      "body": "## Desempenho\n- O mês fatiado volta a usar um orçamento grande por quadro (40 ms). No aparelho, 6 ms deixava a espera em 4,6 s por mês; o relógio já fica parado durante o cálculo.\n\n## Atualizador\n- Se o Android recusar abrir o instalador, o jogo tenta também a ação de instalação de pacote e, se nada abrir, mostra onde o APK ficou salvo (Download/GeoEmpire).\n- Em caso de falha, a tela mostra os passos tentados.\n- Não validado em aparelho."
-    },
-    {
-      "version": "0.80.6",
-      "title": "GeoEmpire 8 — v0.80.6 (Toque: mapa não pega toques da interface; versão correta)",
-      "body": "## Interface\n- Toques colados numa ação da interface (botão, painel) são ignorados pelo mapa por 0,25 s, evitando seleções fantasma.\n- Qualquer painel visível que receba toque agora também segura o toque, mesmo fora da lista da HUD.\n- O cartão de Novidades, a tela de Novidades e a abertura mostram a versão e o changelog reais, não mais \"v0.12\".\n- Não validado em aparelho."
-    },
-    {
-      "version": "0.80.5",
-      "title": "GeoEmpire 8 — v0.80.5 (Autosave em segundo plano e painel de economia em etapas)",
-      "body": "## Desempenho\n- O mês fatiado usa 6 ms por quadro (antes 9 ms), devolvendo o quadro ao toque e à renderização.\n- O autosave trimestral grava em segundo plano; a thread principal só copia o estado.\n- O painel de Economia monta em etapas, uma por quadro, e troca o conteúdo só no fim.\n- Não validado em aparelho."
-    },
-    {
-      "version": "0.80.3",
-      "title": "GeoEmpire 8 — v0.80.3 (Novo Jogo limpo + menu pausa o tempo)",
-      "body": "## Correções\n- **Novo Jogo** agora reconstrói o mundo de 1836 antes da escolha do país. Antes ele reaproveitava a campanha em andamento (data, obras, guerras, tesouro).\n- **Trocar de país** continua preservando a campanha; **Continuar** e **Carregar** continuam lendo o save.\n- O painel **Menu** pausa o relógio enquanto está aberto (só offline) e retoma a velocidade ao fechar.\n- Não validado em aparelho."
-    },
-    {
-      "version": "0.80.2",
-      "title": "GeoEmpire 8 — v0.80.2 (Novo Jogo limpo + menu pausa o tempo)",
-      "body": "## Correções\n- **Novo Jogo** agora reconstrói o mundo de 1836 antes da escolha do país. Antes ele reaproveitava a campanha em andamento (data, obras, guerras, tesouro).\n- **Trocar de país** continua preservando a campanha; **Continuar** e **Carregar** continuam lendo o save.\n- O painel **Menu** pausa o relógio enquanto está aberto (só offline) e retoma a velocidade ao fechar.\n- Não validado em aparelho."
-    },
-    {
-      "version": "0.80.1",
-      "title": "GeoEmpire 8 — v0.80.1 (Atualizador: instalação mais robusta)",
-      "body": "## Atualizador\n- Se o Android recusar criar o arquivo no MediaStore, o jogo copia o APK direto para Download/GeoEmpire e tenta abrir o instalador; se também falhar, abre a lista de Downloads e orienta tocar no arquivo.\n- O log da atualização agora registra cada passo e o modelo do aparelho.\n- Download e SHA-256 não mudaram. Não validado em aparelho."
-    },
-    {
-      "version": "0.80.0",
-      "title": "GeoEmpire 8 — v0.80.0 (Fechamento semestral + mês sem travadas longas)",
-      "body": "## Economia\n- A cada 6 meses (janeiro e julho) o jogo para, mostra \"Calculando a economia\" no canto inferior direito e fecha o semestre com um balanço: PIB real em 6 meses, saldo acumulado e alertas de estagnação, contração e déficit real (e se são recorrentes). É só leitura: não muda nenhuma regra, o hash nem o multiplayer.\n- No fechamento o cálculo usa mais CPU por quadro (jogo parado e avisado), reduzindo a espera.\n\n## Desempenho\n- População/mão de obra (1140 províncias) e as ofertas/paz da IA agora são fatiadas: acabam os quadros de 130–230 ms nesses pontos. Resultado idêntico ao anterior (teste de hash)."
-    },
-    {
-      "version": "0.79.6",
-      "title": "GeoEmpire 8 — v0.79.6 (Vagas por província sem varredura de 38 tipos)",
-      "body": "## Desempenho\n- O total de vagas de uma província visita só as construções que existem (antes testava 38 tipos, cada um com busca em lista). Resultado idêntico, testado com construções injetadas.\n- Sem mudança de simulação, hash ou salvamentos."
-    },
-    {
-      "version": "0.79.5",
-      "title": "GeoEmpire 8 — v0.79.5 (Auditoria: custo interno de estimate_monthly)",
-      "body": "## Desempenho\n- Medição por bloco dentro de estimate_monthly (laço de províncias, produção, lucro de fábrica, relatório, cauda). Só medição; sem mudança de simulação."
-    },
-    {
-      "version": "0.79.4",
-      "title": "GeoEmpire 8 — v0.79.4 (HUD-1: primeira extração do hud.gd)",
-      "body": "## Interface (sem mudança visual)\n- Funções puras de cor e texto da HUD (sinal, satisfação, estabilidade, formato de ranking) saíram do hud.gd para HudFormat, com testes.\n- Simulação, hash, salvamentos e rede inalterados."
-    },
-    {
-      "version": "0.79.3",
-      "title": "GeoEmpire 8 — v0.79.3 (Turno mensal mais leve: produção por província)",
-      "body": "## Desempenho\n- Cálculo de vagas e de preenchimento de mão de obra feito uma vez por província (antes repetia até 3 vezes e percorria ~38 tipos de edifício sem necessidade).\n- Resultados idênticos aos da fórmula anterior (testado em todas as províncias); hash e salvamentos inalterados."
-    },
-    {
-      "version": "0.79.2",
-      "title": "GeoEmpire 8 — v0.79.2 (Diagnóstico: funções quentes do mês)",
-      "body": "## Desempenho\n- Contadores de tempo e chamadas de estimate_monthly e politics_of por mês (só medição).\n- Sem mudança de simulação, hash ou salvamentos."
-    },
-    {
-      "version": "0.79.1",
-      "title": "GeoEmpire 8 — v0.79.1 (Diagnóstico do turno mensal)",
-      "body": "## Desempenho\n- O relatório de sessão agora separa CPU de simulação do mês e espera percebida (jogo bloqueado), com quadros bloqueados por mês.\n- Ferramenta de perfil por etapa no CI (informativa).\n- Sem mudança de simulação, hash ou salvamentos."
-    },
-    {
-      "version": "0.79.0",
-      "title": "GeoEmpire 8 — v0.79.0 (E2 trabalho unificado + base do HEB)",
-      "body": "## Economia\n- Trabalho e desemprego agora têm uma definição única (LaborRules): o relatório econômico usa a mesma conta da simulação (antes usava 40% e vagas sem escala).\n- Sem mudança de balanço na simulação.\n\n## Base histórica (HEB)\n- Catálogo de fontes, dicionário de mercadorias, unidades, moedas e validador de observações. Nenhum dado histórico novo foi importado ainda."
-    },
-    {
-      "version": "0.78.1",
-      "title": "GeoEmpire 8 — v0.78.1 (E1: balança comercial coerente)",
-      "body": "## Economia\n- Corrigido o saldo comercial do relatório: usava escala 10x diferente das exportações/importações exibidas. Agora saldo = exportações − importações, mesma unidade.\n- Teste de regressão de contabilidade adicionado.\n- Sem mudança de simulação, salvamento ou multijogador (só relatório)."
-    },
-    {
-      "version": "0.78.0",
-      "title": "GeoEmpire 8 — v0.78.0 (Central multijogador: salas na rede local)",
-      "body": "## Multijogador\n- Salas da mesma rede Wi-Fi aparecem sozinhas na tela Multijogador; um toque entra, sem digitar IP.\n- Criar partida com nome da sala, máximo de jogadores (2 a 8) e senha opcional (proteção simples).\n- Endereços e portas são validados; erros e tempo esgotado têm mensagens específicas. Conexão direta continua como opção avançada.\n- Correção candidata para o erro \"Can't create\": nova tentativa só com IPv4 e diagnóstico no log (não confirmada no aparelho).\n- Protocolo multijogador 3 (incompatível com versões anteriores). Jogo e CI agora na Godot 4.7.2. Nenhuma regra de jogo mudou."
-    },
-    {
-      "version": "0.77.0",
-      "title": "GeoEmpire 8 — v0.77.0 (GED 1.1–1.3: confiabilidade, ruído, exportação)",
-      "body": "## Diagnóstico\n- Alertas e violações aparecem no log; testes provam que os detectores disparam em dados corrompidos.\n- Réplicas A/B (3 deslocamentos × pressão salarial ligada/desligada) com estimativa de ruído de trajetória.\n- Novo botão Opções > \"Exportar diagnóstico econômico (.zip)\": salva no app e copia para Downloads/GeoEmpire/diagnostic (não validado no Android).\n- Nenhuma regra de jogo mudou."
-    },
-    {
-      "version": "0.76.0",
-      "title": "GeoEmpire 8 — v0.76.0 (GED: diagnóstico econômico)",
-      "body": "## Diagnóstico (GED, fase 1)\n- Novo GeoEmpire Economic Diagnostic: instantâneo econômico anual com variações, rastro de cálculo de fábricas e salários (regra, versão, fonte), anomalias separadas em violações matemáticas e alertas de parâmetro estimado, comparação entre execuções e pacote zip.\n- Relatórios por execução (manifest.json, yearly.csv, economic_summary.json, anomalies.json, traces.json, perf.csv). Nenhuma regra de jogo mudou.\n- Cópia para Downloads no Android e rastro da IA ficam para as próximas fases."
-    },
-    {
-      "version": "0.75.1",
-      "title": "GeoEmpire 8 — v0.75.1 (Auditoria A/B da pressão salarial)",
-      "body": "## Auditoria\n- Teste 1 (contrafactual): no mesmo estado, compara folha, lucro, imposto, investimento privado e produção com e sem pressão salarial, por setor, com causa dos prejuízos das fábricas.\n- Teste 2 (sistêmico): segunda execução de 50 anos com a pressão desativada, para comparar trajetórias. Nenhuma regra de jogo mudou."
-    },
-    {
-      "version": "0.75.0",
-      "title": "GeoEmpire 8 — v0.75.0 (Salários e custo de mão de obra)",
-      "body": "## Economia\n- Pressão salarial por província: quando as vagas das construções disputam a oferta de trabalhadores (acima de 70% de uso), os salários sobem até +50%. Não depende de vagas abertas em si, só de demanda contra oferta.\n- A folha das construções passa a subir com a pressão: fábricas rendem menos imposto e o investimento privado considera o lucro depois dos salários.\n- Salário alto atrai participação (até +15% na oferta local, sem migração).\n- Província mostra \"Salários +X%\" quando há concorrência. Parâmetros são estimativas de projeto, sem fonte histórica.\n\n## Auditoria\n- Mede pressão salarial, folha das fábricas e fábricas com prejuízo."
-    },
-    {
-      "version": "0.74.0",
-      "title": "GeoEmpire 8 — v0.74.0 (Mão de obra pesa na produção-base)",
-      "body": "## Economia\n- 30% da produção-base de províncias com extração agora depende do preenchimento das vagas (antes só o bônus de extração dependia). Sem trabalhadores a produção cai até 70% da cheia, nunca menos. Pool de 21%, piso de preenchimento e intensidades não mudaram.\n\n## Auditoria\n- A auditoria de 50 anos mostra também a perda pela regra anterior (só bônus), para isolar o efeito da mudança. Timeout do passo de CI: 760 s."
-    },
-    {
-      "version": "0.73.1",
-      "title": "GeoEmpire 8 — v0.73.1 (Perfil de desempenho na auditoria)",
-      "body": "## Auditoria\n- A auditoria de 50 anos imprime, por ano, o tempo total e o das etapas mensais mais lentas, para achar por que a simulação fica mais pesada com o tempo. Nenhuma regra mudou."
-    },
-    {
-      "version": "0.73.0",
-      "title": "GeoEmpire 8 — v0.73.0 (Novas músicas + auditoria de mão de obra corrigida)",
-      "body": "## Música\n- Duas novas faixas na playlist: The Sovereign's Decree e Before the Border Shifts.\n\n## Auditoria\n- Perda por falta de trabalhadores agora é calculada por função pura (preenchimento fixado em 100% sem alterar o estado), com checagem de hash. Mais checkpoints e tempo por etapa. Nenhuma regra de jogo mudou."
-    },
-    {
-      "version": "0.72.1",
-      "title": "GeoEmpire 8 — v0.72.1 (Auditoria de mão de obra, 50 anos)",
-      "body": "## Auditoria\n- Nova simulação de 50 anos sem jogador (1, 5, 10, 25 e 50 anos) que mede vagas x trabalhadores, produção perdida por falta de gente, mecanização, população, expansão industrial e desemprego. Informativa. Nenhuma regra mudou."
-    },
-    {
-      "version": "0.72.0",
-      "title": "GeoEmpire 8 — v0.72.0 (Mão de obra na extração)",
-      "body": "## Mão de obra na extração\n- Minas, fazendas, madeireiras e oficinas precisam de trabalhadores da própria província. Sem gente suficiente, o ganho de produção cai na mesma proporção.\n- Mecanizar reduz as vagas; plantações (açúcar, chá, seda...) pedem mais gente que ouro ou pecuária.\n- A ficha da província mostra trabalhadores x vagas e avisa quando uma obra deixaria a extração sem mão de obra.\n- Intensidades por recurso são estimativas; fontes históricas ainda não confirmadas. Não validado no aparelho."
-    },
-    {
-      "version": "0.71.0",
-      "title": "GeoEmpire 8 — v0.71.0 (Materiais e comércio, Armazém)",
-      "body": "## Materiais e comércio\n- O estoque de obra agora sai do que o país poderia exportar: o que é guardado não vai para o comércio.\n- A sobretaxa de importar materiais cai com cais comerciais e sobe com guerras e embargos.\n- Nova construção: **Armazém de obras** (+1500 de teto de estoque por nível; a IA também constrói).\n- Não validado no aparelho."
-    },
-    {
-      "version": "0.70.0",
-      "title": "GeoEmpire 8 — v0.70.0 (Materiais de obra e Olaria)",
-      "body": "## Materiais físicos\n- Cada país tem estoque de materiais de obra (madeira, ferro, carvão, ferramentas, papel, máquinas, tijolos), alimentado por parte do excedente da própria produção.\n- As obras consomem o estoque conforme avançam; o que faltar é importado com sobretaxa de 60%.\n- Novo bem: **tijolos**; nova construção: **Olaria** (só em províncias com carvão, madeira, sal ou ferro). Obras civis (moradia, hospital, escola, mercado, prefeitura, estação, esgoto) agora usam tijolos.\n- Saves antigos carregam com estoque vazio. Não validado no aparelho."
-    },
-    {
-      "version": "0.69.0",
-      "title": "GeoEmpire 8 — v0.69.0 (Obras: prazo e restituição)",
-      "body": "## Fila de obras\n- Cada obra mostra os meses restantes (simulando a fila, a prioridade e a capacidade atuais).\n- Cancelar uma obra devolve 50% do ouro já gasto nela.\n- Testes novos de prazo e restituição. Não validado no aparelho."
-    },
-    {
-      "version": "0.68.0",
-      "title": "GeoEmpire 8 — v0.68.0 (IA-0: auditoria da IA)",
-      "body": "## Auditoria da IA estratégica\n- Inventário do que já existe (objetivos, escalada, paz, personalidade) e das divergências em relação ao novo plano de IA.\n- Testes que travam o inventário. Nenhuma regra de jogo foi alterada."
-    },
-    {
-      "version": "0.67.0",
-      "title": "GeoEmpire 8 — v0.67.0 (Rolagem por toque, G7)",
-      "body": "## Rolagem por toque\n- Listas e painéis agora leem toques reais (um dedo por vez), não só o mouse emulado.\n- Segundo dedo, toque cancelado, perda de foco e painel fechado encerram o gesto; novo toque para a inércia.\n- Arrastos horizontais não viram rolagem; arrastar uma lista não mexe o mapa.\n- Não validado no aparelho."
-    },
-    {
-      "version": "0.66.0",
-      "title": "GeoEmpire 8 — v0.66.0 (Multijogador M1)",
-      "body": "## Multijogador (M1)\n- Novo painel **Multijogador** no menu: hospedar (escolhendo o país) ou entrar por IP e porta.\n- Lista de jogadores humanos agora vai dentro dos commits: quem cai vira IA no mesmo frame para todos; quem volta com o mesmo nome recupera o país.\n- Host mais robusto: valida e limita comandos, descarta commits repetidos, desconecta quem não se apresenta e mede o ping.\n- Testes automáticos das regras de rede e da repetição determinística.\n- Recurso novo, não testado em rede real nem no aparelho."
-    },
-    {
-      "version": "0.65.0",
-      "title": "GeoEmpire 8 — v0.65.0 (Correções e organização)",
-      "body": "## Correções e organização\n- Efeitos de clima e detalhe de construções agora ativam na qualidade Alta (antes dependiam de um nível inexistente).\n- Removido código morto da interface de diplomacia.\n- Scripts geradores de dados movidos para `tools/data_gen/`; `__pycache__` ignorado.\n- Não validado no aparelho."
-    },
-    {
-      "version": "0.64.0",
-      "title": "GeoEmpire 8 — v0.64.0 (Atlas diplomático, G6)",
-      "body": "## Atlas diplomático\n- Novo modo de mapa **Atlas diplomático**, aberto pelo botão da janela Relações Exteriores (ou pelo botão Mapa).\n- Cinco visões, trocadas pela legenda recolhível: **Relações** (opinião em degradê), **Alianças**, **Tratados e embargos**, **Vassalagem** e **Infâmia** (degradê).\n- Usa só dados já existentes no jogo; nenhuma regra diplomática nova. Não validado no aparelho."
-    },
-    {
-      "version": "0.63.0",
-      "title": "GeoEmpire 8 — v0.63.0 (Dossiê diplomático, G5)",
-      "body": "## Dossiê diplomático\n- A aba **Dossiê** de cada país reúne: **relação com você** (opinião, infâmia, acordos, trégua, casus belli), **governo e regime** (capital, sistema de governo, imprensa, serviço militar, políticas econômica e comercial, cultura e religião de Estado, estabilidade), **sociedade e economia** (população, alfabetização, miséria, padrão de vida, receita e despesa, dívida, tecnologias), **poder comparado** com **ranking** e **alianças e conflitos**.\n- Só mostra o que o motor já calcula; o histórico de eventos diplomáticos não existe e a tela avisa. Não validado no aparelho."
-    },
-    {
-      "version": "0.62.0",
-      "title": "GeoEmpire 8 — v0.62.0 (Relações Exteriores, G4)",
-      "body": "## Relações Exteriores redesenhadas\n- Janela **Relações Exteriores** com resumo (aliados, vassalos, guerras, tratados, embargos, infâmia) e **diretório com filtros** (Todos, Aliados, Guerra, Tratados) e rolagem própria.\n- Ficha do país com abas: **Visão geral** (relação, poder comparado, acordos vigentes, vassalagem), **Ações** em grupos (Relações, Tratados e alianças, Estratégia, Guerra e vassalagem) e **Guerra e paz**.\n- Cada ação mostra o requisito ou efeito logo abaixo (não depende de tooltip) e explica por que está indisponível. Aliança com jogador humano avisa que o motor ainda não suporta.\n- Mesmos comandos e regras de antes. Não validado no aparelho."
-    },
-    {
-      "version": "0.61.0",
-      "title": "GeoEmpire 8 — v0.61.0 (Guerra G3: central de conflitos)",
-      "body": "## Central de conflitos\n- A aba **Guerras** abre com o **conflito**: os dois lados com participantes (você, aliados, vassalos), regimentos e navios.\n- Cada frente mostra **territórios tomados** por cada lado, **cercos** (dias e regimentos no local), placar e termos de paz.\n- Novo modo de mapa **Guerra** (botão \"Mostrar no mapa\" ou o botão Mapa): seu território, aliados, inimigo, tomados e cercos em cores, com **legenda recolhível**.\n- Sem histórico de batalhas nem objetivos de guerra (o motor não guarda). Não validado no aparelho."
-    },
-    {
-      "version": "0.60.0",
-      "title": "GeoEmpire 8 — v0.60.0 (Guerra G2: detalhes do exército)",
-      "body": "## Detalhes do exército\n- Cada exército na Central de Guerra tem **Detalhes**: local e dono do território, mão de obra local, custo médio por regimento, rota até o destino, inimigos na província e nas vizinhas, fronteira hostil, cerco e a ordem da frente automática.\n- O **cartão de província** agora sobe acima da barra inferior (Governo/Recursos/Indústria/Infra) quando ficariam sobrepostos.\n- Comandantes e tipos de unidade ainda não existem no motor; a tela avisa. Não validado no aparelho."
-    },
-    {
-      "version": "0.59.0",
-      "title": "GeoEmpire 8 — v0.59.0 (Central de Guerra, fase 1)",
-      "body": "## Nova Central de Guerra\n- Botão **Guerra** na lista de painéis, com resumo militar (regimentos, navios, guerras, abastecimento médio e manutenção) e três abas.\n- **Exércitos**: cartões com tropas, posição, destino, barra de abastecimento colorida, **Ver no mapa**, **Parar** e **Dissolver** (com confirmação); frente automática no topo.\n- **Guerras**: uma página por conflito com placar do motor, forças, cercos e os termos de paz possíveis; **Negociar paz** abre a Diplomacia existente.\n- **Logística**: situação do abastecimento, depósitos e os exércitos mais pressionados.\n- Só apresenta o que o motor já calcula; nenhuma regra de guerra foi alterada. Não validado no aparelho."
-    },
-    {
-      "version": "0.58.0",
-      "title": "GeoEmpire 8 — v0.58.0 (Interface C7: HUD adaptativa)",
-      "body": "## HUD que se adapta à tela\n- **Barra superior** mede o espaço e escolhe sozinha entre três densidades (completa, compacta, mínima): nada mais fica cortado à direita. O saldo mensal do tesouro sempre aparece.\n- **Margens seguras** mínimas (base e laterais) para a barra inferior não encostar na borda nem nos gestos do Android.\n- **Telas baixas** (celular em paisagem): lista de painéis e botões inferiores menores.\n- **Cartão de exércitos** à direita pode ser recolhido tocando no título e tem largura limitada.\n- Reage a mudanças de tela (rotação/janela). Não validado no aparelho."
-    },
-    {
-      "version": "0.57.0",
-      "title": "GeoEmpire 8 — v0.57.0 (Atualizador U3: instalação pelo Android)",
-      "body": "## Instalar de dentro do jogo\n- Depois do download verificado, o botão **Instalar agora** copia o APK para Downloads/GeoEmpire e abre o instalador do Android, que pede a sua confirmação. Seus saves são mantidos; cancelar não muda nada.\n- Guia a liberação de **instalar apps desconhecidos** e atualiza a tela quando você volta.\n- Confere **versão do Android e arquitetura** antes de oferecer a atualização.\n- Se algo falhar, a mensagem diz o passo e a **instalação manual** continua disponível.\n- **Atenção:** esta etapa usa a ponte Java do Godot e ainda não foi testada no aparelho."
-    },
-    {
-      "version": "0.56.0",
-      "title": "GeoEmpire 8 — v0.56.0 (Atualizador U2: aba única e download retomável)",
-      "body": "## Atualização dentro do jogo\n- **Aba única** que muda conforme o estado: em dia, disponível, baixando, verificando, pronto ou erro.\n- **Download retomável** em pedaços de 2 MB: se o jogo fechar ou a rede cair, continua de onde parou.\n- Confere **tamanho e SHA-256** antes de aceitar o arquivo; se não bater, descarta e avisa o motivo.\n- Verifica **espaço livre** antes de baixar. Sua instalação atual nunca é tocada.\n- A instalação pelo Android vem na próxima etapa; por enquanto, instale pela página oficial. Não validado no aparelho."
-    },
-    {
-      "version": "0.55.0",
-      "title": "GeoEmpire 8 — v0.55.0 (Atualizador U1: manifesto confiável)",
-      "body": "## Atualizador mais confiável\n- Cada build publica um **manifesto** (versão, build, canal, tamanho e SHA-256 do APK) num endereço fixo; o jogo compara versão **e build** para saber se há novidade.\n- **Erros específicos**: sem internet, tempo esgotado, atualização ainda não publicada, limite do GitHub, manifesto corrompido ou com endereço não permitido.\n- A instalação manual pela página oficial continua funcionando.\n- Ainda não baixa nem instala dentro do jogo (etapas U2/U3). Não validado no aparelho."
-    },
-    {
-      "version": "0.54.0",
-      "title": "GeoEmpire 8 — v0.54.0 (Taxa de quadros estável)",
-      "body": "## Regulador de quadros\n- O jogo mede o tempo de cada quadro a cada 2 s. Se o aparelho não aguenta, **reduz sozinho** os efeitos do mapa (um nível), espaça as animações e, persistindo, **trava em 30 FPS** para o movimento ficar uniforme.\n- Só volta a subir depois de um período estável, com espera crescente (sem ficar oscilando). A escolha de qualidade no menu não muda.\n- Cada camada gráfica agora é cronometrada; o relatório de desempenho do log mostra quanto cada uma custa (fx_*), além do tempo médio de quadro.\n- Ainda não validado no aparelho."
-    },
-    {
-      "version": "0.53.0",
-      "title": "GeoEmpire 8 — v0.53.0 (Interface C2/C3 + painel de Obras)",
-      "body": "## Interface mais completa\n- **Barra superior**: novos indicadores de **miséria** (com aviso de fome) e de **obras** (fila e uso da capacidade); a estabilidade mostra quantas províncias estão em protesto ou rebelião.\n- **Lista de painéis** à esquerda agora rola e pode ser **recolhida** (ajuda em telas baixas).\n- Novo painel **Obras** na lista: fila de construção com capacidade, prioridade e cancelamento (saiu da tela de Política)."
-    },
-    {
-      "version": "0.52.0",
-      "title": "GeoEmpire 8 — v0.52.0 (Gráficos em 11 fases)",
-      "body": "## Mapa e telas bem mais detalhados\n- **F1 Edifícios**: sombras, fumaça animada nas chaminés, janelas acesas, telhados por setor, navio balançando no porto, guindaste girando, trem nos trilhos (com mais zoom) e torre com relógio nos bancos.\n- **F2 Cena da província**: sol, nuvens, pássaros, relevo em duas camadas, neve no inverno, relva ao vento e animações em fábricas, porto e guindaste.\n- **F3 Cidades**: silhuetas por porte (população), capitais com palácio e bandeira.\n- **F4 Ferrovias e estradas**: trilhos duplos com dormentes entre províncias vizinhas, estradas de terra tracejadas e trens.\n- **F5/F6 Navios e exércitos**: navios de três mastros com esteira e galhardete; exércitos com soldados e bandeira.\n- **F7 Terreno**: montanhas com neve, colinas, florestas, selva, dunas, juncos e tufos desenhados dentro de cada província.\n- **F8 Construção**: painel mostra fila, capacidade, posição e prazo estimado de cada obra.\n- **F9 Clima**: neve, chuva tropical, poeira e vento (qualidade Alta).\n- **F10 Gráficos**: barra empilhada das classes sociais e medidor da capacidade de obras.\n- **F11**: a IA agora também constrói ferrovias.\n- Os efeitos pesados só aparecem com zoom e em qualidade gráfica Média/Alta."
-    },
-    {
-      "version": "0.51.0",
-      "title": "GeoEmpire 8 — v0.51.0 (Gráficos de obras B26c)",
-      "body": "## Edifícios à vista\n- **Mapa**: com bastante zoom (e qualidade gráfica Média ou Alta), cada província mostra silhuetas das suas construções: fábricas (chaminés = nível, cor = setor), casas (mercado, bairros, prefeitura, bancos, capital), porto, ferrovia e **guindastes com anel de progresso** nas obras em andamento.\n- **Cartão da província**: ganhou uma cena ilustrada no topo, com céu e solo conforme o terreno e cada edifício desenhado (fábricas, minas, fazendas, madeireiras, escolas, hospitais, portos, estações, ferrovia e canteiro de obras).\n- Detalhe de cada construção mostra os pontos de obra e a capacidade do país.\n- Só desenha o que está na tela (no máximo 160 províncias) para não pesar."
-    },
-    {
-      "version": "0.50.0",
-      "title": "GeoEmpire 8 — v0.50.0 (Setor de obras B26)",
-      "body": "## Setor de obras e estruturas novas\n- **Obras em fila (estilo Victoria 3)**: construir não é mais instantâneo. Cada país tem uma capacidade de obra (pontos/mês): base 15 + 1 por província + 20 por nível de **Canteiro de obras**. As obras entram numa fila, avançam em ordem de prioridade (mínimo de 3 meses cada) e pagam o custo conforme progridem; sem ouro, a obra para. Dá para **priorizar** (↑) e **cancelar** (✕) na tela de Política, no card \"Setor de obras\". A IA também usa a fila.\n- **Estruturas novas**: Canteiro de obras (aumenta a capacidade), **Vidraçaria** (sal + carvão → vidro), **Indústria química** (carvão + sal → químicos), **Bairro operário** (−5 de agitação local por nível), **Prefeitura** (+12 de capacidade administrativa por nível) e **Estação ferroviária** (exige ferrovia; +4% de comércio por nível).\n- Efeito no equilíbrio: o crescimento econômico ficou mais lento (PIB ~1,5x em 10 anos) porque a construção agora tem ritmo.\n- Saves antigos funcionam (a fila começa vazia)."
-    },
-    {
-      "version": "0.49.0",
-      "title": "GeoEmpire 8 — v0.49.0 (Calibração B25)",
-      "body": "## Crescimento econômico mais realista\n- O PIB mundial agora cresce cerca de 2x em 10 anos (antes ~2,2x), com a população crescendo bem menos.\n- Minas, fazendas e madeireiras dão +30% por nível (antes +35%); natalidade base menor.\n- A linha de pobreza acompanha o crescimento: a miséria mediana cai de ~80% (1836) para ~40% em 10 anos, em vez de sumir.\n- Em simulação de 10 anos: poucas revoluções, sem países em rebelião generalizada."
-    },
-    {
-      "version": "0.48.0",
-      "title": "GeoEmpire 8 — v0.48.0 (Balanceamento B25)",
-      "body": "## Balanceamento e auditorias\n- Crescimento populacional base um pouco menor (natalidade ajustada); ainda cresce mais rápido em países prósperos.\n- A auditoria ganhou um painel político por ano (miséria, estabilidade, relógio da revolução, províncias em protesto/rebelião e crônica de revoluções) com alertas de balanceamento.\n- Alerta novo quando o PIB mundial cresce mais de 2x em 10 anos — hoje ele dispara (PIB ~2,2x), indicando que o crescimento econômico está rápido demais; a calibração fica para a próxima etapa."
-    },
-    {
-      "version": "0.47.0",
-      "title": "GeoEmpire 8 — v0.47.0 (IA em crise B24)",
-      "body": "## A IA reage a crises\n- Países da IA agora **respondem ao relógio da revolução**: concedem ao movimento dominante, decretam estado de sítio em crise grave ou reprimem, conforme o caso e o tesouro.\n- **Prevenção**: instáveis compram aparato de segurança; com miséria alta ligam a assistência social; com corrupção alta fazem campanha anticorrupção.\n- **Economia**: países estáveis e ricos lançam plano quinquenal no maior setor e subsidiam o segundo quando há desemprego.\n- Sem sorteios extras: o comportamento é determinístico (multiplayer seguro)."
-    },
-    {
-      "version": "0.46.0",
-      "title": "GeoEmpire 8 — v0.46.0 (Bem-estar B13)",
-      "body": "## Pobreza, natalidade e mortalidade\n- Cada país tem agora um índice de **miséria** (% da população pobre), calculado pelo padrão de vida, pela **fome** nas províncias e pela **assistência social** (Reforçada reduz 18 pontos, Normal 8). Anda no máximo 3 pontos por mês.\n- **Demografia**: natalidade e mortalidade dependem da miséria (pobres têm mais filhos e vivem menos); hospitais e saneamento continuam reduzindo a mortalidade e a fome ainda freia o crescimento. O crescimento total fica próximo do anterior, mas países prósperos crescem mais rápido que os miseráveis.\n- **Política**: a miséria derruba a satisfação de camponeses e operários e alimenta o **socialismo**; prosperidade ajuda a estabilidade.\n- Nova tela em Política: **Pobreza e demografia** (miséria, natalidade e mortalidade por mil, crescimento líquido, Gini, fome e assistência).\n- Saves antigos funcionam (a miséria converge em poucos meses)."
-    },
-    {
-      "version": "0.45.0",
-      "title": "GeoEmpire 8 — v0.45.0 (Política B23)",
-      "body": "## Planejamento e intervenção econômica\nNova seção \"Planejamento e intervenção\" na tela de Política:\n- **Plano quinquenal**: um setor industrial ganha +15% de produção por 60 meses (carência de 2 anos depois).\n- **Subsídios**: o Estado paga 20% da folha de salários de até 2 setores; o lucro privado e os impostos sobem, o tesouro paga a conta.\n- **Estatização**: o Estado compra um setor (indenização de 6 meses de lucro): o tesouro fica com 90% do lucro operacional, capitais privados encolhem 15% e liberais/conservadores se radicalizam (socialistas se acalmam). Dá para privatizar de volta.\n- **Monopólio estatal** sobre um recurso: o Estado captura 25% da produção, mas as províncias produtoras ficam mais agitadas.\n- Tudo entra no orçamento e no mercado (a produção do plano afeta a oferta). A IA ainda não usa esses instrumentos (B24).\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.44.0",
-      "title": "GeoEmpire 8 — v0.44.0 (Política B22)",
-      "body": "## Cultura, religião e minorias\n- Cada província tem agora **cultura** (50 culturas) e **religião** (9), atribuídas pela geografia (Irlanda católica, Quebec francês, Bálcãs ortodoxos e muçulmanos, Cáucaso, Índia, Sudeste Asiático etc.). A cultura e a religião de Estado vêm da capital.\n- **Minorias** geram agitação extra (menos se a cultura é do mesmo grupo) e alimentam o **movimento nacionalista** — impérios multiétnicos (Rússia, Otomano, Áustria, Reino Unido) ficam mais frágeis.\n- **Políticas** (tela de Política): cultura = *tolerância* (atrito menor) ou *assimilação*; religião = *tolerância* ou *conversão*. Assimilar/converter leva cerca de 3 anos por província, com mais atrito durante o processo.\n- **Mapa**: dois modos novos, **Cultura** e **Religião**. A província mostra cultura, religião e se é minoria.\n- A IA assimila minorias numerosas quando está estável.\n- Saves antigos funcionam (a cultura é recalculada pela geografia)."
-    },
-    {
-      "version": "0.43.0",
-      "title": "GeoEmpire 8 — v0.43.0 (Política B21)",
-      "body": "## Burocracia e corrupção\n- O Estado tem **capacidade administrativa** (base + níveis de administração + alfabetização) contra uma **carga** que cresce com o número de províncias. Cobertura baixa = **corrupção alta**.\n- Corrupção acima de 15% **desvia arrecadação** (metade do excedente); passa de 25%, aumenta a agitação local. República e imprensa livre reduzem; autocracia e censura aumentam.\n- Impérios grandes sofrem mais; países pequenos quase não.\n- Novas ações na tela de Política: **Ampliar a administração** (5 níveis, +25 de capacidade cada) e **Campanha anticorrupção** (24 meses, −12 pontos).\n- A IA passa a ampliar a administração quando a corrupção está alta e o tesouro permite.\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.42.0",
-      "title": "GeoEmpire 8 — v0.42.0 (Política B20)",
-      "body": "## Ordem pública e concessões\nNova seção na tela de Política para agir **antes** da revolução:\n- **Fazer concessões**: apazigua o movimento dominante (−250 de radicalização, −50 nos outros), recua o relógio em 3, acalma as províncias e satisfaz as classes do movimento. Carência de 12 meses.\n- **Reprimir** (12 meses): derruba a agitação local (−25%), mas a radicalização cresce todo mês e as classes ficam mais insatisfeitas.\n- **Estado de sítio** (6 meses, só com o relógio em 3+): agitação −50%, o relógio recua 2 por mês, parlamento suspenso (leis por decreto) e arrecadação −15%; depois, 3 anos de carência.\n- **Aparato de segurança** (guarda nacional / polícia secreta, 3 níveis, permanente): −8% de agitação por nível.\n- Custos escalam com o tamanho do país. A IA ainda não usa isso (B24).\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.41.0",
-      "title": "GeoEmpire 8 — v0.41.0 (Política B19c)",
-      "body": "## Guerra civil\n- Se uma revolução estoura com **35% ou mais das províncias rebeldes**, o país tem **6+ províncias** e existe uma nação livre (morta), o país se divide: os rebeldes assumem as províncias levantadas (a capital fica com o governo) sob o nome de uma nação histórica com núcleos ali.\n- Os rebeldes ficam com leis na direção do movimento, parte proporcional do tesouro, as tropas paradas nas regiões e milícia. A guerra é declarada na hora e aliados do governo entram.\n- **Sem paz branca, indenização ou vassalagem**: só a anexação (pontuação de guerra) ou a conquista total encerram. Em **impasse de 36 meses** a guerra termina e os rebeldes ficam independentes.\n- Previsão no relógio e na tela de Política (\"guerra civil socialista\" etc.); crônica em vermelho; anéis vermelhos na capital.\n- Corrigido: a secessão não cobra mais a perda de tesouro da revolução.\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.40.0",
-      "title": "GeoEmpire 8 — v0.40.0 (Política B19b)",
-      "body": "## Secessões nacionalistas\n- Se a corrente **nacionalista** domina e há províncias em protesto cujo **núcleo é de uma nação histórica que desapareceu**, o relógio da revolução termina em **secessão**: essas regiões declaram independência e a nação renasce.\n- A nova nação leva a parte proporcional do tesouro, as tropas paradas nas regiões e 2 regimentos de milícia; a capital e a última província do país original nunca saem.\n- Fica em paz, mas com relações ruins (−60) com o país original; 5 anos de carência para ambos.\n- Os avisos do relógio e a tela de Política mostram a previsão \"secessão nacionalista\". Na crônica aparece em dourado; no mapa a capital ganha anéis verdes.\n- A guerra civil (B19c) é a próxima etapa.\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.39.0",
-      "title": "GeoEmpire 8 — v0.39.0 (Política B19a)",
-      "body": "## Golpes e revoluções\n- Quando o **relógio da revolução** chega a 12, o regime cai. A causa é a corrente mais radicalizada.\n- **Golpe militar** (corrente conservadora, nacionalista ou reacionária com os Militares ao menos influentes): autocracia, imprensa censurada, parlamento dissolvido.\n- **Revolução** (nos demais casos): o sistema de governo e 3 leis passam para a direção do movimento, o parlamento é refeito (nova eleição em 12 meses) e o tesouro perde 15%.\n- Depois: rebeldes dispersos, estabilidade reposta, **5 anos de carência**.\n- **Avisos** aos 6, 9 e 11 meses do relógio dizendo qual desfecho está a caminho; a tela de Política mostra a previsão.\n- **Crônica política do mundo** (golpes e revoluções de todos os países) e notícias no HUD.\n- No mapa, a capital ganha anéis pulsantes dourados (revolução) ou azuis (golpe).\n- A divisão do país (secessão e guerra civil) vem na B19b e B19c.\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.38.0",
-      "title": "GeoEmpire 8 — v0.38.0 (logs pela internet)",
-      "body": "## Logs enviados automaticamente ao GitHub\n- O relatório da sessão passa a ser enviado a um repositório de logs (a cada 3 minutos, ao ir para segundo plano e ao sair), sem precisar anexar arquivos.\n- Só funciona em builds com o envio configurado (segredos `LOG_REPO` e `LOG_TOKEN` no GitHub); sem isso nada é enviado.\n- Opção \"Enviar log ao GitHub\" nas configurações para ligar/desligar. O log continua indo para Downloads.\n- O envio depende de internet; se o app for encerrado de repente, vale o último envio."
-    },
-    {
-      "version": "0.37.0",
-      "title": "GeoEmpire 8 — v0.37.0 (Política B18)",
-      "body": "## Movimentos, rebeldes e relógio da revolução\n- Cada classe insatisfeita **radicaliza uma corrente** (conservadora, liberal, socialista, nacionalista, reacionária). Acima de 20% o movimento fica **ativo**.\n- Cada província tem **agitação** (0–100%): sobe com instabilidade, movimento ativo e **ocupação estrangeira**. 40%+ = **protestos e greves** (cortam a arrecadação); 55%+ = **propensa à revolução**; 70%+ = **rebeldes** (perde mão de obra e população).\n- **Relógio da revolução** (0–12): corre quando 25% das províncias estão rebeldes ou a estabilidade cai abaixo de 15%. A queda do regime vem na próxima etapa (B19).\n- **Mapa:** províncias com rebeldes ficam vermelhas e pulsam com espadas cruzadas; propensas ganham contorno âmbar; protestos, ponto laranja. Novo modo de mapa **Revolta** (mapa de calor).\n- Card \"Movimentos e revolta\" na tela de Política e linha de agitação na província.\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.36.0",
-      "title": "GeoEmpire 8 — v0.36.0 (Política B17)",
-      "body": "## Votação das leis no parlamento\n- Em países com parlamento (monarquia constitucional ou república, após a primeira eleição), cada lei vira **projeto** e é votada em **3 fases**, uma por mês.\n- **>50% das cadeiras a favor** avança a fase; **mais contra do que a favor** é um revés; senão há debate. **3 reveses** derrubam o projeto: metade do custo volta e o grupo de leis fica **bloqueado por 2 anos**.\n- Um projeto por vez; dá para **retirar** (bloqueio de 2 anos, sem reembolso).\n- Os partidos votam conforme a afinidade da corrente deles com a lei nova × a vigente.\n- Card \"Parlamento: votação de leis\" na tela de Leis. Autocracias continuam aprovando por decreto.\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.35.0",
-      "title": "GeoEmpire 8 — v0.35.0 (Política B16)",
-      "body": "## Grupos de interesse\n- Cinco grupos: **Latifundiários, Industriais, Sindicatos, Militares e Clero/letrados**, derivados das classes.\n- Cada um tem **clout** (% do poder político), nível (Marginalizado, Influente, Poderoso) e **aprovação** (satisfação das classes + encaixe das leis com a corrente).\n- **Efeitos:** Latifundiários mexem na arrecadação, Industriais no comércio e Sindicatos irritados fazem greves (menos arrecadação). Poderosos contam em dobro; marginalizados não ativam traços.\n- Card \"Grupos de interesse\" na tela de Sociedade.\n\n## Menu\n- Painel de Opções agora rola e mantém o botão Fechar visível em telas baixas.\n- Resolução volta para Nativa para todos (a opção econômica continua disponível)."
-    },
-    {
-      "version": "0.34.0",
-      "title": "GeoEmpire 8 — v0.34.0 (Política B14/B15)",
-      "body": "## Política: partidos, eleições e parlamento\n- **Partidos por corrente:** Conservador, Liberal, Socialista, Nacionalista e Reacionário, com cadeiras no parlamento (100).\n- **Eleições a cada 4 anos** em monarquias constitucionais (voto censitário: aristocratas, burguesia e funcionários) e repúblicas (voto amplo). Autocracias não têm eleições.\n- **Apoio ao governo:** cadeiras dos partidos que combinam com suas leis. Maioria a favor dá até +4 de estabilidade; contra, até −4.\n- Novo card \"Parlamento e partidos\" na tela de Sociedade.\n- Pesquisa: `docs/POLITICA_PESQUISA.md` (Victoria 3: grupos de interesse, eleições, partidos, leis em 3 fases, revolução).\n- Saves antigos funcionam (primeira eleição escalonada)."
-    },
-    {
-      "version": "0.33.0",
-      "title": "GeoEmpire 8 — v0.33.0 (Economia B12 + Ranking)",
-      "body": "## Etapa B12 — Ciclos e Pânico financeiro\n- **Risco financeiro (0–100%)** derivado de juros, inflação, dívida e capital privado. Em 1837 há contágio histórico (+25).\n- **Pânico (12 meses):** corrida aos bancos tira 40% do capital privado, congela o crédito e corta 8% da arrecadação. Fases: Expansão, Estável, Tensão e Pânico.\n\n## Ranking mundial e gráficos\n- Nova janela **Ranking mundial e gráficos** (botão na tela de Economia): 10 rankings (PIB, per capita, população, indústria, exportações, tesouro, exército, padrão de vida, alfabetização, estabilidade) em gráfico de barras, com sua posição e distância do líder.\n- 6 séries históricas do seu país: PIB real, inflação, balança comercial, saldo fiscal, investimento privado e desemprego.\n- Saves antigos funcionam."
-    },
-    {
-      "version": "0.32.0",
-      "title": "GeoEmpire 8 — v0.32.0 (Economia B11)",
-      "body": "## Etapa B11 — Transporte e comércio marítimo\n- **Rede de transporte:** estradas levam 25% da sobra de alimento do país a regiões em falta; cada nível de ferrovia por província soma 50 pontos (máx. 90%). Menos fome onde há ferrovia.\n- **Comboios (estilo Victoria 3):** cada estreito atravessado encarece o frete marítimo; o card de Comércio exterior mostra comboios usados × capacidade, portos, cais, navios e bloqueio inimigo.\n- **Portos como centros comerciais:** +4% de comércio por nível de cais (máx. +30%).\n- Sem estado novo: saves antigos funcionam."
-    },
-    {
-      "version": "0.31.0",
-      "title": "GeoEmpire 8 — v0.31.0 (Economia B10)",
-      "body": "## Etapa B10 — Impostos, consumo e evasão\n- **Imposto de consumo (0–20%):** novo tributo sobre o consumo da população. Rende mais ao Estado, mas pesa na satisfação de camponeses e operários.\n- **Evasão fiscal (3–45%):** cresce com imposto direto acima de 25%, tarifa acima de 10% e imposto de consumo; cai com alfabetização e bancos. Reduz a arrecadação real.\n- Novo card \"Arrecadação e evasão\" na tela de Política, junto ao comércio exterior.\n- Saves antigos carregam normalmente (imposto de consumo começa em 0)."
-    },
-    {
-      "version": "0.30.1",
-      "title": "GeoEmpire 8 — v0.30.1 (Diagnóstico)",
-      "body": "## Diagnóstico de desempenho\n- **Teste de desempenho do mapa** em Opções: mede o tempo de quadro com cada camada do mapa ligada/desligada (≈15 s) e grava no log.\n- A resolução econômica (720p) não melhorou o FPS no seu aparelho; o padrão voltou para Nativa (a opção continua disponível)."
-    },
-    {
-      "version": "0.30.0",
-      "title": "GeoEmpire 8 — v0.30.0 (Desempenho)",
-      "body": "## Desempenho\n- **Resolução econômica (720p):** nova opção em Opções > Resolução (padrão: econômica). Reduz muito o trabalho da GPU em telas 1080p. Se achar o texto borrado, volte para Nativa.\n- **IA sem travadas:** o planejamento da IA agora é espalhado por dia (2–3 países por dia) em vez de ~13 de uma vez a cada 5 dias.\n- **Suprimentos:** a capacidade da capital cresce com o tamanho do país; o exército inicial do Japão não perde mais regimentos de fome em casa.\n- Mapa: melhorias gráficas da v0.29.0 incluídas."
-    },
-    {
-      "version": "0.29.0",
-      "title": "GeoEmpire 8 — v0.29.0 (Mapa)",
-      "body": "## Gráfico do mapa-múndi\n- **Oceano:** gradiente de três tons com brilho suave no centro e grade de meridianos/paralelos um pouco mais visível.\n- **Terra:** cores dos países mais vivas (saturação e brilho levemente maiores).\n- **Costas:** aro claro junto à terra e filete extra nas águas rasas (qualidade Alta).\n- **Fronteiras:** sombra, linha escura e filete dourado fino; brilho quente na qualidade Alta.\n- Tudo respeita a qualidade gráfica e continua na camada estática (sem custo extra ao mover o mapa)."
-    },
-    {
-      "version": "0.28.0",
-      "title": "GeoEmpire 8 — v0.28.0 (HUD C1)",
-      "body": "## Nova HUD — etapa C1\n- **Bandeira ondulando:** a bandeira do país na barra superior, no painel do país e na seleção de nação balança suavemente, presa a um mastro dourado. Ela é desenhada uma vez e fatiada em colunas, a 30 quadros por segundo, só enquanto está visível.\n- **Cores mais vivas:** azul-marinho profundo, dourado mais forte, verde-azulado e vinho mais vibrantes, bordas douradas mais marcadas.\n- **Menu lateral com legendas:** Sociedade, Governo, Leis, Diplomacia, Pesquisa, Economia, Mercado, Mapa e Menu.\n- **Também nesta versão (B9):** juros do banco central, inflação e emissão de moeda na tela de Política."
-    },
-    {
-      "version": "0.27.0",
-      "title": "GeoEmpire 8 — v0.27.0 (Economia B9)",
-      "body": "## Etapa B9 — Moeda, inflação e juros\n- **Juros do banco central:** de 1% a 4% ao mês sobre a dívida. Juros altos encarecem a dívida e freiam o investimento privado.\n- **Emissão de moeda:** +1000 no caixa agora, pago com inflação.\n- **Inflação:** corrói a arrecadação e a satisfação de camponeses, operários e funcionários; cai 1 ponto por mês (2 com juros de 3% ou mais).\n- **IA:** país quebrado, sem crédito, emite moeda.\n- **Onde:** card Moeda e crédito, na tela de Política.\n- **Saves antigos:** carregam com juros de 2% e sem inflação."
-    },
-    {
-      "version": "0.26.0",
-      "title": "GeoEmpire 8 — v0.26.0 (Economia B8)",
-      "body": "## Etapa B8 — Comércio exterior\n- **Tarifa de importação:** você escolhe de 0% a 30%. O padrão é 10%.\n- **Efeito:** cada 2 pontos acima de 10% cortam 3% das importações do país; a arrecadação por unidade importada sobe com a tarifa, e a escassez encarece a vida.\n- **Balança comercial:** a tela de Política mostra exportações, importações e saldo do último mês.\n- **Saves antigos:** carregam com tarifa de 10%."
-    },
-    {
-      "version": "0.25.0",
-      "title": "GeoEmpire 8 — v0.25.0 (Economia B7)",
-      "body": "## Etapa B7 — Propriedade e capital privado\n- **Capital privado:** parte do lucro das fábricas (depois de salários e imposto) vira capital dos capitalistas.\n- **Investimento privado:** quando o capital paga, eles ampliam sozinhos a fábrica mais lucrativa em +1 nível, sem gastar o tesouro.\n- **Política econômica:** mercantilismo reinveste 40% do lucro, intervencionismo 25% e livre mercado 60%.\n- **Tela de Política:** o card de renda mostra o capital privado e a taxa de reinvestimento.\n- **Saves antigos:** carregam com capital zero."
-    },
-    {
-      "version": "0.24.0",
-      "title": "GeoEmpire 8 — v0.24.0 (Economia B6)",
-      "body": "## Etapa B6 — Métodos de produção na extração\n- **Fazendas, minas e madeireiras** agora também têm método Artesanal, Manufatura (era 1) ou Mecanizada (era 3): produzem mais e empregam menos, no mesmo custo por nível da fábrica.\n- **Onde:** na aba Construir, a construção principal da província mostra o método e os botões de troca.\n- **IA:** países ricos modernizam uma fábrica ou extração por ciclo quando sobra caixa.\n- **Saves antigos:** carregam com método Artesanal."
-    },
-    {
-      "version": "0.23.0",
-      "title": "GeoEmpire 8 — v0.23.0 (Economia B5)",
-      "body": "## Etapa B5 — Cadeias produtivas\n- **Fábrica de papel** (era 2): madeira vira papel, usado em escolas, universidades, bibliotecas e bancos.\n- **Fábrica de máquinas** (era 4): aço e ferramentas viram máquinas, usadas em siderúrgicas, laboratórios e usinas.\n- **Mercado:** papel e máquinas entram nos preços, no comércio e nos materiais de obra. A IA também constrói as duas fábricas.\n- **Saves antigos:** carregam normalmente; os bens novos começam sem demanda neles."
-    },
-    {
-      "version": "0.22.0",
-      "title": "GeoEmpire 8 — v0.22.0 (Economia B4)",
-      "body": "## Etapa B4 — Mercados regionais\n- **Alimento por região:** cada região histórica soma sua oferta de grãos, peixe e gado e compara com a demanda da sua população.\n- **Fome regional:** região com oferta abaixo de 50% da demanda tem o crescimento populacional cortado pela metade.\n- **Tela de Política:** card com as 5 regiões do país com pior abastecimento.\n- **Sem estado novo:** tudo é calculado a cada mês."
-    },
-    {
-      "version": "0.21.0",
-      "title": "GeoEmpire 8 — v0.21.0 (Economia B3)",
-      "body": "## Etapa B3 — Consumo\n- **Cestas de bens por classe:** cada classe consome uma cesta própria (camponeses: grãos e peixe; aristocratas: vinho, seda e especiarias; burguesia: café, chá e móveis; e assim por diante).\n- **Custo de vida:** quando os preços dos itens de conforto sobem, a satisfação da classe cai (até -5); quando caem, ela sobe (até +3). Grãos e tecido continuam pesando como antes.\n- **Tela de Política:** o card de renda mostra o preço da cesta de cada classe.\n- **Sem estado novo:** efeito calculado a partir dos preços locais."
-    },
-    {
-      "version": "0.20.0",
-      "title": "GeoEmpire 8 — v0.20.0 (Economia B2)",
-      "body": "## Etapa B2 — Renda e padrão de vida\n- **Renda por classe:** a tela de Política mostra quanto cada classe recebe por mês, por mil habitantes e relativa à média nacional.\n- **Desigualdade:** índice de Gini calculado a partir das 6 classes.\n- **Só leitura:** esta etapa não muda o equilíbrio do jogo; a renda das classes passa a pesar na satisfação a partir da etapa B3 (consumo).\n- **Sem estado novo:** tudo é calculado, saves antigos continuam valendo."
-    },
-    {
-      "version": "0.19.0",
-      "title": "GeoEmpire 8 — v0.19.0 (Economia B1)",
-      "body": "## Etapa B1 — Pops reais\n- **População por profissão:** cada província mostra quantos são camponeses, operários, aristocratas, burguesia, funcionários e soldados.\n- **Pesos locais:** operários seguem os empregos, burguesia segue mercados, bancos e fábricas, funcionários seguem escolas e universidades, soldados seguem quartéis.\n- **Tela de Política:** a tabela de classes agora mostra também o número de pessoas.\n- **Sem estado novo:** os números são calculados a partir da economia, então saves antigos continuam valendo."
-    },
-    {
-      "version": "0.18.0",
-      "title": "GeoEmpire 8 — v0.18.0 (Fase 6)",
-      "body": "## Fase 6 — Diplomacia\n- **Casus belli:** justifique uma guerra por 150 de ouro; fica pronto em 90 dias e vale 720. Declarar guerra com casus belli não gera infâmia e as potências não formam coalizão contra você.\n- **Tratados:** Pacto de não agressão (bloqueia guerra entre os dois; romper custa 15 de infâmia e 30 de opinião) e Acordo comercial (+6% de comércio para cada lado, até 3 acordos). Duram 720 dias.\n- **IA:** uma vez por ano cada país busca o parceiro mais amigo para um acordo comercial (e pacto, se a opinião for alta).\n- **Desempenho:** o APK agora é exportado em modo release, bem mais rápido que o de debug.\n- **Onde:** tela de Diplomacia, nas ações do país escolhido."
-    },
-    {
-      "version": "0.17.0",
-      "title": "GeoEmpire 8 — v0.17.0 (Fase 5)",
-      "body": "## Fase 5 — Governo\n- **Orçamento por ministérios:** Educação, Forças Armadas, Administração e Assistência social, cada um em Cortado, Normal ou Reforçado. Mudam o custo mensal e o efeito: alfabetização, lealdade dos soldados, arrecadação e satisfação do povo.\n- **Decretos:** Austeridade, Estado de emergência, Incentivo industrial e Campanha de alfabetização. Duram 12 meses, só um por vez, e há 12 meses de espera depois.\n- **IA:** países com caixa negativo decretam austeridade.\n- **Onde:** tela de Política, abaixo das correntes.\n- **Saves antigos:** carregam com o orçamento normal e sem decreto."
-    },
-    {
-      "version": "0.16.0",
-      "title": "GeoEmpire 8 — v0.16.0 (Fase 4)",
-      "body": "## Fase 4 — Política interna\n- **Correntes ligadas às leis:** cada opção de lei agrada ou contraria as 5 correntes (conservadorismo, liberalismo, socialismo, nacionalismo, reacionarismo).\n- **Legitimidade das leis:** correntes acima de 20% pesam na satisfação de todas as classes: leis que agradam as correntes fortes dão até +6, leis que as contrariam tiram até 6.\n- **Reformas exigidas:** a tela de Política mostra as 3 reformas que a corrente dominante quer.\n- **Sem estado novo:** o efeito é calculado a partir das leis e das correntes, então saves antigos continuam valendo."
-    },
-    {
-      "version": "0.15.0",
-      "title": "GeoEmpire 8 — v0.15.0 (Fase 3)",
-      "body": "## Fase 3 — Economia de mercado\n- **Métodos de produção:** cada fábrica pode trabalhar em modo Artesanal, Manufatura (era 1) ou Mecanizada (era 3). Métodos mais modernos produzem mais e empregam menos, mas consomem mais insumos.\n- **Custo:** subir de método custa ouro por nível da fábrica; voltar ao Artesanal é grátis.\n- **Mercado:** oferta, demanda e desemprego passam a usar o método de cada fábrica.\n- **Aba Construir:** a fábrica mostra o método atual e botões para trocar.\n- **Organização:** novo `docs/ROADMAP.md` com as 12 fases, regras de arquitetura e como testar."
-    },
-    {
-      "version": "0.14.0",
-      "title": "GeoEmpire 8 — v0.14.0 (Fase 2)",
-      "body": "## Fase 2 — Mundo e IA\n- **Escalada de pressão:** a IA não repete mais \"exigências\" em loop. Agora há degraus: protesto, ultimato e prazo esgotado, com aviso só quando o nível muda. A IA só pode declarar guerra a você depois do ultimato.\n- **Acalmar:** melhorar relações com quem te pressiona reduz o nível; sem nova pressão, o nível cai sozinho em 6 meses.\n- **IA com finanças:** toma empréstimo quando o caixa fica negativo e amortiza quando sobra dinheiro.\n- **IA espiã:** países que pressionam um alvo podem sabotar ou roubar tecnologia; você é avisado quando sofre sabotagem ou agitação."
-    },
-    {
-      "version": "0.14.0",
-      "title": "GeoEmpire 8 — v0.14.0 (Fase 2)",
-      "body": "## Fase 2 — Mundo e IA\n- **Escalada de pressão:** a IA não repete mais \"exigências\" em loop. Agora há degraus: protesto, ultimato e prazo esgotado, com aviso só quando o nível muda. A IA só pode declarar guerra a você depois do ultimato.\n- **Acalmar:** melhorar relações com quem te pressiona reduz o nível; sem nova pressão, o nível cai sozinho em 6 meses.\n- **IA com finanças:** toma empréstimo quando o caixa fica negativo e amortiza quando sobra dinheiro.\n- **IA espiã:** países que pressionam um alvo podem sabotar ou roubar tecnologia; você é avisado quando sofre sabotagem ou agitação."
-    },
-    {
-      "version": "0.13.2",
-      "title": "GeoEmpire 8 — v0.13.2",
-      "body": "## Fase 1 — Desempenho\n- **Turno mensal em pedaços minúsculos:** o mês agora é dividido por país, por província e por mercadoria, em 15 etapas, com ~9 ms por quadro. O resultado é idêntico ao turno inteiro (teste automático com corte máximo).\n- **IA sem pico mensal:** cada país planeja em um dia diferente do mês, em vez de todos de uma vez.\n- **Painéis:** com o jogo correndo, painéis abertos se atualizam no máximo a cada 2,5 s; tabelas de mercado ficam em cache; abrir a economia ficou mais leve.\n- **Histórico econômico:** o jogador é registrado todo mês e os demais países em rodízio de 6 meses (só afeta gráficos de outros países).\n- **Eventos:** filtro por data feito uma vez por mês, e as checagens mais caras só rodam por último."
-    },
-    {
-      "version": "0.13.1",
-      "title": "GeoEmpire 8 — v0.13.1",
-      "body": "## Correções\n- **Travamento em janeiro:** o autosave de janeiro entrava em recursão dentro do turno mensal fatiado e derrubava o app. Corrigido (e coberto por teste).\n- **Saves mais seguros:** gravação atômica (arquivo temporário + troca), rodízio de 2 autosaves, autosave ao ir para segundo plano e recuperação automática do melhor save.\n- **Diagnóstico:** caixa-preta gravada a cada 3 s e forense nativa (queda, falta de memória) lidas na sessão seguinte.\n\n## Novidades\n- **Infâmia:** declarar guerra e anexar países aumenta a infâmia; acima de 50 todos perdem opinião sobre você e acima de 100 você vira pária (sem alianças, ajuda ou melhora de relações). Cai devagar com o tempo.\n- **Condições de jogo:** vitórias por Hegemonia (25% das províncias), Era da Ciência (tecnologia máxima) e Grande Potência (top 5 em 1900); tela de derrota quando seu país é extinto."
-    },
-    {
-      "version": "0.13.0",
-      "title": "GeoEmpire 8 — v0.13",
-      "body": "## Novidades\n- **Diplomacia:** espionagem (roubar tecnologia, sabotar economia, insuflar revolta); agente capturado derruba a opinião.\n- **Desempenho:** o turno mensal agora é dividido em etapas por quadro, com resultado idêntico; painéis já montados abrem na hora se nada mudou.\n- **IA:** exércitos não marcham mais por rotas gigantes.\n- **Diagnóstico:** o log traz a pilha dos erros nativos e o relógio do aparelho."
-    },
-    {
-      "version": "0.12.1",
-      "title": "GeoEmpire 8 — v0.12.1",
-      "body": "## Novidades\n- **Economia:** empréstimos (tomar e amortizar, juros de 2% ao mês, limite pela renda).\n- **Exército:** instrução das tropas (Recrutas, Regulares, Elite): menos perdas em batalha, mais manutenção.\n- **Diplomacia:** enviar ajuda financeira melhora a opinião de outro país.\n- **Pesquisa:** cooperação científica, aliados mais avançados aceleram seus pontos.\n- **Mapa:** halo de costa mais suave, rotas marítimas tracejadas e rótulos de país com entrada gradual e melhor contraste.\n- **Desempenho:** política e imposto mensais mais rápidos, com resultado idêntico."
-    },
-    {
-      "version": "0.12.0",
-      "title": "GeoEmpire 8 — v0.12 Base Histórica",
-      "body": "## Novidades\n- **Tecnologia:** árvore com 36 tecnologias em 6 eras e 11 construções liberadas por tecnologia.\n- **Mundo vivo:** migração e imigração, logística de suprimentos com depósitos e desgaste de tropas.\n- **História:** governantes com retratos e sucessores, nomes de época e briefing de cada país em 1836.\n- **IA (GEAI):** teatros de guerra, doutrinas por personalidade, economia própria e coalizões entre potências.\n- **Interface:** abertura e menu principal novos, tutorial de primeiro acesso, painéis mais fluidos e notas de versão no menu."
-    }
-  ]
+ "version": "0.83.4",
+ "title": "Botão de menu de volta",
+ "body": "O ícone de menu (salvar, carregar, trocar de país) voltou, agora na barra superior ao lado da data. Ele tinha sumido junto com a barra lateral.",
+ "history": [
+  {
+   "version": "0.83.3",
+   "title": "Mapa legível: nomes que cabem, janelas exclusivas",
+   "body": "Os nomes das províncias agora só aparecem quando cabem dentro delas (com duas linhas e fonte menor se preciso) e não se sobrepõem. O ícone do exército fica acima do nome. Abrir qualquer centro, o ranking ou o menu fecha o cartão da província. Texas e 64 outras províncias numeradas ganharam nomes regionais."
+  },
+  {
+   "version": "0.83.2",
+   "title": "Mapa mais vivo: relevo, oceano claro e nomes de província",
+   "body": "Relevo sombreado sobre as cores políticas, oceano em azul ardósia mais claro, mistura maior das cores do terreno nas províncias e nomes de província no zoom próximo. Na qualidade Alta as bordas ganham suavização 2x."
+  },
+  {
+   "version": "0.83.1",
+   "title": "Centro de Economia em gaveta com abas",
+   "body": "A economia virou uma gaveta lateral com 8 abas: Geral, Orçamento, Produção, Mercado, Comércio, Trabalho, Investimentos e Infraestrutura. Mercado e Obras agora são abas dela. O botão A. Economia do rodapé abre a gaveta."
+  },
+  {
+   "version": "0.83.0",
+   "title": "Nova HUD: dock de centros e barra superior enxuta",
+   "body": "A barra lateral saiu. No rodapé há 6 centros (A. Economia, B. Militar, C. Diplomacia, D. Governo, E. População, F. Mapa); Economia e Governo abrem atalhos. A barra superior mostra PIB, saldo, estabilidade e prestígio. As abas de construção só aparecem com uma província sua selecionada."
+  },
+  {
+   "version": "0.82.7",
+   "title": "Centros administrativos na barra lateral",
+   "body": "A barra lateral passou de 11 botões para 7 entradas. Economia (Orçamento, Mercado, Obras) e Governo (Governantes, Leis, Pesquisa) abrem submenus. Militar, Diplomacia, População, Mapa e Menu continuam diretos. As janelas e as regras são as mesmas de antes."
+  },
+  {
+   "version": "0.82.6",
+   "title": "Realce do país selecionado",
+   "body": "Ao tocar numa província, o contorno do país dono ganha uma borda dourada, para dar foco ao ator selecionado. É só desenho."
+  },
+  {
+   "version": "0.82.5",
+   "title": "Navios no mar e diagnóstico de render",
+   "body": "Com zoom, navios passam pelo mar entre os portos: veleiros até 1850 e vapores com fumaça depois. É só visual. O log ganhou a linha 'render', que mostra quantos elementos visíveis cada camada da cena tem, para achar a origem dos draw calls."
+  },
+  {
+   "version": "0.82.4",
+   "title": "Textos em português, telemetria e foco em eventos",
+   "body": "Gargalos e monopólio no painel de Economia mostram o nome do recurso em português. O log passa a informar CPU e RAM no Android. O marcador de tropas desvia do nome do país. Ao abrir um evento, o painel lateral se esconde e o tempo pausa; ao resolver, tudo volta."
+  },
+  {
+   "version": "0.82.3",
+   "title": "Pintura de obras e correção do investimento privado",
+   "body": "Novo modo Pintura de Obras: em Construir, toque em 'Pintar no mapa' e depois nas suas províncias para enfileirar obras. 'Construir nos melhores' escolhe até 5 províncias pelo maior lucro previsto. Corrige o salvamento das obras financiadas pelo capital privado."
+  },
+  {
+   "version": "0.82.2",
+   "title": "GeoEmpire 8 — v0.82.2 (Investimento privado vira obra)",
+   "body": "## Economia\n- O lucro das fábricas privadas financia uma OBRA na fila do país, em vez de subir o nível da fábrica na hora. A obra consome capacidade e materiais, leva pelo menos 3 meses e é paga pelo capital privado, não pelo tesouro.\n- Até 2 obras privadas ao mesmo tempo, só com estabilidade de 45 ou mais, e o capital precisa cobrir o custo mais o que já está comprometido.\n- Obras privadas não podem ser canceladas pelo jogador (evita ouro grátis).\n- Muda a simulação (hash e GED). Não validado em aparelho."
+  },
+  {
+   "version": "0.82.1",
+   "title": "GeoEmpire 8 — v0.82.1 (Revoltas: guarnição e exaustão rebelde)",
+   "body": "## Estabilidade e revoltas\n- Uma guarnição parada numa província agitada (acima de 40) reduz a agitação-alvo dela em 12 pontos.\n- Depois de uma revolta pontual, a província entra em \"exaustão rebelde\" por 24 meses e não sofre outra revolta pontual nesse período. Salvo e incluído no hash.\n- A estabilidade já variava no máximo 2 pontos por mês e o imposto até 30% já era neutro, então esses itens do PDF não precisaram de mudança.\n- Isso muda a simulação (hash e GED). Não validado em aparelho."
+  },
+  {
+   "version": "0.82.0",
+   "title": "GeoEmpire 8 — v0.82.0 (Pontos diplomáticos e ultimatos da IA)",
+   "body": "## Diplomacia da IA\n- Cada país ganha Pontos Diplomáticos por mês (4, mais estabilidade, menos infâmia; teto 200). A IA gasta 25 para declarar guerra e não declara sem eles nem como pária.\n- Ultimato: com vantagem esmagadora (2,1x) sobre outra IA que não é agressiva, o alvo cede 25% do tesouro, a infâmia do agressor sobe e o par ganha trégua de 1 ano, sem guerra.\n- Salvos e hash incluem os PD. Isso muda a simulação (hash e GED).\n- Não validado em aparelho. Jogadores não gastam PD nesta versão."
+  },
+  {
+   "version": "0.81.1",
+   "title": "GeoEmpire 8 — v0.81.1 (Diplomacia: trégua de 5 anos e vassalagem plausível)",
+   "body": "## Diplomacia\n- Após a paz, a trégua dura 5 anos (antes 1), o que reduz as guerras ioiô entre os mesmos pares.\n- Vassalagem só é possível contra vizinho (terra ou ligação marítima direta) e com pelo menos 2x a população do alvo; anexação só contra vizinho.\n- Isso muda a simulação: o hash e os resultados do GED mudam em relação à v0.80.7.\n- Não validado em aparelho."
+  },
+  {
+   "version": "0.80.7",
+   "title": "GeoEmpire 8 — v0.80.7 (Mês com menos espera; atualizador mais claro)",
+   "body": "## Desempenho\n- O mês fatiado volta a usar um orçamento grande por quadro (40 ms). No aparelho, 6 ms deixava a espera em 4,6 s por mês; o relógio já fica parado durante o cálculo.\n\n## Atualizador\n- Se o Android recusar abrir o instalador, o jogo tenta também a ação de instalação de pacote e, se nada abrir, mostra onde o APK ficou salvo (Download/GeoEmpire).\n- Em caso de falha, a tela mostra os passos tentados.\n- Não validado em aparelho."
+  },
+  {
+   "version": "0.80.6",
+   "title": "GeoEmpire 8 — v0.80.6 (Toque: mapa não pega toques da interface; versão correta)",
+   "body": "## Interface\n- Toques colados numa ação da interface (botão, painel) são ignorados pelo mapa por 0,25 s, evitando seleções fantasma.\n- Qualquer painel visível que receba toque agora também segura o toque, mesmo fora da lista da HUD.\n- O cartão de Novidades, a tela de Novidades e a abertura mostram a versão e o changelog reais, não mais \"v0.12\".\n- Não validado em aparelho."
+  },
+  {
+   "version": "0.80.5",
+   "title": "GeoEmpire 8 — v0.80.5 (Autosave em segundo plano e painel de economia em etapas)",
+   "body": "## Desempenho\n- O mês fatiado usa 6 ms por quadro (antes 9 ms), devolvendo o quadro ao toque e à renderização.\n- O autosave trimestral grava em segundo plano; a thread principal só copia o estado.\n- O painel de Economia monta em etapas, uma por quadro, e troca o conteúdo só no fim.\n- Não validado em aparelho."
+  },
+  {
+   "version": "0.80.3",
+   "title": "GeoEmpire 8 — v0.80.3 (Novo Jogo limpo + menu pausa o tempo)",
+   "body": "## Correções\n- **Novo Jogo** agora reconstrói o mundo de 1836 antes da escolha do país. Antes ele reaproveitava a campanha em andamento (data, obras, guerras, tesouro).\n- **Trocar de país** continua preservando a campanha; **Continuar** e **Carregar** continuam lendo o save.\n- O painel **Menu** pausa o relógio enquanto está aberto (só offline) e retoma a velocidade ao fechar.\n- Não validado em aparelho."
+  },
+  {
+   "version": "0.80.2",
+   "title": "GeoEmpire 8 — v0.80.2 (Novo Jogo limpo + menu pausa o tempo)",
+   "body": "## Correções\n- **Novo Jogo** agora reconstrói o mundo de 1836 antes da escolha do país. Antes ele reaproveitava a campanha em andamento (data, obras, guerras, tesouro).\n- **Trocar de país** continua preservando a campanha; **Continuar** e **Carregar** continuam lendo o save.\n- O painel **Menu** pausa o relógio enquanto está aberto (só offline) e retoma a velocidade ao fechar.\n- Não validado em aparelho."
+  },
+  {
+   "version": "0.80.1",
+   "title": "GeoEmpire 8 — v0.80.1 (Atualizador: instalação mais robusta)",
+   "body": "## Atualizador\n- Se o Android recusar criar o arquivo no MediaStore, o jogo copia o APK direto para Download/GeoEmpire e tenta abrir o instalador; se também falhar, abre a lista de Downloads e orienta tocar no arquivo.\n- O log da atualização agora registra cada passo e o modelo do aparelho.\n- Download e SHA-256 não mudaram. Não validado em aparelho."
+  },
+  {
+   "version": "0.80.0",
+   "title": "GeoEmpire 8 — v0.80.0 (Fechamento semestral + mês sem travadas longas)",
+   "body": "## Economia\n- A cada 6 meses (janeiro e julho) o jogo para, mostra \"Calculando a economia\" no canto inferior direito e fecha o semestre com um balanço: PIB real em 6 meses, saldo acumulado e alertas de estagnação, contração e déficit real (e se são recorrentes). É só leitura: não muda nenhuma regra, o hash nem o multiplayer.\n- No fechamento o cálculo usa mais CPU por quadro (jogo parado e avisado), reduzindo a espera.\n\n## Desempenho\n- População/mão de obra (1140 províncias) e as ofertas/paz da IA agora são fatiadas: acabam os quadros de 130–230 ms nesses pontos. Resultado idêntico ao anterior (teste de hash)."
+  },
+  {
+   "version": "0.79.6",
+   "title": "GeoEmpire 8 — v0.79.6 (Vagas por província sem varredura de 38 tipos)",
+   "body": "## Desempenho\n- O total de vagas de uma província visita só as construções que existem (antes testava 38 tipos, cada um com busca em lista). Resultado idêntico, testado com construções injetadas.\n- Sem mudança de simulação, hash ou salvamentos."
+  },
+  {
+   "version": "0.79.5",
+   "title": "GeoEmpire 8 — v0.79.5 (Auditoria: custo interno de estimate_monthly)",
+   "body": "## Desempenho\n- Medição por bloco dentro de estimate_monthly (laço de províncias, produção, lucro de fábrica, relatório, cauda). Só medição; sem mudança de simulação."
+  },
+  {
+   "version": "0.79.4",
+   "title": "GeoEmpire 8 — v0.79.4 (HUD-1: primeira extração do hud.gd)",
+   "body": "## Interface (sem mudança visual)\n- Funções puras de cor e texto da HUD (sinal, satisfação, estabilidade, formato de ranking) saíram do hud.gd para HudFormat, com testes.\n- Simulação, hash, salvamentos e rede inalterados."
+  },
+  {
+   "version": "0.79.3",
+   "title": "GeoEmpire 8 — v0.79.3 (Turno mensal mais leve: produção por província)",
+   "body": "## Desempenho\n- Cálculo de vagas e de preenchimento de mão de obra feito uma vez por província (antes repetia até 3 vezes e percorria ~38 tipos de edifício sem necessidade).\n- Resultados idênticos aos da fórmula anterior (testado em todas as províncias); hash e salvamentos inalterados."
+  },
+  {
+   "version": "0.79.2",
+   "title": "GeoEmpire 8 — v0.79.2 (Diagnóstico: funções quentes do mês)",
+   "body": "## Desempenho\n- Contadores de tempo e chamadas de estimate_monthly e politics_of por mês (só medição).\n- Sem mudança de simulação, hash ou salvamentos."
+  },
+  {
+   "version": "0.79.1",
+   "title": "GeoEmpire 8 — v0.79.1 (Diagnóstico do turno mensal)",
+   "body": "## Desempenho\n- O relatório de sessão agora separa CPU de simulação do mês e espera percebida (jogo bloqueado), com quadros bloqueados por mês.\n- Ferramenta de perfil por etapa no CI (informativa).\n- Sem mudança de simulação, hash ou salvamentos."
+  },
+  {
+   "version": "0.79.0",
+   "title": "GeoEmpire 8 — v0.79.0 (E2 trabalho unificado + base do HEB)",
+   "body": "## Economia\n- Trabalho e desemprego agora têm uma definição única (LaborRules): o relatório econômico usa a mesma conta da simulação (antes usava 40% e vagas sem escala).\n- Sem mudança de balanço na simulação.\n\n## Base histórica (HEB)\n- Catálogo de fontes, dicionário de mercadorias, unidades, moedas e validador de observações. Nenhum dado histórico novo foi importado ainda."
+  },
+  {
+   "version": "0.78.1",
+   "title": "GeoEmpire 8 — v0.78.1 (E1: balança comercial coerente)",
+   "body": "## Economia\n- Corrigido o saldo comercial do relatório: usava escala 10x diferente das exportações/importações exibidas. Agora saldo = exportações − importações, mesma unidade.\n- Teste de regressão de contabilidade adicionado.\n- Sem mudança de simulação, salvamento ou multijogador (só relatório)."
+  },
+  {
+   "version": "0.78.0",
+   "title": "GeoEmpire 8 — v0.78.0 (Central multijogador: salas na rede local)",
+   "body": "## Multijogador\n- Salas da mesma rede Wi-Fi aparecem sozinhas na tela Multijogador; um toque entra, sem digitar IP.\n- Criar partida com nome da sala, máximo de jogadores (2 a 8) e senha opcional (proteção simples).\n- Endereços e portas são validados; erros e tempo esgotado têm mensagens específicas. Conexão direta continua como opção avançada.\n- Correção candidata para o erro \"Can't create\": nova tentativa só com IPv4 e diagnóstico no log (não confirmada no aparelho).\n- Protocolo multijogador 3 (incompatível com versões anteriores). Jogo e CI agora na Godot 4.7.2. Nenhuma regra de jogo mudou."
+  },
+  {
+   "version": "0.77.0",
+   "title": "GeoEmpire 8 — v0.77.0 (GED 1.1–1.3: confiabilidade, ruído, exportação)",
+   "body": "## Diagnóstico\n- Alertas e violações aparecem no log; testes provam que os detectores disparam em dados corrompidos.\n- Réplicas A/B (3 deslocamentos × pressão salarial ligada/desligada) com estimativa de ruído de trajetória.\n- Novo botão Opções > \"Exportar diagnóstico econômico (.zip)\": salva no app e copia para Downloads/GeoEmpire/diagnostic (não validado no Android).\n- Nenhuma regra de jogo mudou."
+  },
+  {
+   "version": "0.76.0",
+   "title": "GeoEmpire 8 — v0.76.0 (GED: diagnóstico econômico)",
+   "body": "## Diagnóstico (GED, fase 1)\n- Novo GeoEmpire Economic Diagnostic: instantâneo econômico anual com variações, rastro de cálculo de fábricas e salários (regra, versão, fonte), anomalias separadas em violações matemáticas e alertas de parâmetro estimado, comparação entre execuções e pacote zip.\n- Relatórios por execução (manifest.json, yearly.csv, economic_summary.json, anomalies.json, traces.json, perf.csv). Nenhuma regra de jogo mudou.\n- Cópia para Downloads no Android e rastro da IA ficam para as próximas fases."
+  },
+  {
+   "version": "0.75.1",
+   "title": "GeoEmpire 8 — v0.75.1 (Auditoria A/B da pressão salarial)",
+   "body": "## Auditoria\n- Teste 1 (contrafactual): no mesmo estado, compara folha, lucro, imposto, investimento privado e produção com e sem pressão salarial, por setor, com causa dos prejuízos das fábricas.\n- Teste 2 (sistêmico): segunda execução de 50 anos com a pressão desativada, para comparar trajetórias. Nenhuma regra de jogo mudou."
+  },
+  {
+   "version": "0.75.0",
+   "title": "GeoEmpire 8 — v0.75.0 (Salários e custo de mão de obra)",
+   "body": "## Economia\n- Pressão salarial por província: quando as vagas das construções disputam a oferta de trabalhadores (acima de 70% de uso), os salários sobem até +50%. Não depende de vagas abertas em si, só de demanda contra oferta.\n- A folha das construções passa a subir com a pressão: fábricas rendem menos imposto e o investimento privado considera o lucro depois dos salários.\n- Salário alto atrai participação (até +15% na oferta local, sem migração).\n- Província mostra \"Salários +X%\" quando há concorrência. Parâmetros são estimativas de projeto, sem fonte histórica.\n\n## Auditoria\n- Mede pressão salarial, folha das fábricas e fábricas com prejuízo."
+  },
+  {
+   "version": "0.74.0",
+   "title": "GeoEmpire 8 — v0.74.0 (Mão de obra pesa na produção-base)",
+   "body": "## Economia\n- 30% da produção-base de províncias com extração agora depende do preenchimento das vagas (antes só o bônus de extração dependia). Sem trabalhadores a produção cai até 70% da cheia, nunca menos. Pool de 21%, piso de preenchimento e intensidades não mudaram.\n\n## Auditoria\n- A auditoria de 50 anos mostra também a perda pela regra anterior (só bônus), para isolar o efeito da mudança. Timeout do passo de CI: 760 s."
+  },
+  {
+   "version": "0.73.1",
+   "title": "GeoEmpire 8 — v0.73.1 (Perfil de desempenho na auditoria)",
+   "body": "## Auditoria\n- A auditoria de 50 anos imprime, por ano, o tempo total e o das etapas mensais mais lentas, para achar por que a simulação fica mais pesada com o tempo. Nenhuma regra mudou."
+  },
+  {
+   "version": "0.73.0",
+   "title": "GeoEmpire 8 — v0.73.0 (Novas músicas + auditoria de mão de obra corrigida)",
+   "body": "## Música\n- Duas novas faixas na playlist: The Sovereign's Decree e Before the Border Shifts.\n\n## Auditoria\n- Perda por falta de trabalhadores agora é calculada por função pura (preenchimento fixado em 100% sem alterar o estado), com checagem de hash. Mais checkpoints e tempo por etapa. Nenhuma regra de jogo mudou."
+  },
+  {
+   "version": "0.72.1",
+   "title": "GeoEmpire 8 — v0.72.1 (Auditoria de mão de obra, 50 anos)",
+   "body": "## Auditoria\n- Nova simulação de 50 anos sem jogador (1, 5, 10, 25 e 50 anos) que mede vagas x trabalhadores, produção perdida por falta de gente, mecanização, população, expansão industrial e desemprego. Informativa. Nenhuma regra mudou."
+  },
+  {
+   "version": "0.72.0",
+   "title": "GeoEmpire 8 — v0.72.0 (Mão de obra na extração)",
+   "body": "## Mão de obra na extração\n- Minas, fazendas, madeireiras e oficinas precisam de trabalhadores da própria província. Sem gente suficiente, o ganho de produção cai na mesma proporção.\n- Mecanizar reduz as vagas; plantações (açúcar, chá, seda...) pedem mais gente que ouro ou pecuária.\n- A ficha da província mostra trabalhadores x vagas e avisa quando uma obra deixaria a extração sem mão de obra.\n- Intensidades por recurso são estimativas; fontes históricas ainda não confirmadas. Não validado no aparelho."
+  },
+  {
+   "version": "0.71.0",
+   "title": "GeoEmpire 8 — v0.71.0 (Materiais e comércio, Armazém)",
+   "body": "## Materiais e comércio\n- O estoque de obra agora sai do que o país poderia exportar: o que é guardado não vai para o comércio.\n- A sobretaxa de importar materiais cai com cais comerciais e sobe com guerras e embargos.\n- Nova construção: **Armazém de obras** (+1500 de teto de estoque por nível; a IA também constrói).\n- Não validado no aparelho."
+  },
+  {
+   "version": "0.70.0",
+   "title": "GeoEmpire 8 — v0.70.0 (Materiais de obra e Olaria)",
+   "body": "## Materiais físicos\n- Cada país tem estoque de materiais de obra (madeira, ferro, carvão, ferramentas, papel, máquinas, tijolos), alimentado por parte do excedente da própria produção.\n- As obras consomem o estoque conforme avançam; o que faltar é importado com sobretaxa de 60%.\n- Novo bem: **tijolos**; nova construção: **Olaria** (só em províncias com carvão, madeira, sal ou ferro). Obras civis (moradia, hospital, escola, mercado, prefeitura, estação, esgoto) agora usam tijolos.\n- Saves antigos carregam com estoque vazio. Não validado no aparelho."
+  },
+  {
+   "version": "0.69.0",
+   "title": "GeoEmpire 8 — v0.69.0 (Obras: prazo e restituição)",
+   "body": "## Fila de obras\n- Cada obra mostra os meses restantes (simulando a fila, a prioridade e a capacidade atuais).\n- Cancelar uma obra devolve 50% do ouro já gasto nela.\n- Testes novos de prazo e restituição. Não validado no aparelho."
+  },
+  {
+   "version": "0.68.0",
+   "title": "GeoEmpire 8 — v0.68.0 (IA-0: auditoria da IA)",
+   "body": "## Auditoria da IA estratégica\n- Inventário do que já existe (objetivos, escalada, paz, personalidade) e das divergências em relação ao novo plano de IA.\n- Testes que travam o inventário. Nenhuma regra de jogo foi alterada."
+  },
+  {
+   "version": "0.67.0",
+   "title": "GeoEmpire 8 — v0.67.0 (Rolagem por toque, G7)",
+   "body": "## Rolagem por toque\n- Listas e painéis agora leem toques reais (um dedo por vez), não só o mouse emulado.\n- Segundo dedo, toque cancelado, perda de foco e painel fechado encerram o gesto; novo toque para a inércia.\n- Arrastos horizontais não viram rolagem; arrastar uma lista não mexe o mapa.\n- Não validado no aparelho."
+  },
+  {
+   "version": "0.66.0",
+   "title": "GeoEmpire 8 — v0.66.0 (Multijogador M1)",
+   "body": "## Multijogador (M1)\n- Novo painel **Multijogador** no menu: hospedar (escolhendo o país) ou entrar por IP e porta.\n- Lista de jogadores humanos agora vai dentro dos commits: quem cai vira IA no mesmo frame para todos; quem volta com o mesmo nome recupera o país.\n- Host mais robusto: valida e limita comandos, descarta commits repetidos, desconecta quem não se apresenta e mede o ping.\n- Testes automáticos das regras de rede e da repetição determinística.\n- Recurso novo, não testado em rede real nem no aparelho."
+  },
+  {
+   "version": "0.65.0",
+   "title": "GeoEmpire 8 — v0.65.0 (Correções e organização)",
+   "body": "## Correções e organização\n- Efeitos de clima e detalhe de construções agora ativam na qualidade Alta (antes dependiam de um nível inexistente).\n- Removido código morto da interface de diplomacia.\n- Scripts geradores de dados movidos para `tools/data_gen/`; `__pycache__` ignorado.\n- Não validado no aparelho."
+  },
+  {
+   "version": "0.64.0",
+   "title": "GeoEmpire 8 — v0.64.0 (Atlas diplomático, G6)",
+   "body": "## Atlas diplomático\n- Novo modo de mapa **Atlas diplomático**, aberto pelo botão da janela Relações Exteriores (ou pelo botão Mapa).\n- Cinco visões, trocadas pela legenda recolhível: **Relações** (opinião em degradê), **Alianças**, **Tratados e embargos**, **Vassalagem** e **Infâmia** (degradê).\n- Usa só dados já existentes no jogo; nenhuma regra diplomática nova. Não validado no aparelho."
+  },
+  {
+   "version": "0.63.0",
+   "title": "GeoEmpire 8 — v0.63.0 (Dossiê diplomático, G5)",
+   "body": "## Dossiê diplomático\n- A aba **Dossiê** de cada país reúne: **relação com você** (opinião, infâmia, acordos, trégua, casus belli), **governo e regime** (capital, sistema de governo, imprensa, serviço militar, políticas econômica e comercial, cultura e religião de Estado, estabilidade), **sociedade e economia** (população, alfabetização, miséria, padrão de vida, receita e despesa, dívida, tecnologias), **poder comparado** com **ranking** e **alianças e conflitos**.\n- Só mostra o que o motor já calcula; o histórico de eventos diplomáticos não existe e a tela avisa. Não validado no aparelho."
+  },
+  {
+   "version": "0.62.0",
+   "title": "GeoEmpire 8 — v0.62.0 (Relações Exteriores, G4)",
+   "body": "## Relações Exteriores redesenhadas\n- Janela **Relações Exteriores** com resumo (aliados, vassalos, guerras, tratados, embargos, infâmia) e **diretório com filtros** (Todos, Aliados, Guerra, Tratados) e rolagem própria.\n- Ficha do país com abas: **Visão geral** (relação, poder comparado, acordos vigentes, vassalagem), **Ações** em grupos (Relações, Tratados e alianças, Estratégia, Guerra e vassalagem) e **Guerra e paz**.\n- Cada ação mostra o requisito ou efeito logo abaixo (não depende de tooltip) e explica por que está indisponível. Aliança com jogador humano avisa que o motor ainda não suporta.\n- Mesmos comandos e regras de antes. Não validado no aparelho."
+  },
+  {
+   "version": "0.61.0",
+   "title": "GeoEmpire 8 — v0.61.0 (Guerra G3: central de conflitos)",
+   "body": "## Central de conflitos\n- A aba **Guerras** abre com o **conflito**: os dois lados com participantes (você, aliados, vassalos), regimentos e navios.\n- Cada frente mostra **territórios tomados** por cada lado, **cercos** (dias e regimentos no local), placar e termos de paz.\n- Novo modo de mapa **Guerra** (botão \"Mostrar no mapa\" ou o botão Mapa): seu território, aliados, inimigo, tomados e cercos em cores, com **legenda recolhível**.\n- Sem histórico de batalhas nem objetivos de guerra (o motor não guarda). Não validado no aparelho."
+  },
+  {
+   "version": "0.60.0",
+   "title": "GeoEmpire 8 — v0.60.0 (Guerra G2: detalhes do exército)",
+   "body": "## Detalhes do exército\n- Cada exército na Central de Guerra tem **Detalhes**: local e dono do território, mão de obra local, custo médio por regimento, rota até o destino, inimigos na província e nas vizinhas, fronteira hostil, cerco e a ordem da frente automática.\n- O **cartão de província** agora sobe acima da barra inferior (Governo/Recursos/Indústria/Infra) quando ficariam sobrepostos.\n- Comandantes e tipos de unidade ainda não existem no motor; a tela avisa. Não validado no aparelho."
+  },
+  {
+   "version": "0.59.0",
+   "title": "GeoEmpire 8 — v0.59.0 (Central de Guerra, fase 1)",
+   "body": "## Nova Central de Guerra\n- Botão **Guerra** na lista de painéis, com resumo militar (regimentos, navios, guerras, abastecimento médio e manutenção) e três abas.\n- **Exércitos**: cartões com tropas, posição, destino, barra de abastecimento colorida, **Ver no mapa**, **Parar** e **Dissolver** (com confirmação); frente automática no topo.\n- **Guerras**: uma página por conflito com placar do motor, forças, cercos e os termos de paz possíveis; **Negociar paz** abre a Diplomacia existente.\n- **Logística**: situação do abastecimento, depósitos e os exércitos mais pressionados.\n- Só apresenta o que o motor já calcula; nenhuma regra de guerra foi alterada. Não validado no aparelho."
+  },
+  {
+   "version": "0.58.0",
+   "title": "GeoEmpire 8 — v0.58.0 (Interface C7: HUD adaptativa)",
+   "body": "## HUD que se adapta à tela\n- **Barra superior** mede o espaço e escolhe sozinha entre três densidades (completa, compacta, mínima): nada mais fica cortado à direita. O saldo mensal do tesouro sempre aparece.\n- **Margens seguras** mínimas (base e laterais) para a barra inferior não encostar na borda nem nos gestos do Android.\n- **Telas baixas** (celular em paisagem): lista de painéis e botões inferiores menores.\n- **Cartão de exércitos** à direita pode ser recolhido tocando no título e tem largura limitada.\n- Reage a mudanças de tela (rotação/janela). Não validado no aparelho."
+  },
+  {
+   "version": "0.57.0",
+   "title": "GeoEmpire 8 — v0.57.0 (Atualizador U3: instalação pelo Android)",
+   "body": "## Instalar de dentro do jogo\n- Depois do download verificado, o botão **Instalar agora** copia o APK para Downloads/GeoEmpire e abre o instalador do Android, que pede a sua confirmação. Seus saves são mantidos; cancelar não muda nada.\n- Guia a liberação de **instalar apps desconhecidos** e atualiza a tela quando você volta.\n- Confere **versão do Android e arquitetura** antes de oferecer a atualização.\n- Se algo falhar, a mensagem diz o passo e a **instalação manual** continua disponível.\n- **Atenção:** esta etapa usa a ponte Java do Godot e ainda não foi testada no aparelho."
+  },
+  {
+   "version": "0.56.0",
+   "title": "GeoEmpire 8 — v0.56.0 (Atualizador U2: aba única e download retomável)",
+   "body": "## Atualização dentro do jogo\n- **Aba única** que muda conforme o estado: em dia, disponível, baixando, verificando, pronto ou erro.\n- **Download retomável** em pedaços de 2 MB: se o jogo fechar ou a rede cair, continua de onde parou.\n- Confere **tamanho e SHA-256** antes de aceitar o arquivo; se não bater, descarta e avisa o motivo.\n- Verifica **espaço livre** antes de baixar. Sua instalação atual nunca é tocada.\n- A instalação pelo Android vem na próxima etapa; por enquanto, instale pela página oficial. Não validado no aparelho."
+  },
+  {
+   "version": "0.55.0",
+   "title": "GeoEmpire 8 — v0.55.0 (Atualizador U1: manifesto confiável)",
+   "body": "## Atualizador mais confiável\n- Cada build publica um **manifesto** (versão, build, canal, tamanho e SHA-256 do APK) num endereço fixo; o jogo compara versão **e build** para saber se há novidade.\n- **Erros específicos**: sem internet, tempo esgotado, atualização ainda não publicada, limite do GitHub, manifesto corrompido ou com endereço não permitido.\n- A instalação manual pela página oficial continua funcionando.\n- Ainda não baixa nem instala dentro do jogo (etapas U2/U3). Não validado no aparelho."
+  },
+  {
+   "version": "0.54.0",
+   "title": "GeoEmpire 8 — v0.54.0 (Taxa de quadros estável)",
+   "body": "## Regulador de quadros\n- O jogo mede o tempo de cada quadro a cada 2 s. Se o aparelho não aguenta, **reduz sozinho** os efeitos do mapa (um nível), espaça as animações e, persistindo, **trava em 30 FPS** para o movimento ficar uniforme.\n- Só volta a subir depois de um período estável, com espera crescente (sem ficar oscilando). A escolha de qualidade no menu não muda.\n- Cada camada gráfica agora é cronometrada; o relatório de desempenho do log mostra quanto cada uma custa (fx_*), além do tempo médio de quadro.\n- Ainda não validado no aparelho."
+  },
+  {
+   "version": "0.53.0",
+   "title": "GeoEmpire 8 — v0.53.0 (Interface C2/C3 + painel de Obras)",
+   "body": "## Interface mais completa\n- **Barra superior**: novos indicadores de **miséria** (com aviso de fome) e de **obras** (fila e uso da capacidade); a estabilidade mostra quantas províncias estão em protesto ou rebelião.\n- **Lista de painéis** à esquerda agora rola e pode ser **recolhida** (ajuda em telas baixas).\n- Novo painel **Obras** na lista: fila de construção com capacidade, prioridade e cancelamento (saiu da tela de Política)."
+  },
+  {
+   "version": "0.52.0",
+   "title": "GeoEmpire 8 — v0.52.0 (Gráficos em 11 fases)",
+   "body": "## Mapa e telas bem mais detalhados\n- **F1 Edifícios**: sombras, fumaça animada nas chaminés, janelas acesas, telhados por setor, navio balançando no porto, guindaste girando, trem nos trilhos (com mais zoom) e torre com relógio nos bancos.\n- **F2 Cena da província**: sol, nuvens, pássaros, relevo em duas camadas, neve no inverno, relva ao vento e animações em fábricas, porto e guindaste.\n- **F3 Cidades**: silhuetas por porte (população), capitais com palácio e bandeira.\n- **F4 Ferrovias e estradas**: trilhos duplos com dormentes entre províncias vizinhas, estradas de terra tracejadas e trens.\n- **F5/F6 Navios e exércitos**: navios de três mastros com esteira e galhardete; exércitos com soldados e bandeira.\n- **F7 Terreno**: montanhas com neve, colinas, florestas, selva, dunas, juncos e tufos desenhados dentro de cada província.\n- **F8 Construção**: painel mostra fila, capacidade, posição e prazo estimado de cada obra.\n- **F9 Clima**: neve, chuva tropical, poeira e vento (qualidade Alta).\n- **F10 Gráficos**: barra empilhada das classes sociais e medidor da capacidade de obras.\n- **F11**: a IA agora também constrói ferrovias.\n- Os efeitos pesados só aparecem com zoom e em qualidade gráfica Média/Alta."
+  },
+  {
+   "version": "0.51.0",
+   "title": "GeoEmpire 8 — v0.51.0 (Gráficos de obras B26c)",
+   "body": "## Edifícios à vista\n- **Mapa**: com bastante zoom (e qualidade gráfica Média ou Alta), cada província mostra silhuetas das suas construções: fábricas (chaminés = nível, cor = setor), casas (mercado, bairros, prefeitura, bancos, capital), porto, ferrovia e **guindastes com anel de progresso** nas obras em andamento.\n- **Cartão da província**: ganhou uma cena ilustrada no topo, com céu e solo conforme o terreno e cada edifício desenhado (fábricas, minas, fazendas, madeireiras, escolas, hospitais, portos, estações, ferrovia e canteiro de obras).\n- Detalhe de cada construção mostra os pontos de obra e a capacidade do país.\n- Só desenha o que está na tela (no máximo 160 províncias) para não pesar."
+  },
+  {
+   "version": "0.50.0",
+   "title": "GeoEmpire 8 — v0.50.0 (Setor de obras B26)",
+   "body": "## Setor de obras e estruturas novas\n- **Obras em fila (estilo Victoria 3)**: construir não é mais instantâneo. Cada país tem uma capacidade de obra (pontos/mês): base 15 + 1 por província + 20 por nível de **Canteiro de obras**. As obras entram numa fila, avançam em ordem de prioridade (mínimo de 3 meses cada) e pagam o custo conforme progridem; sem ouro, a obra para. Dá para **priorizar** (↑) e **cancelar** (✕) na tela de Política, no card \"Setor de obras\". A IA também usa a fila.\n- **Estruturas novas**: Canteiro de obras (aumenta a capacidade), **Vidraçaria** (sal + carvão → vidro), **Indústria química** (carvão + sal → químicos), **Bairro operário** (−5 de agitação local por nível), **Prefeitura** (+12 de capacidade administrativa por nível) e **Estação ferroviária** (exige ferrovia; +4% de comércio por nível).\n- Efeito no equilíbrio: o crescimento econômico ficou mais lento (PIB ~1,5x em 10 anos) porque a construção agora tem ritmo.\n- Saves antigos funcionam (a fila começa vazia)."
+  },
+  {
+   "version": "0.49.0",
+   "title": "GeoEmpire 8 — v0.49.0 (Calibração B25)",
+   "body": "## Crescimento econômico mais realista\n- O PIB mundial agora cresce cerca de 2x em 10 anos (antes ~2,2x), com a população crescendo bem menos.\n- Minas, fazendas e madeireiras dão +30% por nível (antes +35%); natalidade base menor.\n- A linha de pobreza acompanha o crescimento: a miséria mediana cai de ~80% (1836) para ~40% em 10 anos, em vez de sumir.\n- Em simulação de 10 anos: poucas revoluções, sem países em rebelião generalizada."
+  },
+  {
+   "version": "0.48.0",
+   "title": "GeoEmpire 8 — v0.48.0 (Balanceamento B25)",
+   "body": "## Balanceamento e auditorias\n- Crescimento populacional base um pouco menor (natalidade ajustada); ainda cresce mais rápido em países prósperos.\n- A auditoria ganhou um painel político por ano (miséria, estabilidade, relógio da revolução, províncias em protesto/rebelião e crônica de revoluções) com alertas de balanceamento.\n- Alerta novo quando o PIB mundial cresce mais de 2x em 10 anos — hoje ele dispara (PIB ~2,2x), indicando que o crescimento econômico está rápido demais; a calibração fica para a próxima etapa."
+  },
+  {
+   "version": "0.47.0",
+   "title": "GeoEmpire 8 — v0.47.0 (IA em crise B24)",
+   "body": "## A IA reage a crises\n- Países da IA agora **respondem ao relógio da revolução**: concedem ao movimento dominante, decretam estado de sítio em crise grave ou reprimem, conforme o caso e o tesouro.\n- **Prevenção**: instáveis compram aparato de segurança; com miséria alta ligam a assistência social; com corrupção alta fazem campanha anticorrupção.\n- **Economia**: países estáveis e ricos lançam plano quinquenal no maior setor e subsidiam o segundo quando há desemprego.\n- Sem sorteios extras: o comportamento é determinístico (multiplayer seguro)."
+  },
+  {
+   "version": "0.46.0",
+   "title": "GeoEmpire 8 — v0.46.0 (Bem-estar B13)",
+   "body": "## Pobreza, natalidade e mortalidade\n- Cada país tem agora um índice de **miséria** (% da população pobre), calculado pelo padrão de vida, pela **fome** nas províncias e pela **assistência social** (Reforçada reduz 18 pontos, Normal 8). Anda no máximo 3 pontos por mês.\n- **Demografia**: natalidade e mortalidade dependem da miséria (pobres têm mais filhos e vivem menos); hospitais e saneamento continuam reduzindo a mortalidade e a fome ainda freia o crescimento. O crescimento total fica próximo do anterior, mas países prósperos crescem mais rápido que os miseráveis.\n- **Política**: a miséria derruba a satisfação de camponeses e operários e alimenta o **socialismo**; prosperidade ajuda a estabilidade.\n- Nova tela em Política: **Pobreza e demografia** (miséria, natalidade e mortalidade por mil, crescimento líquido, Gini, fome e assistência).\n- Saves antigos funcionam (a miséria converge em poucos meses)."
+  },
+  {
+   "version": "0.45.0",
+   "title": "GeoEmpire 8 — v0.45.0 (Política B23)",
+   "body": "## Planejamento e intervenção econômica\nNova seção \"Planejamento e intervenção\" na tela de Política:\n- **Plano quinquenal**: um setor industrial ganha +15% de produção por 60 meses (carência de 2 anos depois).\n- **Subsídios**: o Estado paga 20% da folha de salários de até 2 setores; o lucro privado e os impostos sobem, o tesouro paga a conta.\n- **Estatização**: o Estado compra um setor (indenização de 6 meses de lucro): o tesouro fica com 90% do lucro operacional, capitais privados encolhem 15% e liberais/conservadores se radicalizam (socialistas se acalmam). Dá para privatizar de volta.\n- **Monopólio estatal** sobre um recurso: o Estado captura 25% da produção, mas as províncias produtoras ficam mais agitadas.\n- Tudo entra no orçamento e no mercado (a produção do plano afeta a oferta). A IA ainda não usa esses instrumentos (B24).\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.44.0",
+   "title": "GeoEmpire 8 — v0.44.0 (Política B22)",
+   "body": "## Cultura, religião e minorias\n- Cada província tem agora **cultura** (50 culturas) e **religião** (9), atribuídas pela geografia (Irlanda católica, Quebec francês, Bálcãs ortodoxos e muçulmanos, Cáucaso, Índia, Sudeste Asiático etc.). A cultura e a religião de Estado vêm da capital.\n- **Minorias** geram agitação extra (menos se a cultura é do mesmo grupo) e alimentam o **movimento nacionalista** — impérios multiétnicos (Rússia, Otomano, Áustria, Reino Unido) ficam mais frágeis.\n- **Políticas** (tela de Política): cultura = *tolerância* (atrito menor) ou *assimilação*; religião = *tolerância* ou *conversão*. Assimilar/converter leva cerca de 3 anos por província, com mais atrito durante o processo.\n- **Mapa**: dois modos novos, **Cultura** e **Religião**. A província mostra cultura, religião e se é minoria.\n- A IA assimila minorias numerosas quando está estável.\n- Saves antigos funcionam (a cultura é recalculada pela geografia)."
+  },
+  {
+   "version": "0.43.0",
+   "title": "GeoEmpire 8 — v0.43.0 (Política B21)",
+   "body": "## Burocracia e corrupção\n- O Estado tem **capacidade administrativa** (base + níveis de administração + alfabetização) contra uma **carga** que cresce com o número de províncias. Cobertura baixa = **corrupção alta**.\n- Corrupção acima de 15% **desvia arrecadação** (metade do excedente); passa de 25%, aumenta a agitação local. República e imprensa livre reduzem; autocracia e censura aumentam.\n- Impérios grandes sofrem mais; países pequenos quase não.\n- Novas ações na tela de Política: **Ampliar a administração** (5 níveis, +25 de capacidade cada) e **Campanha anticorrupção** (24 meses, −12 pontos).\n- A IA passa a ampliar a administração quando a corrupção está alta e o tesouro permite.\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.42.0",
+   "title": "GeoEmpire 8 — v0.42.0 (Política B20)",
+   "body": "## Ordem pública e concessões\nNova seção na tela de Política para agir **antes** da revolução:\n- **Fazer concessões**: apazigua o movimento dominante (−250 de radicalização, −50 nos outros), recua o relógio em 3, acalma as províncias e satisfaz as classes do movimento. Carência de 12 meses.\n- **Reprimir** (12 meses): derruba a agitação local (−25%), mas a radicalização cresce todo mês e as classes ficam mais insatisfeitas.\n- **Estado de sítio** (6 meses, só com o relógio em 3+): agitação −50%, o relógio recua 2 por mês, parlamento suspenso (leis por decreto) e arrecadação −15%; depois, 3 anos de carência.\n- **Aparato de segurança** (guarda nacional / polícia secreta, 3 níveis, permanente): −8% de agitação por nível.\n- Custos escalam com o tamanho do país. A IA ainda não usa isso (B24).\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.41.0",
+   "title": "GeoEmpire 8 — v0.41.0 (Política B19c)",
+   "body": "## Guerra civil\n- Se uma revolução estoura com **35% ou mais das províncias rebeldes**, o país tem **6+ províncias** e existe uma nação livre (morta), o país se divide: os rebeldes assumem as províncias levantadas (a capital fica com o governo) sob o nome de uma nação histórica com núcleos ali.\n- Os rebeldes ficam com leis na direção do movimento, parte proporcional do tesouro, as tropas paradas nas regiões e milícia. A guerra é declarada na hora e aliados do governo entram.\n- **Sem paz branca, indenização ou vassalagem**: só a anexação (pontuação de guerra) ou a conquista total encerram. Em **impasse de 36 meses** a guerra termina e os rebeldes ficam independentes.\n- Previsão no relógio e na tela de Política (\"guerra civil socialista\" etc.); crônica em vermelho; anéis vermelhos na capital.\n- Corrigido: a secessão não cobra mais a perda de tesouro da revolução.\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.40.0",
+   "title": "GeoEmpire 8 — v0.40.0 (Política B19b)",
+   "body": "## Secessões nacionalistas\n- Se a corrente **nacionalista** domina e há províncias em protesto cujo **núcleo é de uma nação histórica que desapareceu**, o relógio da revolução termina em **secessão**: essas regiões declaram independência e a nação renasce.\n- A nova nação leva a parte proporcional do tesouro, as tropas paradas nas regiões e 2 regimentos de milícia; a capital e a última província do país original nunca saem.\n- Fica em paz, mas com relações ruins (−60) com o país original; 5 anos de carência para ambos.\n- Os avisos do relógio e a tela de Política mostram a previsão \"secessão nacionalista\". Na crônica aparece em dourado; no mapa a capital ganha anéis verdes.\n- A guerra civil (B19c) é a próxima etapa.\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.39.0",
+   "title": "GeoEmpire 8 — v0.39.0 (Política B19a)",
+   "body": "## Golpes e revoluções\n- Quando o **relógio da revolução** chega a 12, o regime cai. A causa é a corrente mais radicalizada.\n- **Golpe militar** (corrente conservadora, nacionalista ou reacionária com os Militares ao menos influentes): autocracia, imprensa censurada, parlamento dissolvido.\n- **Revolução** (nos demais casos): o sistema de governo e 3 leis passam para a direção do movimento, o parlamento é refeito (nova eleição em 12 meses) e o tesouro perde 15%.\n- Depois: rebeldes dispersos, estabilidade reposta, **5 anos de carência**.\n- **Avisos** aos 6, 9 e 11 meses do relógio dizendo qual desfecho está a caminho; a tela de Política mostra a previsão.\n- **Crônica política do mundo** (golpes e revoluções de todos os países) e notícias no HUD.\n- No mapa, a capital ganha anéis pulsantes dourados (revolução) ou azuis (golpe).\n- A divisão do país (secessão e guerra civil) vem na B19b e B19c.\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.38.0",
+   "title": "GeoEmpire 8 — v0.38.0 (logs pela internet)",
+   "body": "## Logs enviados automaticamente ao GitHub\n- O relatório da sessão passa a ser enviado a um repositório de logs (a cada 3 minutos, ao ir para segundo plano e ao sair), sem precisar anexar arquivos.\n- Só funciona em builds com o envio configurado (segredos `LOG_REPO` e `LOG_TOKEN` no GitHub); sem isso nada é enviado.\n- Opção \"Enviar log ao GitHub\" nas configurações para ligar/desligar. O log continua indo para Downloads.\n- O envio depende de internet; se o app for encerrado de repente, vale o último envio."
+  },
+  {
+   "version": "0.37.0",
+   "title": "GeoEmpire 8 — v0.37.0 (Política B18)",
+   "body": "## Movimentos, rebeldes e relógio da revolução\n- Cada classe insatisfeita **radicaliza uma corrente** (conservadora, liberal, socialista, nacionalista, reacionária). Acima de 20% o movimento fica **ativo**.\n- Cada província tem **agitação** (0–100%): sobe com instabilidade, movimento ativo e **ocupação estrangeira**. 40%+ = **protestos e greves** (cortam a arrecadação); 55%+ = **propensa à revolução**; 70%+ = **rebeldes** (perde mão de obra e população).\n- **Relógio da revolução** (0–12): corre quando 25% das províncias estão rebeldes ou a estabilidade cai abaixo de 15%. A queda do regime vem na próxima etapa (B19).\n- **Mapa:** províncias com rebeldes ficam vermelhas e pulsam com espadas cruzadas; propensas ganham contorno âmbar; protestos, ponto laranja. Novo modo de mapa **Revolta** (mapa de calor).\n- Card \"Movimentos e revolta\" na tela de Política e linha de agitação na província.\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.36.0",
+   "title": "GeoEmpire 8 — v0.36.0 (Política B17)",
+   "body": "## Votação das leis no parlamento\n- Em países com parlamento (monarquia constitucional ou república, após a primeira eleição), cada lei vira **projeto** e é votada em **3 fases**, uma por mês.\n- **>50% das cadeiras a favor** avança a fase; **mais contra do que a favor** é um revés; senão há debate. **3 reveses** derrubam o projeto: metade do custo volta e o grupo de leis fica **bloqueado por 2 anos**.\n- Um projeto por vez; dá para **retirar** (bloqueio de 2 anos, sem reembolso).\n- Os partidos votam conforme a afinidade da corrente deles com a lei nova × a vigente.\n- Card \"Parlamento: votação de leis\" na tela de Leis. Autocracias continuam aprovando por decreto.\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.35.0",
+   "title": "GeoEmpire 8 — v0.35.0 (Política B16)",
+   "body": "## Grupos de interesse\n- Cinco grupos: **Latifundiários, Industriais, Sindicatos, Militares e Clero/letrados**, derivados das classes.\n- Cada um tem **clout** (% do poder político), nível (Marginalizado, Influente, Poderoso) e **aprovação** (satisfação das classes + encaixe das leis com a corrente).\n- **Efeitos:** Latifundiários mexem na arrecadação, Industriais no comércio e Sindicatos irritados fazem greves (menos arrecadação). Poderosos contam em dobro; marginalizados não ativam traços.\n- Card \"Grupos de interesse\" na tela de Sociedade.\n\n## Menu\n- Painel de Opções agora rola e mantém o botão Fechar visível em telas baixas.\n- Resolução volta para Nativa para todos (a opção econômica continua disponível)."
+  },
+  {
+   "version": "0.34.0",
+   "title": "GeoEmpire 8 — v0.34.0 (Política B14/B15)",
+   "body": "## Política: partidos, eleições e parlamento\n- **Partidos por corrente:** Conservador, Liberal, Socialista, Nacionalista e Reacionário, com cadeiras no parlamento (100).\n- **Eleições a cada 4 anos** em monarquias constitucionais (voto censitário: aristocratas, burguesia e funcionários) e repúblicas (voto amplo). Autocracias não têm eleições.\n- **Apoio ao governo:** cadeiras dos partidos que combinam com suas leis. Maioria a favor dá até +4 de estabilidade; contra, até −4.\n- Novo card \"Parlamento e partidos\" na tela de Sociedade.\n- Pesquisa: `docs/POLITICA_PESQUISA.md` (Victoria 3: grupos de interesse, eleições, partidos, leis em 3 fases, revolução).\n- Saves antigos funcionam (primeira eleição escalonada)."
+  },
+  {
+   "version": "0.33.0",
+   "title": "GeoEmpire 8 — v0.33.0 (Economia B12 + Ranking)",
+   "body": "## Etapa B12 — Ciclos e Pânico financeiro\n- **Risco financeiro (0–100%)** derivado de juros, inflação, dívida e capital privado. Em 1837 há contágio histórico (+25).\n- **Pânico (12 meses):** corrida aos bancos tira 40% do capital privado, congela o crédito e corta 8% da arrecadação. Fases: Expansão, Estável, Tensão e Pânico.\n\n## Ranking mundial e gráficos\n- Nova janela **Ranking mundial e gráficos** (botão na tela de Economia): 10 rankings (PIB, per capita, população, indústria, exportações, tesouro, exército, padrão de vida, alfabetização, estabilidade) em gráfico de barras, com sua posição e distância do líder.\n- 6 séries históricas do seu país: PIB real, inflação, balança comercial, saldo fiscal, investimento privado e desemprego.\n- Saves antigos funcionam."
+  },
+  {
+   "version": "0.32.0",
+   "title": "GeoEmpire 8 — v0.32.0 (Economia B11)",
+   "body": "## Etapa B11 — Transporte e comércio marítimo\n- **Rede de transporte:** estradas levam 25% da sobra de alimento do país a regiões em falta; cada nível de ferrovia por província soma 50 pontos (máx. 90%). Menos fome onde há ferrovia.\n- **Comboios (estilo Victoria 3):** cada estreito atravessado encarece o frete marítimo; o card de Comércio exterior mostra comboios usados × capacidade, portos, cais, navios e bloqueio inimigo.\n- **Portos como centros comerciais:** +4% de comércio por nível de cais (máx. +30%).\n- Sem estado novo: saves antigos funcionam."
+  },
+  {
+   "version": "0.31.0",
+   "title": "GeoEmpire 8 — v0.31.0 (Economia B10)",
+   "body": "## Etapa B10 — Impostos, consumo e evasão\n- **Imposto de consumo (0–20%):** novo tributo sobre o consumo da população. Rende mais ao Estado, mas pesa na satisfação de camponeses e operários.\n- **Evasão fiscal (3–45%):** cresce com imposto direto acima de 25%, tarifa acima de 10% e imposto de consumo; cai com alfabetização e bancos. Reduz a arrecadação real.\n- Novo card \"Arrecadação e evasão\" na tela de Política, junto ao comércio exterior.\n- Saves antigos carregam normalmente (imposto de consumo começa em 0)."
+  },
+  {
+   "version": "0.30.1",
+   "title": "GeoEmpire 8 — v0.30.1 (Diagnóstico)",
+   "body": "## Diagnóstico de desempenho\n- **Teste de desempenho do mapa** em Opções: mede o tempo de quadro com cada camada do mapa ligada/desligada (≈15 s) e grava no log.\n- A resolução econômica (720p) não melhorou o FPS no seu aparelho; o padrão voltou para Nativa (a opção continua disponível)."
+  },
+  {
+   "version": "0.30.0",
+   "title": "GeoEmpire 8 — v0.30.0 (Desempenho)",
+   "body": "## Desempenho\n- **Resolução econômica (720p):** nova opção em Opções > Resolução (padrão: econômica). Reduz muito o trabalho da GPU em telas 1080p. Se achar o texto borrado, volte para Nativa.\n- **IA sem travadas:** o planejamento da IA agora é espalhado por dia (2–3 países por dia) em vez de ~13 de uma vez a cada 5 dias.\n- **Suprimentos:** a capacidade da capital cresce com o tamanho do país; o exército inicial do Japão não perde mais regimentos de fome em casa.\n- Mapa: melhorias gráficas da v0.29.0 incluídas."
+  },
+  {
+   "version": "0.29.0",
+   "title": "GeoEmpire 8 — v0.29.0 (Mapa)",
+   "body": "## Gráfico do mapa-múndi\n- **Oceano:** gradiente de três tons com brilho suave no centro e grade de meridianos/paralelos um pouco mais visível.\n- **Terra:** cores dos países mais vivas (saturação e brilho levemente maiores).\n- **Costas:** aro claro junto à terra e filete extra nas águas rasas (qualidade Alta).\n- **Fronteiras:** sombra, linha escura e filete dourado fino; brilho quente na qualidade Alta.\n- Tudo respeita a qualidade gráfica e continua na camada estática (sem custo extra ao mover o mapa)."
+  },
+  {
+   "version": "0.28.0",
+   "title": "GeoEmpire 8 — v0.28.0 (HUD C1)",
+   "body": "## Nova HUD — etapa C1\n- **Bandeira ondulando:** a bandeira do país na barra superior, no painel do país e na seleção de nação balança suavemente, presa a um mastro dourado. Ela é desenhada uma vez e fatiada em colunas, a 30 quadros por segundo, só enquanto está visível.\n- **Cores mais vivas:** azul-marinho profundo, dourado mais forte, verde-azulado e vinho mais vibrantes, bordas douradas mais marcadas.\n- **Menu lateral com legendas:** Sociedade, Governo, Leis, Diplomacia, Pesquisa, Economia, Mercado, Mapa e Menu.\n- **Também nesta versão (B9):** juros do banco central, inflação e emissão de moeda na tela de Política."
+  },
+  {
+   "version": "0.27.0",
+   "title": "GeoEmpire 8 — v0.27.0 (Economia B9)",
+   "body": "## Etapa B9 — Moeda, inflação e juros\n- **Juros do banco central:** de 1% a 4% ao mês sobre a dívida. Juros altos encarecem a dívida e freiam o investimento privado.\n- **Emissão de moeda:** +1000 no caixa agora, pago com inflação.\n- **Inflação:** corrói a arrecadação e a satisfação de camponeses, operários e funcionários; cai 1 ponto por mês (2 com juros de 3% ou mais).\n- **IA:** país quebrado, sem crédito, emite moeda.\n- **Onde:** card Moeda e crédito, na tela de Política.\n- **Saves antigos:** carregam com juros de 2% e sem inflação."
+  },
+  {
+   "version": "0.26.0",
+   "title": "GeoEmpire 8 — v0.26.0 (Economia B8)",
+   "body": "## Etapa B8 — Comércio exterior\n- **Tarifa de importação:** você escolhe de 0% a 30%. O padrão é 10%.\n- **Efeito:** cada 2 pontos acima de 10% cortam 3% das importações do país; a arrecadação por unidade importada sobe com a tarifa, e a escassez encarece a vida.\n- **Balança comercial:** a tela de Política mostra exportações, importações e saldo do último mês.\n- **Saves antigos:** carregam com tarifa de 10%."
+  },
+  {
+   "version": "0.25.0",
+   "title": "GeoEmpire 8 — v0.25.0 (Economia B7)",
+   "body": "## Etapa B7 — Propriedade e capital privado\n- **Capital privado:** parte do lucro das fábricas (depois de salários e imposto) vira capital dos capitalistas.\n- **Investimento privado:** quando o capital paga, eles ampliam sozinhos a fábrica mais lucrativa em +1 nível, sem gastar o tesouro.\n- **Política econômica:** mercantilismo reinveste 40% do lucro, intervencionismo 25% e livre mercado 60%.\n- **Tela de Política:** o card de renda mostra o capital privado e a taxa de reinvestimento.\n- **Saves antigos:** carregam com capital zero."
+  },
+  {
+   "version": "0.24.0",
+   "title": "GeoEmpire 8 — v0.24.0 (Economia B6)",
+   "body": "## Etapa B6 — Métodos de produção na extração\n- **Fazendas, minas e madeireiras** agora também têm método Artesanal, Manufatura (era 1) ou Mecanizada (era 3): produzem mais e empregam menos, no mesmo custo por nível da fábrica.\n- **Onde:** na aba Construir, a construção principal da província mostra o método e os botões de troca.\n- **IA:** países ricos modernizam uma fábrica ou extração por ciclo quando sobra caixa.\n- **Saves antigos:** carregam com método Artesanal."
+  },
+  {
+   "version": "0.23.0",
+   "title": "GeoEmpire 8 — v0.23.0 (Economia B5)",
+   "body": "## Etapa B5 — Cadeias produtivas\n- **Fábrica de papel** (era 2): madeira vira papel, usado em escolas, universidades, bibliotecas e bancos.\n- **Fábrica de máquinas** (era 4): aço e ferramentas viram máquinas, usadas em siderúrgicas, laboratórios e usinas.\n- **Mercado:** papel e máquinas entram nos preços, no comércio e nos materiais de obra. A IA também constrói as duas fábricas.\n- **Saves antigos:** carregam normalmente; os bens novos começam sem demanda neles."
+  },
+  {
+   "version": "0.22.0",
+   "title": "GeoEmpire 8 — v0.22.0 (Economia B4)",
+   "body": "## Etapa B4 — Mercados regionais\n- **Alimento por região:** cada região histórica soma sua oferta de grãos, peixe e gado e compara com a demanda da sua população.\n- **Fome regional:** região com oferta abaixo de 50% da demanda tem o crescimento populacional cortado pela metade.\n- **Tela de Política:** card com as 5 regiões do país com pior abastecimento.\n- **Sem estado novo:** tudo é calculado a cada mês."
+  },
+  {
+   "version": "0.21.0",
+   "title": "GeoEmpire 8 — v0.21.0 (Economia B3)",
+   "body": "## Etapa B3 — Consumo\n- **Cestas de bens por classe:** cada classe consome uma cesta própria (camponeses: grãos e peixe; aristocratas: vinho, seda e especiarias; burguesia: café, chá e móveis; e assim por diante).\n- **Custo de vida:** quando os preços dos itens de conforto sobem, a satisfação da classe cai (até -5); quando caem, ela sobe (até +3). Grãos e tecido continuam pesando como antes.\n- **Tela de Política:** o card de renda mostra o preço da cesta de cada classe.\n- **Sem estado novo:** efeito calculado a partir dos preços locais."
+  },
+  {
+   "version": "0.20.0",
+   "title": "GeoEmpire 8 — v0.20.0 (Economia B2)",
+   "body": "## Etapa B2 — Renda e padrão de vida\n- **Renda por classe:** a tela de Política mostra quanto cada classe recebe por mês, por mil habitantes e relativa à média nacional.\n- **Desigualdade:** índice de Gini calculado a partir das 6 classes.\n- **Só leitura:** esta etapa não muda o equilíbrio do jogo; a renda das classes passa a pesar na satisfação a partir da etapa B3 (consumo).\n- **Sem estado novo:** tudo é calculado, saves antigos continuam valendo."
+  },
+  {
+   "version": "0.19.0",
+   "title": "GeoEmpire 8 — v0.19.0 (Economia B1)",
+   "body": "## Etapa B1 — Pops reais\n- **População por profissão:** cada província mostra quantos são camponeses, operários, aristocratas, burguesia, funcionários e soldados.\n- **Pesos locais:** operários seguem os empregos, burguesia segue mercados, bancos e fábricas, funcionários seguem escolas e universidades, soldados seguem quartéis.\n- **Tela de Política:** a tabela de classes agora mostra também o número de pessoas.\n- **Sem estado novo:** os números são calculados a partir da economia, então saves antigos continuam valendo."
+  },
+  {
+   "version": "0.18.0",
+   "title": "GeoEmpire 8 — v0.18.0 (Fase 6)",
+   "body": "## Fase 6 — Diplomacia\n- **Casus belli:** justifique uma guerra por 150 de ouro; fica pronto em 90 dias e vale 720. Declarar guerra com casus belli não gera infâmia e as potências não formam coalizão contra você.\n- **Tratados:** Pacto de não agressão (bloqueia guerra entre os dois; romper custa 15 de infâmia e 30 de opinião) e Acordo comercial (+6% de comércio para cada lado, até 3 acordos). Duram 720 dias.\n- **IA:** uma vez por ano cada país busca o parceiro mais amigo para um acordo comercial (e pacto, se a opinião for alta).\n- **Desempenho:** o APK agora é exportado em modo release, bem mais rápido que o de debug.\n- **Onde:** tela de Diplomacia, nas ações do país escolhido."
+  },
+  {
+   "version": "0.17.0",
+   "title": "GeoEmpire 8 — v0.17.0 (Fase 5)",
+   "body": "## Fase 5 — Governo\n- **Orçamento por ministérios:** Educação, Forças Armadas, Administração e Assistência social, cada um em Cortado, Normal ou Reforçado. Mudam o custo mensal e o efeito: alfabetização, lealdade dos soldados, arrecadação e satisfação do povo.\n- **Decretos:** Austeridade, Estado de emergência, Incentivo industrial e Campanha de alfabetização. Duram 12 meses, só um por vez, e há 12 meses de espera depois.\n- **IA:** países com caixa negativo decretam austeridade.\n- **Onde:** tela de Política, abaixo das correntes.\n- **Saves antigos:** carregam com o orçamento normal e sem decreto."
+  },
+  {
+   "version": "0.16.0",
+   "title": "GeoEmpire 8 — v0.16.0 (Fase 4)",
+   "body": "## Fase 4 — Política interna\n- **Correntes ligadas às leis:** cada opção de lei agrada ou contraria as 5 correntes (conservadorismo, liberalismo, socialismo, nacionalismo, reacionarismo).\n- **Legitimidade das leis:** correntes acima de 20% pesam na satisfação de todas as classes: leis que agradam as correntes fortes dão até +6, leis que as contrariam tiram até 6.\n- **Reformas exigidas:** a tela de Política mostra as 3 reformas que a corrente dominante quer.\n- **Sem estado novo:** o efeito é calculado a partir das leis e das correntes, então saves antigos continuam valendo."
+  },
+  {
+   "version": "0.15.0",
+   "title": "GeoEmpire 8 — v0.15.0 (Fase 3)",
+   "body": "## Fase 3 — Economia de mercado\n- **Métodos de produção:** cada fábrica pode trabalhar em modo Artesanal, Manufatura (era 1) ou Mecanizada (era 3). Métodos mais modernos produzem mais e empregam menos, mas consomem mais insumos.\n- **Custo:** subir de método custa ouro por nível da fábrica; voltar ao Artesanal é grátis.\n- **Mercado:** oferta, demanda e desemprego passam a usar o método de cada fábrica.\n- **Aba Construir:** a fábrica mostra o método atual e botões para trocar.\n- **Organização:** novo `docs/ROADMAP.md` com as 12 fases, regras de arquitetura e como testar."
+  },
+  {
+   "version": "0.14.0",
+   "title": "GeoEmpire 8 — v0.14.0 (Fase 2)",
+   "body": "## Fase 2 — Mundo e IA\n- **Escalada de pressão:** a IA não repete mais \"exigências\" em loop. Agora há degraus: protesto, ultimato e prazo esgotado, com aviso só quando o nível muda. A IA só pode declarar guerra a você depois do ultimato.\n- **Acalmar:** melhorar relações com quem te pressiona reduz o nível; sem nova pressão, o nível cai sozinho em 6 meses.\n- **IA com finanças:** toma empréstimo quando o caixa fica negativo e amortiza quando sobra dinheiro.\n- **IA espiã:** países que pressionam um alvo podem sabotar ou roubar tecnologia; você é avisado quando sofre sabotagem ou agitação."
+  },
+  {
+   "version": "0.14.0",
+   "title": "GeoEmpire 8 — v0.14.0 (Fase 2)",
+   "body": "## Fase 2 — Mundo e IA\n- **Escalada de pressão:** a IA não repete mais \"exigências\" em loop. Agora há degraus: protesto, ultimato e prazo esgotado, com aviso só quando o nível muda. A IA só pode declarar guerra a você depois do ultimato.\n- **Acalmar:** melhorar relações com quem te pressiona reduz o nível; sem nova pressão, o nível cai sozinho em 6 meses.\n- **IA com finanças:** toma empréstimo quando o caixa fica negativo e amortiza quando sobra dinheiro.\n- **IA espiã:** países que pressionam um alvo podem sabotar ou roubar tecnologia; você é avisado quando sofre sabotagem ou agitação."
+  },
+  {
+   "version": "0.13.2",
+   "title": "GeoEmpire 8 — v0.13.2",
+   "body": "## Fase 1 — Desempenho\n- **Turno mensal em pedaços minúsculos:** o mês agora é dividido por país, por província e por mercadoria, em 15 etapas, com ~9 ms por quadro. O resultado é idêntico ao turno inteiro (teste automático com corte máximo).\n- **IA sem pico mensal:** cada país planeja em um dia diferente do mês, em vez de todos de uma vez.\n- **Painéis:** com o jogo correndo, painéis abertos se atualizam no máximo a cada 2,5 s; tabelas de mercado ficam em cache; abrir a economia ficou mais leve.\n- **Histórico econômico:** o jogador é registrado todo mês e os demais países em rodízio de 6 meses (só afeta gráficos de outros países).\n- **Eventos:** filtro por data feito uma vez por mês, e as checagens mais caras só rodam por último."
+  },
+  {
+   "version": "0.13.1",
+   "title": "GeoEmpire 8 — v0.13.1",
+   "body": "## Correções\n- **Travamento em janeiro:** o autosave de janeiro entrava em recursão dentro do turno mensal fatiado e derrubava o app. Corrigido (e coberto por teste).\n- **Saves mais seguros:** gravação atômica (arquivo temporário + troca), rodízio de 2 autosaves, autosave ao ir para segundo plano e recuperação automática do melhor save.\n- **Diagnóstico:** caixa-preta gravada a cada 3 s e forense nativa (queda, falta de memória) lidas na sessão seguinte.\n\n## Novidades\n- **Infâmia:** declarar guerra e anexar países aumenta a infâmia; acima de 50 todos perdem opinião sobre você e acima de 100 você vira pária (sem alianças, ajuda ou melhora de relações). Cai devagar com o tempo.\n- **Condições de jogo:** vitórias por Hegemonia (25% das províncias), Era da Ciência (tecnologia máxima) e Grande Potência (top 5 em 1900); tela de derrota quando seu país é extinto."
+  },
+  {
+   "version": "0.13.0",
+   "title": "GeoEmpire 8 — v0.13",
+   "body": "## Novidades\n- **Diplomacia:** espionagem (roubar tecnologia, sabotar economia, insuflar revolta); agente capturado derruba a opinião.\n- **Desempenho:** o turno mensal agora é dividido em etapas por quadro, com resultado idêntico; painéis já montados abrem na hora se nada mudou.\n- **IA:** exércitos não marcham mais por rotas gigantes.\n- **Diagnóstico:** o log traz a pilha dos erros nativos e o relógio do aparelho."
+  },
+  {
+   "version": "0.12.1",
+   "title": "GeoEmpire 8 — v0.12.1",
+   "body": "## Novidades\n- **Economia:** empréstimos (tomar e amortizar, juros de 2% ao mês, limite pela renda).\n- **Exército:** instrução das tropas (Recrutas, Regulares, Elite): menos perdas em batalha, mais manutenção.\n- **Diplomacia:** enviar ajuda financeira melhora a opinião de outro país.\n- **Pesquisa:** cooperação científica, aliados mais avançados aceleram seus pontos.\n- **Mapa:** halo de costa mais suave, rotas marítimas tracejadas e rótulos de país com entrada gradual e melhor contraste.\n- **Desempenho:** política e imposto mensais mais rápidos, com resultado idêntico."
+  },
+  {
+   "version": "0.12.0",
+   "title": "GeoEmpire 8 — v0.12 Base Histórica",
+   "body": "## Novidades\n- **Tecnologia:** árvore com 36 tecnologias em 6 eras e 11 construções liberadas por tecnologia.\n- **Mundo vivo:** migração e imigração, logística de suprimentos com depósitos e desgaste de tropas.\n- **História:** governantes com retratos e sucessores, nomes de época e briefing de cada país em 1836.\n- **IA (GEAI):** teatros de guerra, doutrinas por personalidade, economia própria e coalizões entre potências.\n- **Interface:** abertura e menu principal novos, tutorial de primeiro acesso, painéis mais fluidos e notas de versão no menu."
+  }
+ ]
 }

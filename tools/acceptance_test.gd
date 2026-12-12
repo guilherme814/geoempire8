@@ -4126,6 +4126,7 @@ func _mapa_rotulos() -> void:
 	var hud: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 	check("hud: janela global fecha o cartao da provincia", hud.contains("func _any_window_open") and hud.contains("_info_panel.visible = not _any_window_open()"))
 	check("hud: selecionar provincia fecha janelas globais (exceto pintando)", hud.contains("func _close_all_windows") and hud.contains('pid >= 0 and _paint_kind == "" and _any_window_open()'))
+	check("hud: botao de menu na barra superior (a barra lateral esta oculta)", hud.contains("_menu_top_btn = UIKit.icon_button(\"menu\"") and hud.contains('_menu_top_btn.pressed.connect(_on_side_pressed.bind("menu"))'))
 	check("hud: exclusividade nao move regra para a interface", not hud.contains("Game.provinces[_selected].owner_id = "))
 	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
 	check("mapa: nomes ajustados a largura interna, com duas linhas e fonte minima", mv.contains("func fit_label") and mv.contains("label_two_lines") and mv.contains("PROV_LABEL_MIN_PX"))

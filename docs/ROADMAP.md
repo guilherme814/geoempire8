@@ -286,3 +286,8 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Barra superior: PIB (+crescimento), tesouro/saldo, estabilidade e prestigio (posicao no ranking do PIB, calculado 1x/mes). Demais indicadores ficam fora da barra.
 - Abas de construcao contextuais (provincia propria selecionada ou pintura ativa).
 - Proximas: Centro de Economia em gaveta lateral com abas (fase 2); mapa vivo (fase 3).
+
+## v0.83.1 — HUD fase 2 (Centro de Economia)
+- Gaveta lateral esquerda com 8 abas; Orçamento, Mercado e Infra. reaproveitam os painéis antigos; Geral, Produção, Comércio, Trabalho e Invest. são novas, só leitura (relatório de EconomyManager).
+- Mercado e Obras redirecionam para abas do centro.
+- Pendente: Centros Militar, Governo, Diplomacia e População no mesmo formato.

@@ -640,7 +640,7 @@ func _build_dock() -> void:
 ## Dock inferior com os 6 centros administrativos (A-F). Cada botão abre a janela do centro; os centros
 ## com mais de uma janela mostram uma fileira de atalhos acima do dock. Só navegação: nenhuma regra aqui.
 const CENTERS := [
-	{"id": "eco", "icon": "coin", "label": "A. ECONOMIA", "subs": [["eco", "Orçamento"], ["market", "Mercado"], ["works", "Obras"]]},
+	{"id": "eco", "icon": "coin", "label": "A. ECONOMIA", "key": "eco"},
 	{"id": "mil", "icon": "sword", "label": "B. MILITAR", "key": "war"},
 	{"id": "dip", "icon": "flag", "label": "C. DIPLOMACIA", "key": "diplo"},
 	{"id": "gov", "icon": "crown", "label": "D. GOVERNO", "subs": [["leaders", "Governantes"], ["laws", "Leis"], ["tech", "Pesquisa"]]},
@@ -1116,7 +1116,7 @@ func _build_windows() -> void:
 			_focus_first_front())
 	war_body.add_child(_war_hub)
 	_make_window("tech", "Pesquisa tecnológica", Vector2(1060, 680), "bulb")
-	_make_window("eco", "Economia", Vector2(860, 520), "coin")
+	_make_eco_center()
 	_make_window("market", "Mercado nacional", Vector2(760, 540), "bars")
 	_make_window("works", "Setor de obras", Vector2(860, 560), "hammer")
 	_make_window("ranking", "Ranking mundial e gráficos", Vector2(980, 620), "bars")
@@ -1165,6 +1165,16 @@ func _sync_menu_pause() -> void:
 
 
 func _toggle_window(key: String) -> void:
+	if key == "market" or key == "works":
+		# Mercado e Obras agora são abas do Centro de Economia.
+		var target := "mercado" if key == "market" else "infra"
+		var eco_w: PanelContainer = _windows["eco"]
+		if eco_w.visible and _eco_tab != target:
+			_eco_tab = target
+			_refresh_economy()
+			return
+		_eco_tab = target
+		key = "eco"
 	var opening := false
 	for k in _windows.keys():
 		var w: PanelContainer = _windows[k]
@@ -1465,7 +1475,307 @@ func _eco_yield(id: int) -> bool:
 	return id == _eco_build_id and _windows["eco"].visible
 
 
+## Centro de Economia: gaveta lateral com abas. Cada aba monta o conteúdo do domínio; Orçamento, Mercado e
+## Infra. reaproveitam os painéis que já existiam (as regras continuam no Game).
+const ECO_TABS := [
+	["geral", "building", "Geral"], ["orcamento", "coin", "Orçam."], ["producao", "factory", "Produção"],
+	["mercado", "bars", "Mercado"], ["comercio", "anchor", "Comércio"], ["trabalho", "people", "Trabalho"],
+	["invest", "ingot", "Invest."], ["infra", "rail", "Infra."]]
+var _eco_tab: String = "geral"
+var _eco_tab_btns: Dictionary = {}
+
+
+func _make_eco_center() -> VBoxContainer:
+	var w := PanelContainer.new()
+	w.anchor_left = 0.0
+	w.anchor_right = 0.0
+	w.anchor_top = 0.0
+	w.anchor_bottom = 1.0
+	w.offset_left = MARGIN
+	w.offset_top = MARGIN
+	w.offset_bottom = -112.0
+	w.grow_horizontal = Control.GROW_DIRECTION_END
+	w.custom_minimum_size = Vector2(470, 0)
+	_win_sizes[w] = Vector2(470, 0)
+	w.visible = false
+	_body.add_child(w)
+	_blockers.append(w)
+	_windows["eco"] = w
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	w.add_child(col)
+	var head := PanelContainer.new()
+	head.theme_type_variation = "BannerPanel"
+	col.add_child(head)
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 10)
+	head.add_child(hrow)
+	hrow.add_child(UiIcon.make("coin", 30, UIKit.GOLD_BRIGHT))
+	var t := UIKit.serif_label("CENTRO DE ECONOMIA", 22, UIKit.GOLD_BRIGHT)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(t)
+	var x := UIKit.icon_button("close", "", Vector2(46, 40))
+	x.pressed.connect(_toggle_window.bind("eco"))
+	hrow.add_child(x)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 4)
+	col.add_child(tabs)
+	var group := ButtonGroup.new()
+	for tb in ECO_TABS:
+		var b := UIKit.caption_button(str(tb[1]), str(tb[2]), Vector2(48, 58), "DockButton")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.toggle_mode = true
+		b.button_group = group
+		var cap: Label = b.get_child(0).get_child(1)
+		cap.add_theme_font_size_override("font_size", 10)
+		b.pressed.connect(_on_eco_tab_pressed.bind(str(tb[0])))
+		tabs.add_child(b)
+		_eco_tab_btns[str(tb[0])] = b
+	(_eco_tab_btns[_eco_tab] as Button).set_pressed_no_signal(true)
+	var scroll := TouchScroll.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 10)
+	scroll.add_child(body)
+	_win_bodies["eco"] = body
+	return body
+
+
+func _on_eco_tab_pressed(tab: String) -> void:
+	_eco_tab = tab
+	_refresh_economy()
+
+
+func _sync_eco_tab_buttons() -> void:
+	for k in _eco_tab_btns.keys():
+		(_eco_tab_btns[k] as Button).set_pressed_no_signal(str(k) == _eco_tab)
+
+
 func _refresh_economy() -> void:
+	_sync_eco_tab_buttons()
+	if _eco_tab == "orcamento":
+		_refresh_economy_budget()
+		return
+	_eco_build_id += 1   # cancela qualquer montagem assíncrona do orçamento ainda pendente
+	var host: VBoxContainer = _win_bodies["eco"]
+	var c := Game.countries[Game.player_country]
+	var t0: int = PerfMonitor.begin()
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", host.get_theme_constant("separation"))
+	host.add_child(body)
+	match _eco_tab:
+		"geral": _eco_geral(body, c)
+		"producao": _eco_producao(body, c)
+		"mercado": _refresh_market(body)
+		"comercio": _eco_comercio(body, c)
+		"trabalho": _eco_trabalho(body, c)
+		"invest": _eco_invest(body, c)
+		"infra": _refresh_works(body)
+	# troca atômica: o conteúdo antigo sai depois de o novo existir
+	for ch in host.get_children():
+		if ch != body:
+			ch.queue_free()
+	PerfMonitor.record("eco_tab_" + _eco_tab, t0)
+
+
+## Barra de proporção simples (sem nós de ProgressBar): fração 0..1 numa cor.
+func _mini_bar(frac: float, color: Color) -> Control:
+	var h := HBoxContainer.new()
+	h.custom_minimum_size = Vector2(0, 8)
+	h.add_theme_constant_override("separation", 0)
+	var f := clampf(frac, 0.0, 1.0)
+	var a := ColorRect.new()
+	a.color = color
+	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a.size_flags_stretch_ratio = maxf(f, 0.001)
+	h.add_child(a)
+	var b := ColorRect.new()
+	b.color = Color(0.12, 0.15, 0.2, 0.9)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_stretch_ratio = maxf(1.0 - f, 0.001)
+	h.add_child(b)
+	return h
+
+
+func _eco_geral(body: VBoxContainer, c: Country) -> void:
+	var r: Dictionary = EconomyManager.country_report(Game, c.id)
+	if r.is_empty():
+		return
+	var e := Game.estimate_monthly(c)
+	var income: int = int(e["income"])
+	var expense: int = int(e["expense"])
+	var hist: Array = EconomyManager.get_history(c.id)
+	var infl := 0
+	var growth := 0
+	if not hist.is_empty():
+		infl = int(hist.back().get("inflation_pct", 0))
+		growth = int(hist.back().get("gdp_growth_pct", 0))
+	var m := _card(body, "Indicadores macro", "bars")
+	m.add_child(UIKit.kv_row("PIB nominal (mensal)", "%s (%+d%%)" % [Money.fmt(int(r["gdp_nominal"])), growth], HudFormat.signed_color(growth)))
+	m.add_child(UIKit.kv_row("PIB real", Money.fmt(int(r["gdp_real"]))))
+	m.add_child(UIKit.kv_row("Inflação mensal", "%+d%%" % infl, UIKit.NEG if infl > 1 else UIKit.TEXT))
+	m.add_child(UIKit.kv_row("Índice de preços", str(int(r["price_index"])), UIKit.WARN if int(r["price_index"]) > 115 else UIKit.TEXT))
+	var b := _card(body, "Orçamento e dívida", "coin")
+	var top: float = float(maxi(1, maxi(income, expense)))
+	b.add_child(UIKit.kv_row("Receita", Money.signed(income), UIKit.POS))
+	b.add_child(_mini_bar(float(income) / top, UIKit.POS))
+	b.add_child(UIKit.kv_row("Despesa", Money.signed(-expense), UIKit.NEG))
+	b.add_child(_mini_bar(float(expense) / top, UIKit.NEG))
+	var net: int = income - expense
+	b.add_child(UIKit.kv_row("Saldo", "%s (%s)" % [Money.signed(net), "superávit" if net >= 0 else "déficit"], HudFormat.signed_color(net)))
+	b.add_child(UIKit.kv_row("Dívida", Money.fmt(c.debt), UIKit.NEG if c.debt > 0 else UIKit.TEXT_DIM))
+	var s := _card(body, "Produção setorial", "factory")
+	var prim: int = int(r["primary_share_pct"])
+	var ind: int = int(r["industry_share_pct"])
+	s.add_child(UIKit.kv_row("Primário (agro e mineração)", "%d%%" % prim))
+	s.add_child(_mini_bar(float(prim) / 100.0, UIKit.POS))
+	s.add_child(UIKit.kv_row("Indústria (valor agregado)", "%d%%" % ind))
+	s.add_child(_mini_bar(float(ind) / 100.0, UIKit.GOLD))
+	var mk := _card(body, "Mercado e recursos", "bars")
+	var alerts: Array = EconomyManager.bottlenecks(Game, c.id)
+	var na := 0
+	for a in alerts:
+		if na >= 4:
+			break
+		var surplus := str(a["severity"]) == "surplus"
+		mk.add_child(UIKit.kv_row(str(RESOURCE_PT.get(str(a["good"]), str(a["good"]).capitalize())), "%s · preço %d%%" % ["Superávit" if surplus else "Falta", int(a["price_pct"])], UIKit.POS if surplus else (UIKit.NEG if str(a["severity"]) == "critical" else UIKit.WARN), 16))
+		na += 1
+	if na == 0:
+		mk.add_child(UIKit.label("Mercado equilibrado.", 15, UIKit.TEXT_DIM))
+	var iv := _card(body, "Investimento privado", "ingot")
+	iv.add_child(UIKit.kv_row("Capital disponível", Money.fmt(c.private_capital)))
+	iv.add_child(UIKit.kv_row("Obras privadas na fila", "%d/%d" % [Game.private_work_count(c), Game.PRIVATE_WORK_SLOTS]))
+	var conf := "Alta" if c.stability >= 60 else ("Média" if c.stability >= Game.PRIVATE_MIN_STABILITY else "Baixa")
+	iv.add_child(UIKit.kv_row("Confiança dos investidores", conf, UIKit.POS if conf == "Alta" else (UIKit.WARN if conf == "Média" else UIKit.NEG)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	body.add_child(row)
+	var tax := _make_button("Ajustar impostos", Vector2(0, 52))
+	tax.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tax.pressed.connect(_on_eco_tab_pressed.bind("orcamento"))
+	row.add_child(tax)
+	var inf := _make_button("Gerenciar infraestrutura", Vector2(0, 52))
+	inf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inf.pressed.connect(_on_eco_tab_pressed.bind("infra"))
+	row.add_child(inf)
+	var rk := _make_button("Ranking mundial e gráficos", Vector2(0, 46))
+	rk.pressed.connect(func(): _toggle_window("ranking"))
+	body.add_child(rk)
+
+
+func _eco_producao(body: VBoxContainer, c: Country) -> void:
+	var r: Dictionary = EconomyManager.country_report(Game, c.id)
+	if r.is_empty():
+		return
+	var k := _card(body, "Balanço setorial", "factory")
+	k.add_child(UIKit.kv_row("Produção primária", Money.fmt(int(r["production_primary"]))))
+	k.add_child(UIKit.kv_row("Produção industrial bruta", Money.fmt(int(r["production_industry_gross"]))))
+	k.add_child(UIKit.kv_row("Insumos intermediários", Money.fmt(int(r["intermediate_inputs"])), UIKit.NEG))
+	k.add_child(UIKit.kv_row("Valor agregado industrial", Money.fmt(int(r["industry_value_added"])), UIKit.POS))
+	var f := _card(body, "Fábricas", "anvil")
+	f.add_child(UIKit.kv_row("Fábricas em operação", str(int(r["factory_count"]))))
+	f.add_child(UIKit.kv_row("Lucro líquido das fábricas", Money.signed(int(r["factory_net_profit"])), HudFormat.signed_color(int(r["factory_net_profit"]))))
+	f.add_child(UIKit.kv_row("Salários pagos", Money.fmt(int(r["factory_wages"]))))
+	var g := _card(body, "Bens produzidos", "bars")
+	var goods: Dictionary = r["goods_output"]
+	var keys: Array = goods.keys()
+	keys.sort_custom(func(a, b): return int(goods[a]) > int(goods[b]) or (int(goods[a]) == int(goods[b]) and str(a) < str(b)))
+	var shown := 0
+	for key in keys:
+		if shown >= 8:
+			break
+		g.add_child(UIKit.kv_row(str(RESOURCE_PT.get(str(key), str(key).capitalize())), "%d unid./mês" % int(goods[key]), UIKit.TEXT, 16))
+		shown += 1
+	if shown == 0:
+		g.add_child(UIKit.label("Nenhuma fábrica produzindo ainda.", 15, UIKit.TEXT_DIM))
+
+
+func _eco_comercio(body: VBoxContainer, c: Country) -> void:
+	var r: Dictionary = EconomyManager.country_report(Game, c.id)
+	if r.is_empty():
+		return
+	var k := _card(body, "Balança comercial", "anchor")
+	k.add_child(UIKit.kv_row("Exportações", Money.fmt(int(r["exports_value"])), UIKit.POS))
+	k.add_child(UIKit.kv_row("Importações", Money.fmt(int(r["imports_value"])), UIKit.NEG))
+	k.add_child(UIKit.kv_row("Saldo", Money.signed(int(r["trade_balance"])), HudFormat.signed_color(int(r["trade_balance"]))))
+	var cap := Game.sea_capacity(c.id)
+	var blocked := Game.is_blockaded(c.id)
+	k.add_child(UIKit.kv_row("Comércio marítimo", "%d/mês%s" % [cap, "  BLOQUEADO" if blocked else ""], UIKit.NEG if blocked else UIKit.TEXT))
+	for pair in [["Principais exportações", Game.trade_exp[c.id]], ["Principais importações", Game.trade_imp[c.id]]]:
+		var card := _card(body, str(pair[0]), "bars")
+		var d: Dictionary = pair[1]
+		var ks: Array = d.keys()
+		ks.sort_custom(func(a, b): return int(d[a]) > int(d[b]) or (int(d[a]) == int(d[b]) and str(a) < str(b)))
+		var n := 0
+		for key in ks:
+			if n >= 6 or int(d[key]) <= 0:
+				break
+			card.add_child(UIKit.kv_row(str(RESOURCE_PT.get(str(key), str(key).capitalize())), str(int(d[key])), UIKit.TEXT, 16))
+			n += 1
+		if n == 0:
+			card.add_child(UIKit.label("Sem fluxo registrado.", 15, UIKit.TEXT_DIM))
+	var emb := PackedStringArray()
+	for key in Game.embargoes:
+		var a: int = int(key) / 1000
+		var t: int = int(key) % 1000
+		if a == c.id:
+			emb.append("você -> %s" % Game.countries[t].name)
+		elif t == c.id:
+			emb.append("%s -> você" % Game.countries[a].name)
+	if not emb.is_empty():
+		var el := UIKit.label("Embargos: " + ", ".join(emb), 15, UIKit.WARN)
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(el)
+
+
+func _eco_trabalho(body: VBoxContainer, c: Country) -> void:
+	var r: Dictionary = EconomyManager.country_report(Game, c.id)
+	if r.is_empty():
+		return
+	var unemp := Game.unemployment_pct(c)
+	var k := _card(body, "Mercado de trabalho", "people")
+	k.add_child(UIKit.kv_row("Desemprego", "%d%%" % unemp, UIKit.NEG if unemp >= 16 else (UIKit.WARN if unemp >= 10 else UIKit.POS)))
+	k.add_child(UIKit.kv_row("Emprego formal (capacidade)", "%d%%" % int(r["employment_capacity_pct"])))
+	k.add_child(UIKit.kv_row("Força de trabalho", _fmt_pop(int(r["labor_force_estimate"]))))
+	k.add_child(UIKit.kv_row("Vagas formais", _fmt_pop(int(r["estimated_jobs"]) * Game.JOB_SCALE)))
+	var w := _card(body, "Renda e bem-estar", "coin")
+	w.add_child(UIKit.kv_row("Salários nas fábricas", Money.fmt(int(r["factory_wages"]))))
+	w.add_child(UIKit.kv_row("Padrão de vida", "%.1f" % (float(int(r["standard_of_living_x10"])) / 10.0)))
+	w.add_child(UIKit.kv_row("Miséria", "%d%%" % c.poverty, UIKit.NEG if c.poverty >= 60 else (UIKit.WARN if c.poverty >= 30 else UIKit.POS)))
+	var t := UIKit.label("Desemprego alto derruba a satisfação de trabalhadores e camponeses; construa minas, fazendas e fábricas para gerar empregos.", 14, UIKit.TEXT_DIM)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	w.add_child(t)
+
+
+func _eco_invest(body: VBoxContainer, c: Country) -> void:
+	var r: Dictionary = EconomyManager.country_report(Game, c.id)
+	var k := _card(body, "Capital privado", "ingot")
+	k.add_child(UIKit.kv_row("Capital acumulado", Money.fmt(c.private_capital)))
+	k.add_child(UIKit.kv_row("Reservado para obras", Money.fmt(Game.private_committed(c))))
+	k.add_child(UIKit.kv_row("Fluxo de investimento", str(int(r.get("investment_flow", 0)))))
+	k.add_child(UIKit.kv_row("Obras privadas", "%d/%d" % [Game.private_work_count(c), Game.PRIVATE_WORK_SLOTS]))
+	var q := _card(body, "Obras financiadas por investidores", "hammer")
+	var n := 0
+	for w in c.works:
+		if not Game.is_private_work(w):
+			continue
+		var pr: Province = Game.provinces[int(w[0])]
+		var pct: int = int(w[3]) * 100 / maxi(1, int(w[4]))
+		var kname: String = str(Province.BUILDINGS.get(Game.work_kind(int(w[1])), {}).get("name", "obra"))
+		q.add_child(UIKit.kv_row("%s · %s" % [pr.name, kname], "%d%%" % pct, UIKit.TEXT, 16))
+		q.add_child(_mini_bar(float(pct) / 100.0, UIKit.POS))
+		n += 1
+	if n == 0:
+		var t := UIKit.label("Nenhuma obra privada agora. Investidores só constroem com estabilidade a partir de %d%% e capital acumulado." % Game.PRIVATE_MIN_STABILITY, 15, UIKit.TEXT_DIM)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		q.add_child(t)
+
+
+func _refresh_economy_budget() -> void:
 	_eco_build_id += 1
 	var build_id: int = _eco_build_id
 	var host: VBoxContainer = _win_bodies["eco"]
@@ -1478,8 +1788,10 @@ func _refresh_economy() -> void:
 	var expense: int = int(e["expense"])
 	var net: int = income - expense
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	var top := GridContainer.new()
+	top.columns = 2
+	top.add_theme_constant_override("h_separation", 8)
+	top.add_theme_constant_override("v_separation", 8)
 	body.add_child(top)
 	_big_number(top, "Receita mensal", Money.signed(income), UIKit.POS)
 	_big_number(top, "Despesa mensal", Money.signed(-expense), UIKit.NEG)
@@ -1493,13 +1805,8 @@ func _refresh_economy() -> void:
 	if not await _eco_yield(build_id):
 		body.free()
 		return
-	_economy_dashboard(body, c)
-	if not await _eco_yield(build_id):
-		body.free()
-		return
-
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 12)
+	var cols := VBoxContainer.new()
+	cols.add_theme_constant_override("separation", 10)
 	body.add_child(cols)
 
 	var left := _card(cols, "Orçamento", "coin")
@@ -1872,9 +2179,10 @@ func _refresh_ranking() -> void:
 		grid.add_child(gc)
 
 
-func _refresh_market() -> void:
-	var body: VBoxContainer = _win_bodies["market"]
-	UIKit.clear(body)
+func _refresh_market(host: VBoxContainer = null) -> void:
+	var body: VBoxContainer = host if host != null else _win_bodies["market"]
+	if host == null:
+		UIKit.clear(body)
 	var pc := Game.player_country
 	var tb := Game.market_tables_cached()
 	var sup: Dictionary = tb[0][pc]
@@ -1882,7 +2190,7 @@ func _refresh_market() -> void:
 	var card := _card(body, "Preço = % do valor base  ·  + falta (sobe)  ·  - sobra (cai)", "bars")
 	var grid := GridContainer.new()
 	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 3)
 	card.add_child(grid)
 	_market_row(grid, ["Bem", "Oferta", "Demanda", "Preço", "Importa", "Exporta"], true, UIKit.TEXT)
@@ -2598,9 +2906,10 @@ func _on_law_pressed(gi: int, oi: int) -> void:
 	_refresh_windows()
 
 
-func _refresh_works() -> void:
-	var body: VBoxContainer = _win_bodies["works"]
-	UIKit.clear(body)
+func _refresh_works(host: VBoxContainer = null) -> void:
+	var body: VBoxContainer = host if host != null else _win_bodies["works"]
+	if host == null:
+		UIKit.clear(body)
 	var c := Game.countries[Game.player_country]
 	_add_works_card(body, c)
 	var card := _card(body, "Como ampliar a capacidade", "hammer")

@@ -1,8 +1,13 @@
 {
- "version": "0.83.0",
- "title": "Nova HUD: dock de centros e barra superior enxuta",
- "body": "A barra lateral saiu. No rodapé há 6 centros (A. Economia, B. Militar, C. Diplomacia, D. Governo, E. População, F. Mapa); Economia e Governo abrem atalhos. A barra superior mostra PIB, saldo, estabilidade e prestígio. As abas de construção só aparecem com uma província sua selecionada.",
+ "version": "0.83.1",
+ "title": "Centro de Economia em gaveta com abas",
+ "body": "A economia virou uma gaveta lateral com 8 abas: Geral, Orçamento, Produção, Mercado, Comércio, Trabalho, Investimentos e Infraestrutura. Mercado e Obras agora são abas dela. O botão A. Economia do rodapé abre a gaveta.",
  "history": [
+  {
+   "version": "0.83.0",
+   "title": "Nova HUD: dock de centros e barra superior enxuta",
+   "body": "A barra lateral saiu. No rodapé há 6 centros (A. Economia, B. Militar, C. Diplomacia, D. Governo, E. População, F. Mapa); Economia e Governo abrem atalhos. A barra superior mostra PIB, saldo, estabilidade e prestígio. As abas de construção só aparecem com uma província sua selecionada."
+  },
   {
    "version": "0.82.7",
    "title": "Centros administrativos na barra lateral",

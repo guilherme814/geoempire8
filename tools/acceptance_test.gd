@@ -732,6 +732,7 @@ func run_all() -> void:
 	_visual_a()
 	_centros_hud()
 	_dock_centros()
+	_centro_economia()
 
 
 ## Empréstimos, instrução das tropas, ajuda financeira e cooperação científica.
@@ -4062,3 +4063,18 @@ func _dock_centros() -> void:
 	check("hud: barra superior so mostra PIB, saldo, estabilidade e prestigio", h.contains("const HIDDEN_CHIPS") and h.contains("_add_chip(row, \"prest\"") and h.contains("_add_chip(row, \"gdp\""))
 	check("hud: abas de construcao so com provincia propria", h.contains("func _sync_build_row"))
 	check("hud: centros so navegam (sem escrita de estado)", not h.contains("Game.countries[Game.player_country].treasury ="))
+
+
+## Centro de Economia (gaveta com abas): so leitura e navegacao, reaproveita Orcamento, Mercado e Obras.
+func _centro_economia() -> void:
+	var h: String = FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	for t in ["geral", "orcamento", "producao", "mercado", "comercio", "trabalho", "invest", "infra"]:
+		check("economia: aba '%s' existe" % t, h.contains("[\"%s\", \"" % t))
+	for f in ["_eco_geral", "_eco_producao", "_eco_comercio", "_eco_trabalho", "_eco_invest", "_refresh_economy_budget"]:
+		check("economia: %s definida" % f, h.contains("func %s(" % f))
+	check("economia: Mercado e Obras viram abas do centro", h.contains("Mercado e Obras agora s"))
+	check("economia: janela do centro e a gaveta lateral", h.contains("func _make_eco_center") and h.contains("CENTRO DE ECONOMIA"))
+	check("economia: botoes de acao ainda usam submit_command", h.contains("Cmd.take_loan()") and h.contains("Game.submit_command(Cmd."))
+	var rep: Dictionary = root.get_node("EconomyManager").country_report(g, g.player_country)
+	for k in ["gdp_nominal", "gdp_real", "price_index", "primary_share_pct", "industry_share_pct", "production_primary", "production_industry_gross", "intermediate_inputs", "industry_value_added", "factory_count", "factory_net_profit", "factory_wages", "goods_output", "exports_value", "imports_value", "trade_balance", "employment_capacity_pct", "labor_force_estimate", "estimated_jobs", "standard_of_living_x10", "investment_flow"]:
+		check("economia: relatorio tem '%s' (usado nas abas)" % k, rep.has(k))

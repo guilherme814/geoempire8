@@ -78,6 +78,26 @@ def main(path, dry):
         print("%4d  %-34s -> %s" % (p["id"], old, nn))
         if not dry:
             p["name"] = nn
+    # Nomes repetidos dentro do mesmo pais (confunde o jogador e o painel): separa por Norte/Sul ou Oeste/Leste.
+    byname = collections.defaultdict(list)
+    for p in P:
+        byname[(p["owner"], p["name"])].append(p)
+    for (owner, name), g in byname.items():
+        if len(g) != 2:
+            continue
+        xs = [pos(p)[0] for p in g]
+        ys = [pos(p)[1] for p in g]
+        if max(xs) - min(xs) > 2.0 * (max(ys) - min(ys)):
+            first, second = sorted(g, key=lambda p: pos(p)[0]), ("Oeste", "Leste")
+        else:
+            first, second = sorted(g, key=lambda p: pos(p)[1]), ("Norte", "Sul")
+        for p, suf in zip(first, second):
+            nn = "%s %s" % (name, suf)
+            if nn in {q["name"] for q in P}:
+                continue
+            print("%4d  %-34s -> %s  (repetido no pais %d)" % (p["id"], name, nn, owner))
+            if not dry:
+                p["name"] = nn
     print("renomeadas:", len(final), "de", len(changes))
     if not dry:
         open(path, "w", encoding="utf-8").write(json.dumps(world, separators=(",", ":"), ensure_ascii=ascii_mode))

@@ -123,6 +123,7 @@ func set_zoom_level(z: float) -> void:
 	_bucket = b
 	zoom_level = pow(ZOOM_STEP, float(b))
 	_water.set_zoom(zoom_level)
+	_relief.set_zoom(zoom_level)
 	_front_fx.set_zoom(zoom_level)
 	queue_redraw()
 
@@ -678,6 +679,9 @@ func _draw_ocean_labels(z: float) -> void:
 		draw_string(UIKit.serif(), pos - Vector2(ts.x * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.62, 0.82, 0.92, 0.34))
 
 
+const LABEL_MAX_PX := 50
+
+
 ## Nomes curvos acompanhando o território. O texto é desenhado em pixels de tela (nítido em
 ## qualquer zoom); o tamanho é arredondado de 2 em 2 para não inflar o cache de glifos.
 func _draw_country_labels(z: float) -> void:
@@ -692,7 +696,7 @@ func _draw_country_labels(z: float) -> void:
 		var px := float(lb["fs"]) * z
 		if px < 8.0:
 			continue
-		var fade := clampf((px - 8.0) / 4.0, 0.0, 1.0) * zoom_fade
+		var fade := clampf((px - 7.0) / 3.0, 0.0, 1.0) * zoom_fade
 		if fade <= 0.01:
 			continue
 		var letters: Array = lb["letters"]
@@ -713,11 +717,11 @@ func _draw_country_labels(z: float) -> void:
 			continue
 		if fade > 0.35:
 			_country_label_rects.append_array(rects)
-		var fss := clampi(int(px * 0.5) * 2, 8, 48)
-		var k := px / float(fss) / z     # escala do glifo em unidades do mapa
+		# a letra tem teto na tela: países enormes ficam espaçados, sem cobrir o mapa
+		var fss := clampi(int(px * 0.5) * 2, 8, LABEL_MAX_PX)
+		var k := 1.0 / z     # glifo em pixels de tela, posição em unidades do mapa
 		var ol := maxi(2, int(fss * 0.14))
-		# nomes enormes ficam mais translúcidos para não esconder o mapa
-		var alpha := fade * lerpf(0.96, 0.70, clampf((px - 36.0) / 60.0, 0.0, 1.0))
+		var alpha := fade * 0.95
 		for l in letters:
 			draw_set_transform(l[1], l[2], Vector2(k, k))
 			var half := _font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fss).x * 0.5

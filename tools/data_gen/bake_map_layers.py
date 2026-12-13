@@ -24,7 +24,9 @@ ap.add_argument("--ne", required=True)
 a = ap.parse_args()
 
 world = json.load(open(os.path.join(ROOT, "data", "world.json"), encoding="utf-8"))
-W, H = world["map_size"]
+MW, MH = world["map_size"]
+TEX = 4096.0 / MW            # a textura e mais fina que o mapa (relevo nitido de perto)
+W, H = 4096, int(round(MH * TEX))
 pj = world["projection"]
 
 
@@ -38,12 +40,12 @@ K = W / (2 * np.pi)
 
 def project(lon, lat):
     lat = np.clip(lat, -85, 85)
-    return (np.asarray(lon) + 180.0) / 360.0 * W, (Y_TOP - miller(lat)) * K
+    return (np.asarray(lon) + 180.0) / 360.0 * MW, (Y_TOP - miller(lat)) * MW / (2 * np.pi)
 
 
 # --- relevo: reprojeta o raster equiretangular para Miller ---
 src = Image.open(a.sr).convert("L")
-src = src.resize((src.width // 2, src.height // 2), Image.LANCZOS)
+src = src.resize((src.width * 2 // 3, src.height * 2 // 3), Image.LANCZOS)
 s = np.asarray(src, dtype=np.float32)
 xs = (np.arange(W) + 0.5) / W * 360.0 - 180.0
 ys = (np.arange(H) + 0.5) / K
@@ -59,14 +61,15 @@ mask = Image.new("L", (W * SS, H * SS), 0)
 d = ImageDraw.Draw(mask)
 for p in world["provinces"]:
     pts = p["poly"]
-    d.polygon([(pts[i] * SS, pts[i + 1] * SS) for i in range(0, len(pts), 2)], fill=255, outline=255)
+    d.polygon([(pts[i] * TEX * SS, pts[i + 1] * TEX * SS) for i in range(0, len(pts), 2)], fill=255, outline=255)
 land = np.asarray(mask.resize((W, H), Image.BOX), dtype=np.float32) / 255.0
 solid = land > 0.5
 
 flat = float(np.median(shade[solid]))
-relief = np.clip(128.0 + (shade - flat) * 2.1, 0, 255)
+relief = np.clip(128.0 + (shade - flat) * 1.9, 0, 255)
+relief = ndi.gaussian_filter(relief, 0.7)
 relief[~ndi.binary_dilation(solid, iterations=2)] = 128.0
-COAST_RANGE = 48.0  # px do mundo ate "mar aberto"
+COAST_RANGE = 48.0 * TEX  # px do mundo ate "mar aberto"
 dist = np.clip(ndi.distance_transform_edt(~solid) / COAST_RANGE, 0, 1) * 255.0
 
 img = np.dstack([relief, dist, land * 255.0]).round().astype(np.uint8)
@@ -130,7 +133,8 @@ for f in json.load(open(os.path.join(a.ne, "ne_50m_lakes.geojson"), encoding="ut
             p = p[:-2]
         if len(p) < 6:
             continue
-        cx, cy = int(np.mean(p[0::2])) % W, min(H - 1, max(0, int(np.mean(p[1::2]))))
+        cx = int(np.mean(p[0::2]) * TEX) % W
+        cy = min(H - 1, max(0, int(np.mean(p[1::2]) * TEX)))
         if not solid[cy, cx]:
             continue  # ja e mar no mapa do jogo (ex.: Caspio)
         lakes.append({"r": int(pr.get("scalerank", 5)), "p": p})

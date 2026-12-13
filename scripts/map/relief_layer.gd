@@ -18,5 +18,9 @@ func setup(map_size: Vector2) -> void:
 		scale = map_size / texture.get_size()
 
 
+func set_zoom(z: float) -> void:
+	(material as ShaderMaterial).set_shader_parameter("zoom_fade", clampf(1.25 - 0.14 * z, 0.62, 1.0))
+
+
 func set_strength(v: float) -> void:
 	(material as ShaderMaterial).set_shader_parameter("strength", v)

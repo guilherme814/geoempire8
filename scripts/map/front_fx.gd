@@ -3,7 +3,7 @@ extends MeshInstance2D
 ## Linhas de frente animadas entre países em guerra. A animação é toda no shader; a malha só é
 ## refeita quando as fronteiras mudam ou o zoom muda de faixa.
 
-const WIDTH_PX := 6.0
+const WIDTH_PX := 9.0
 
 var _lines := PackedVector2Array()
 var _zoom := 1.0

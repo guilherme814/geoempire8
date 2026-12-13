@@ -1,8 +1,13 @@
 {
- "version": "0.84.0",
- "title": "Validação de dados na abertura; eventos e revoluções suspensos",
- "body": "Ao abrir, o jogo confere os arquivos, as províncias e os países, aplica correções seguras e registra avisos. Eventos e revoluções ficam suspensos por uma chave única. Nomes não são mais cortados na borda da tela, e a HUD bloqueia toques atrás dos painéis.",
+ "version": "0.85.0",
+ "title": "Mapa vivo: relevo real, oceano animado e nomes curvos",
+ "body": "Montanhas e planaltos onde existem de verdade, rios e lagos reais, oceano animado com ondas no litoral, cor de cada país acompanhando a fronteira, nomes curvos que seguem o formato do território e linhas de frente pulsando nas guerras.",
  "history": [
+  {
+   "version": "0.84.0",
+   "title": "Validação de dados na abertura; eventos e revoluções suspensos",
+   "body": "Ao abrir, o jogo confere os arquivos, as províncias e os países, aplica correções seguras e registra avisos. Eventos e revoluções ficam suspensos por uma chave única. Nomes não são mais cortados na borda da tela, e a HUD bloqueia toques atrás dos painéis."
+  },
   {
    "version": "0.83.4",
    "title": "Botão de menu de volta",

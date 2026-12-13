@@ -316,3 +316,9 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Nomes de país e de província desaparecem com fade antes de tocar a borda da tela.
 - HUD: barra superior e painel de exércitos com MOUSE_FILTER_STOP; aviso "nenhuma província elegível" não repete a cada toque; botões de ícone aparecem com texto no log.
 - Não feito do guia: cache de estimativas (testado e descartado na v0.80.5: 21% de reuso, mudava o hash), agrupamento de draw calls, painéis recolhíveis.
+
+## v0.85.0 — Mapa vivo com geografia real
+- `tools/data_gen/bake_map_layers.py` gera `assets/map/terrain.png` (relevo, distância à costa, terra) e `data/rivers.json` a partir do Natural Earth (domínio público).
+- Camadas novas: `ocean_layer.gd` (shader animado), `relief_layer.gd` (relevo real), `water_layer.gd` (rios/lagos), `border_band.gd`, `country_labels.gd` (nomes curvos) e `front_fx.gd` (frente pulsante). Só desenho: sem mudança em simulação, hash ou save.
+- Fotos do mapa e teste de aceitação sem publicar APK: `.github/workflows/map-preview.yml` (push na branch `mapa-vivo`); as fotos vão para a branch `mapa-fotos`.
+- Pendente: suavizar o serrilhado de costas e fronteiras (vem da geometria de `world.json`); medir FPS e memória no aparelho.

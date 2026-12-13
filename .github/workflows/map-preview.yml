@@ -22,6 +22,20 @@ jobs:
         use-dotnet: false
         include-templates: false
 
+    - name: Teste de aceitacao (nao publica APK)
+      run: |
+        godot --headless --path . --import || true
+        timeout 540 godot --headless --path . --script tools/acceptance_test.gd 2>&1 | tee acceptance.log || true
+        if grep -E "^FAIL|SCRIPT ERROR|Parse Error" acceptance.log || ! grep -q "^RESULT:" acceptance.log; then
+          echo "::error::Teste de aceitacao falhou (veja o log acima)"
+          exit 1
+        fi
+
+    - name: Smoke test da cena principal
+      run: |
+        timeout 120 godot --headless --path . --quit-after 120 2>&1 | tee smoke.log || true
+        if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|SHADER ERROR" smoke.log; then exit 1; fi
+
     - name: Ferramentas de tela virtual
       run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri
 

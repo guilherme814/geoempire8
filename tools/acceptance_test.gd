@@ -4174,7 +4174,7 @@ func _boot_dados() -> void:
 	p0.bounds = Rect2(0, 0, 10, 10)
 	p0.center = Vector2(3, 3)
 	p0.label_pos = Vector2(500, 500)
-	p0.neighbors = [9]
+	p0.neighbors.append(9)
 	var p1 = PV.new()
 	p1.id = 5
 	var bad: Dictionary = BC.check_world([p0, p1], [c0, c1])

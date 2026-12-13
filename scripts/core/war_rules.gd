@@ -406,4 +406,4 @@ static func set_mobilized(g: Node, cid: int, on: bool) -> void:
 
 ## Sem citar o autoload pelo nome: este arquivo também compila no teste headless (--script).
 static func _events(g: Node) -> Node:
-	return g.get_node("/root/Events")
+	return g.get_parent().get_node("Events")   # caminho relativo: no teste a árvore ainda não está ativa

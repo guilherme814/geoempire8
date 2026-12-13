@@ -49,6 +49,7 @@ func _run() -> void:
 		root.get_texture().get_image().save_png(out.path_join("%s.png" % s[0]))
 		print("SHOT ", s[0])
 	await _war_shots(g, view, overlay, cam, out)
+	await _hud_shots(g, view, out)
 	quit()
 
 
@@ -140,6 +141,37 @@ func _war_shots(g: Node, view: Node2D, overlay: Node2D, cam: Camera2D, out: Stri
 	dev._show_battles()
 	await _save(out, "11_ferramentas")
 	layer.queue_free()
+
+
+## Interface real sobre a guerra: painel do exército, cartão da província ocupada e central de guerra.
+func _hud_shots(g: Node, view: Node2D, out: String) -> void:
+	var events := root.get_node("Events")
+	var hud: CanvasLayer = load("res://scripts/ui/hud.gd").new()
+	hud.name = "HUD"
+	hud.map_view = view
+	root.add_child(hud)
+	for i in 5:
+		await process_frame
+	var mine := -1
+	for a in g.armies.values():
+		if a.owner_id == g.player_country:
+			mine = a.id
+			break
+	events.army_selected.emit(mine)
+	var occ: Array = g.occupied.keys()
+	occ.sort()
+	if not occ.is_empty():
+		events.province_selected.emit(int(occ[0]))
+	await _save(out, "12_painel_exercito")
+	events.army_selected.emit(-1)
+	hud._toggle_window("war")
+	hud._war_hub._tabs.current = 1
+	hud._war_hub.refresh()
+	await _save(out, "13_central_de_guerra")
+	hud._toggle_window("war")
+	hud._toggle_window("dev")
+	await _save(out, "14_ferramentas_no_menu")
+	print("HUD OK")
 
 
 ## Primeiro par de vizinhos europeus, só para mostrar a linha de frente.

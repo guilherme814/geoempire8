@@ -52,6 +52,9 @@ jobs:
         mkdir -p shots
         timeout 600 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x720 \
           --script tools/map_shot.gd -- out="$GITHUB_WORKSPACE/shots" 2>&1 | tee shots/log.txt || true
+        if grep -E "SCRIPT ERROR|Parse Error|SHADER ERROR" shots/log.txt || ! grep -q "HUD OK" shots/log.txt; then
+          echo "::error::Erro na interface ou nas fotos"; touch shots/ERRO
+        fi
 
     - name: Publicar na branch mapa-fotos
       run: |
@@ -62,3 +65,6 @@ jobs:
         git add -A
         git commit -qm "Fotos do mapa de $GITHUB_SHA"
         git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mapa-fotos
+
+    - name: Falhar se a interface deu erro
+      run: test ! -f shots/ERRO

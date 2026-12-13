@@ -184,6 +184,11 @@ static func think(g: Node, c, force_doc: String = "") -> void:
 		var mine: int = int(own_regs.get(a.province_id, a.regiments))
 		var eh: int = int(enemy_regs.get(a.province_id, 0))
 		var ring: int = ring_threat(g, a.province_id, enemy_regs)
+		# postura: decide como o exército luta/marcha a partir da situação
+		var want := choose_posture(g, a, c, mine, eh, ring)
+		if want != a.posture:
+			a.posture = want
+			a.dug = 0
 		# 1) autopreservação
 		if should_retreat(mine, eh, ring, a.supply, doc):
 			var fb := _fallback(g, a, c, own_regs, enemy_regs)
@@ -212,6 +217,17 @@ static func think(g: Node, c, force_doc: String = "") -> void:
 			g.ai_notes[a.id] = "Sem teatro de operações"
 			continue
 		_execute_mission(g, a, c, th, enemy_regs, mine, doc)
+
+
+static func choose_posture(g: Node, a, c, mine: int, eh: int, ring: int) -> int:
+	var h: int = g.provinces[a.province_id].holder()
+	if h >= 0 and h != c.id and g.at_war(c.id, h):
+		return WarRules.P_SIEGE
+	if eh > 0 or ring > mine:
+		return WarRules.P_ENTRENCH
+	if ring == 0:
+		return WarRules.P_ADVANCE
+	return WarRules.P_NORMAL
 
 
 static func _execute_mission(g: Node, a, c, th: Dictionary, enemy_regs: Dictionary, mine: int, doc: Dictionary) -> void:
@@ -264,7 +280,8 @@ static func _invader(g: Node, a, c, enemy_regs: Dictionary, mine: int, doc: Dict
 	var keys: Array = enemy_regs.keys()
 	keys.sort()
 	for pid in keys:
-		if g.provinces[int(pid)].owner_id != c.id:
+		var ip = g.provinces[int(pid)]
+		if ip.owner_id != c.id and ip.holder() != c.id:
 			continue
 		if int(enemy_regs[pid]) * 100 > mine * 100 * 100 / int(doc["attack"]):
 			continue
@@ -272,6 +289,14 @@ static func _invader(g: Node, a, c, enemy_regs: Dictionary, mine: int, doc: Dict
 		if d < best_d:
 			best_d = d
 			best = int(pid)
+	if best >= 0:
+		return best
+	# retomar terra própria ocupada e vazia
+	for p in g.provinces_occupied_of(c.id):
+		var d2: float = origin.distance_squared_to(p.center)
+		if int(enemy_regs.get(p.id, 0)) == 0 and p.id != a.province_id and d2 < best_d:
+			best_d = d2
+			best = p.id
 	return best
 
 
@@ -279,7 +304,7 @@ static func best_target(g: Node, a, c, enemies: Array, enemy_regs: Dictionary, m
 	var origin: Vector2 = g.provinces[a.province_id].center
 	var cands: Array = []
 	for p in g.provinces:
-		if enemies.has(p.owner_id):
+		if enemies.has(p.holder()):
 			var garr: int = int(enemy_regs.get(p.id, 0))
 			if garr * 100 > mine * int(doc["garrison"]):
 				continue

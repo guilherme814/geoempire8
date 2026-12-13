@@ -7,9 +7,9 @@ extends Node2D
 ## A malha é uma única ArrayMesh (todas as províncias, triangulação feita uma vez em
 ## Province.from_dict), então zoom e pan não custam CPU.
 
-enum Mode { POLITICAL, TERRAIN, POPULATION, RESOURCE, UNREST, CULTURE, FAITH, WAR, ATLAS }
+enum Mode { POLITICAL, TERRAIN, POPULATION, RESOURCE, UNREST, CULTURE, FAITH, WAR, ATLAS, SUPPLY }
 
-const MODE_NAMES: Array[String] = ["Político", "Terreno", "População", "Recursos", "Revolta", "Cultura", "Religião", "Guerra", "Atlas diplomático"]
+const MODE_NAMES: Array[String] = ["Político", "Terreno", "População", "Recursos", "Revolta", "Cultura", "Religião", "Guerra", "Atlas diplomático", "Teatros e Suprimentos"]
 const GRID_SIZE := 100.0
 const UNOWNED_COLOR := Color(0.86, 0.80, 0.64)  # pergaminho: terra sem dono
 const ZOOM_STEP := 1.35   # o zoom é agrupado em faixas deste fator para redesenhar pouco
@@ -45,6 +45,7 @@ var _ocean: OceanLayer
 var _water: WaterLayer
 var _band: BorderBand
 var _front_fx: FrontFx
+var _occupation: OccupationLayer
 var _labels: Array = []          # geometria dos nomes curvos (CountryLabels)
 var _labels_dirty := true
 var _mesh_node: MeshInstance2D
@@ -78,6 +79,8 @@ func _ready() -> void:
 	_relief = ReliefLayer.new()
 	_relief.setup(Game.map_size)
 	add_child(_relief)
+	_occupation = OccupationLayer.new()
+	add_child(_occupation)
 	_water = WaterLayer.new()
 	add_child(_water)
 	_front_fx = FrontFx.new()
@@ -126,6 +129,7 @@ func set_zoom_level(z: float) -> void:
 	_water.set_zoom(zoom_level)
 	_relief.set_zoom(zoom_level)
 	_front_fx.set_zoom(zoom_level)
+	_occupation.set_zoom(zoom_level)
 	queue_redraw()
 
 
@@ -219,7 +223,7 @@ func _on_gfx_changed() -> void:
 func _on_month_changed(_date: Dictionary) -> void:
 	if mode == Mode.POPULATION:
 		_recolor()
-	elif mode == Mode.WAR or mode == Mode.ATLAS:
+	elif mode == Mode.WAR or mode == Mode.ATLAS or mode == Mode.SUPPLY:
 		_recolor()
 	elif mode == Mode.CULTURE or mode == Mode.FAITH:
 		var cs := _calc_cult_sig()
@@ -351,12 +355,15 @@ func _rebuild_borders() -> void:
 				continue
 			var a := p.shape[i]
 			var b := p.shape[(i + 1) % n]
+			# a frente segue quem segura o terreno, não o dono legal
+			var h0: int = p.holder()
+			var h1: int = Game.provinces[nb].holder()
+			if h0 >= 0 and h1 >= 0 and h0 != h1 and Game.at_war(h0, h1):
+				_front_lines.append(a)
+				_front_lines.append(b)
 			if Game.provinces[nb].owner_id != p.owner_id:
 				_country_lines.append(a)
 				_country_lines.append(b)
-				if p.owner_id >= 0 and Game.provinces[nb].owner_id >= 0 and Game.at_war(p.owner_id, Game.provinces[nb].owner_id):
-					_front_lines.append(a)
-					_front_lines.append(b)
 			else:
 				_prov_lines.append(a)
 				_prov_lines.append(b)
@@ -371,6 +378,8 @@ func _recolor() -> void:
 		_war_roles = WarData.war_map(Game, Game.player_country)
 	elif mode == Mode.ATLAS:
 		_atlas = DiplomacyData.atlas_map(Game, Game.player_country, atlas_kind)
+	if mode == Mode.SUPPLY:
+		_supply_map = Game.supply_map(Game.player_country)
 	_max_pop = 1
 	for p in Game.provinces:
 		_max_pop = maxi(_max_pop, p.population)
@@ -386,6 +395,7 @@ const WAR_COLORS := {
 }
 var _war_roles: Dictionary = {}
 var atlas_kind := 0
+var _supply_map: Dictionary = {}
 var _atlas: Dictionary = {}
 const ATLAS_COLORS := {
 	"me": Color(0.20, 0.52, 0.85), "ally": Color(0.30, 0.78, 0.45), "war": Color(0.82, 0.18, 0.16),
@@ -413,6 +423,16 @@ func _province_color(p: Province) -> Color:
 		if rl == "gradient":
 			return DiplomacyData.atlas_gradient(atlas_kind, float(info["t"])).darkened(shade)
 		return (ATLAS_COLORS.get(rl, ATLAS_COLORS["none"]) as Color).darkened(shade)
+	if mode == Mode.SUPPLY:
+		var me := Game.player_country
+		if _supply_map.has(p.id):
+			var v: int = _supply_map[p.id]
+			var sc := Color(0.26, 0.62, 0.32) if v >= 75 else (Color(0.90, 0.70, 0.18) if v >= 35 else Color(0.78, 0.22, 0.16))
+			return sc.darkened(shade)
+		var h: int = p.holder()
+		if h == me or (h >= 0 and Game.at_war(me, h)):
+			return Color(0.45, 0.10, 0.09).darkened(shade)      # zona de atrito: sem linha de suprimento
+		return Color(0.17, 0.20, 0.24).darkened(shade)
 	if mode == Mode.WAR:
 		var role: String = str(_war_roles.get(p.id, ""))
 		if role == "":
@@ -593,7 +613,13 @@ func _draw_province_labels(z: float) -> void:
 	var placed: Array[Rect2] = []
 	var inv := 1.0 / z
 	var n := 0
+	var fighting := {}
+	for a in Game.armies.values():
+		if a.bdays > 0:
+			fighting[a.province_id] = true
 	for p in cand:
+		if fighting.has(p.id) and not p.capital_city:
+			continue      # durante a batalha, o nome menor sai da frente
 		var fit: Dictionary = fit_label(p.name, p.label_w * z * 0.82, PROV_LABEL_PX, PROV_LABEL_MIN_PX)
 		if fit.is_empty():
 			continue
@@ -686,10 +712,16 @@ const LABEL_MAX_PX := 50
 
 ## Nomes curvos acompanhando o território. O texto é desenhado em pixels de tela (nítido em
 ## qualquer zoom); o tamanho é arredondado de 2 em 2 para não inflar o cache de glifos.
-func _draw_country_labels(z: float) -> void:
+## Geometria dos nomes curvos (usada também para afastar os marcadores de exército).
+func country_label_geometry() -> Array:
 	if _labels_dirty:
 		_labels_dirty = false
 		_labels = CountryLabels.build(_font)
+	return _labels
+
+
+func _draw_country_labels(z: float) -> void:
+	country_label_geometry()
 	var view: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
 	var zoom_fade := clampf((3.6 - z) / 0.8, 0.0, 1.0)
 	for lb in _labels:

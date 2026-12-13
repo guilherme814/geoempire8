@@ -81,6 +81,7 @@ var interest: int = 2              # juros mensais sobre a dívida (%, B9)
 var inflation: int = 0             # inflação acumulada (pontos, B9)
 var spy_cd: int = 0             # meses até a próxima operação de espionagem
 var drill: int = 0            # instrução das tropas: 0 recrutas, 1 regulares, 2 elite
+var mob: int = 0              # regimentos mobilizados (reservas) em armas
 var ships: int = 0            # frota (capacidade de comércio marítimo e bloqueio)
 
 # Derivados (recalculados por Game._refresh_country_geometry)

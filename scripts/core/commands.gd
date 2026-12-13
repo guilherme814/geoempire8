@@ -33,6 +33,9 @@ const EMBARGO := "embargo"
 const LIFT_EMBARGO := "lift_embargo"
 const DECLARE_WAR := "declare_war"
 const MAKE_PEACE := "make_peace"
+const SET_POSTURE := "set_posture"
+const MOBILIZE := "mobilize"
+const DEV := "dev"
 const RELEASE_VASSAL := "release_vassal"
 const ANNEX_VASSAL := "annex_vassal"
 const ACCEPT_PEACE := "accept_peace"
@@ -184,8 +187,8 @@ static func set_tax(country: int, pct: int) -> Dictionary:
 
 
 ## Recruta 1 regimento na província (custa ouro + mão de obra; treina por alguns dias).
-static func recruit(province: int) -> Dictionary:
-	return {"type": RECRUIT, "province": province}
+static func recruit(province: int, arm: int = 0) -> Dictionary:
+	return {"type": RECRUIT, "province": province, "arm": arm}
 
 
 ## kind: "workshop" (+25% produção por nível) ou "barracks" (+1% mão de obra por nível).
@@ -231,6 +234,25 @@ static func declare_war(target: int) -> Dictionary:
 ## "vassal" ou "annex" (cada um exige uma pontuação de guerra mínima, ver Game.war_score).
 static func make_peace(target: int, term: String = "white") -> Dictionary:
 	return {"type": MAKE_PEACE, "target": target, "term": term}
+
+
+static func cede_peace(target: int, pids: Array) -> Dictionary:
+	return {"type": MAKE_PEACE, "target": target, "term": "cede", "pids": pids}
+
+
+static func set_posture(army: int, posture: int) -> Dictionary:
+	return {"type": SET_POSTURE, "army": army, "posture": posture}
+
+
+static func mobilize(on: bool) -> Dictionary:
+	return {"type": MOBILIZE, "on": on}
+
+
+## Ferramentas de desenvolvimento (sandbox e editor). Recusadas no jogo online.
+static func dev(op: String, args: Dictionary = {}) -> Dictionary:
+	var d := {"type": DEV, "op": op}
+	d.merge(args)
+	return d
 
 
 static func release_vassal(target: int) -> Dictionary:

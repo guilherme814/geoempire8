@@ -39,7 +39,15 @@ static func war_rows(g: Object, me: int) -> Array:
 				sieges_by_me += 1
 			elif by == e and owner == me:
 				sieges_vs_me += 1
+		var goal := -1
+		var att := -1
+		var wi: int = g._war_index(me, e)
+		if wi >= 0:
+			goal = int(g.wars[wi].get("goal", -1))
+			att = int(g.wars[wi].get("att", -1))
 		out.append({
+			"goal_name": str(g.provinces[goal].name) if goal >= 0 else "", "goal_mine": att == me,
+			"exh_me": WarRules.exhaustion(g, me, e), "exh_them": WarRules.exhaustion(g, e, me),
 			"enemy": e, "name": str(g.countries[e].name), "days": int(g.war_days(me, e)),
 			"score_me": int(g.war_score(me, e)), "score_them": int(g.war_score(e, me)),
 			"can_peace": bool(g.can_make_peace(me, e)),

@@ -11,6 +11,7 @@ var selected_province: int = -1
 var selected_army: int = -1
 var selected_fleet: int = -1
 var zoom_level: float = 1.0
+var group_order := false     # marchar leva junto os exércitos vizinhos (planejador de frente)
 
 var _font: Font
 
@@ -51,6 +52,21 @@ func set_zoom_level(z: float) -> void:
 func _on_day_changed(_date: Dictionary) -> void:
 	if not Game.armies.is_empty() or not Game.fleets.is_empty():
 		queue_redraw()
+
+
+var _blink := 0.0
+
+
+## Pulso do ícone de choque: só anima enquanto houver batalha na tela.
+func _process(dt: float) -> void:
+	_blink += dt
+	if _blink < 0.1:
+		return
+	_blink = 0.0
+	for a in Game.armies.values():
+		if a.bdays > 0 and _show_owner(a.owner_id):
+			queue_redraw()
+			return
 
 
 func _on_army_event(_aid: int) -> void:
@@ -139,6 +155,30 @@ func _draw_army_flair(r: Rect2, col: Color, regs: int, z: float) -> void:
 		draw_line(top + Vector2(sx - 3.5 * u, -1.3 * u), top + Vector2(sx + 3.5 * u, -1.3 * u), Color(0, 0, 0, 0.25), 0.8 / z)
 
 
+## Barra de moral, postura e ícone de choque pulsante no selo do exército.
+func _draw_war_badge(a: Army, r: Rect2, z: float) -> void:
+	var at_war := not Game.wars_of(a.owner_id).is_empty()
+	if not at_war and a.morale >= 100:
+		return
+	var bar := Rect2(Vector2(r.position.x, r.end.y + 1.5 / z), Vector2(r.size.x, 3.5 / z))
+	draw_rect(bar.grow(0.8 / z), Color(0, 0, 0, 0.8))
+	var m := clampf(float(a.morale) / 100.0, 0.0, 1.0)
+	var col := Color(0.35, 0.85, 0.40) if m >= 0.6 else (Color(0.95, 0.75, 0.20) if m >= 0.3 else Color(0.90, 0.22, 0.16))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * m, bar.size.y)), col)
+	if a.posture != WarRules.P_NORMAL and z >= 1.6:
+		var tag: String = ["", "»", "▣", "◎", "?"][a.posture]
+		var ps := maxi(8, int(12.0 / z))
+		draw_string_outline(_font, Vector2(r.end.x + 2.0 / z, r.end.y), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ps, 3, Color(0, 0, 0, 0.9))
+		draw_string(_font, Vector2(r.end.x + 2.0 / z, r.end.y), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ps, Color(1, 0.9, 0.5))
+	if a.bdays > 0:
+		var pulse := 1.0 + 0.25 * sin(float(Time.get_ticks_msec()) * 0.008)
+		var c := Vector2(r.get_center().x, r.position.y - 24.0 / z)
+		var s := 7.0 * pulse / z
+		draw_circle(c, s * 1.35, Color(0.55, 0.05, 0.03, 0.9))
+		for dx in [-1.0, 1.0]:
+			draw_line(c + Vector2(-s * dx, -s) * 0.75, c + Vector2(s * dx, s) * 0.75, Color(1, 0.93, 0.75), 2.0 / z)
+
+
 ## De longe, só mostra o que importa (seus exércitos/frotas e os de países em guerra com você).
 func _show_owner(owner: int) -> bool:
 	if zoom_level >= 2.0:
@@ -147,23 +187,25 @@ func _show_owner(owner: int) -> bool:
 
 
 ## Posições dos marcadores: exércitos na mesma província ficam lado a lado.
-## Só visual: se o marcador cairia em cima do nome do país, empurra para baixo do rótulo.
+## Só visual: se o marcador cairia em cima de uma letra do nome curvo do país, desce para baixo dela.
 ## O mesmo retângulo vale para o desenho e para o toque, então nada fica fora de lugar.
-func _clear_of_country_label(center: Vector2, owner: int, w: float, h: float, z: float) -> Vector2:
-	if owner < 0 or owner >= Game.countries.size():
+func _clear_of_country_label(center: Vector2, _owner: int, w: float, h: float, z: float) -> Vector2:
+	var view := get_parent() as MapView
+	if view == null or z > 3.6:
 		return center
-	var c: Country = Game.countries[owner]
-	if not c.is_alive():
-		return center
-	var fs := float(mini(c.label_size, int(40.0 / z)))
-	if fs * z < 9.0 or z > 2.4:
-		return center      # rótulo não aparece neste zoom
-	var half_w := maxf(float(c.name.length()) * fs * 0.32, fs) + w * 0.5
-	var half_h := fs * 0.6 + h * 0.5
-	var d := center - c.label_pos
-	if absf(d.x) >= half_w or absf(d.y) >= half_h:
-		return center
-	return Vector2(center.x, c.label_pos.y + fs * 0.9 + h * 0.5)
+	for lb in view.country_label_geometry():
+		var fs := float(lb["fs"])
+		if fs * z < 8.0 or not (lb["box"] as Rect2).grow(maxf(w, h)).has_point(center):
+			continue
+		var half := minf(fs, float(MapView.LABEL_MAX_PX) / z) * 0.55
+		var low := -1.0e9
+		for l in lb["letters"]:
+			var d: Vector2 = center - (l[1] as Vector2)
+			if absf(d.x) < half + w * 0.5 and absf(d.y) < half + h * 0.5:
+				low = maxf(low, (l[1] as Vector2).y)
+		if low > -1.0e9:
+			return Vector2(center.x, low + half + h * 0.5 + 2.0 / z)
+	return center
 
 
 func _layout() -> Array:
@@ -256,6 +298,19 @@ func _draw() -> void:
 		draw_string_outline(_font, fpos, feta, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, int(13.0 / z)), 3, Color(0, 0, 0, 0.8))
 		draw_string(_font, fpos, feta, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, int(13.0 / z)), Color(0.85, 0.95, 1))
 
+	# Planejador de frente: setas de avanço dos seus outros exércitos em guerra
+	if not Game.wars_of(Game.player_country).is_empty():
+		for a2 in Game.armies.values():
+			if a2.owner_id != Game.player_country or not a2.is_moving() or a2.id == selected_army:
+				continue
+			var from2: Vector2 = Game.provinces[a2.province_id].center
+			var to2: Vector2 = Game.provinces[a2.path.back()].center
+			var d2 := (to2 - from2).normalized()
+			var n2 := Vector2(-d2.y, d2.x) * 6.0 / z
+			var col2 := Color(0.98, 0.80, 0.25, 0.75)
+			draw_line(from2, to2 - d2 * 8.0 / z, col2, 3.0 / z, true)
+			draw_colored_polygon(PackedVector2Array([to2, to2 - d2 * 12.0 / z + n2, to2 - d2 * 12.0 / z - n2]), col2)
+
 	var sel: Army = Game.armies.get(selected_army)
 	if sel != null and sel.is_moving():
 		var pts := PackedVector2Array()
@@ -292,6 +347,7 @@ func _draw() -> void:
 		var tp := Vector2(r.position.x, r.position.y + (r.size.y + ts.y * 0.7) * 0.5)
 		draw_string_outline(_font, tp, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, 4, Color(0, 0, 0, 0.9))
 		draw_string(_font, tp, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color.WHITE)
+		_draw_war_badge(a, r, z)
 
 	# Frotas
 	for m in _fleet_layout():

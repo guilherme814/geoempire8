@@ -9,6 +9,12 @@ var province_id: int = 0          # província onde está (ou de onde partiu)
 var regiments: int = 0
 var path: Array[int] = []         # próximas províncias, sem incluir a atual
 var move_left: int = 0            # dias até chegar a path[0]
+var morale: int = 100            # 0..100
+var posture: int = 0             # WarRules.P_*
+var dug: int = 0                 # dias entrincheirado
+var cav: int = 0                 # regimentos de cavalaria (dentro de regiments)
+var art: int = 0                 # regimentos de artilharia (idem)
+var bdays: int = 0               # dias seguidos em batalha (fase do combate)
 var supply: int = 100             # abastecimento (0..100), recalculado a cada 5 dias
 
 
@@ -24,7 +30,7 @@ func to_dict() -> Dictionary:
 	var pth: Array = []
 	for v in path:
 		pth.append(v)
-	return {"id": id, "owner": owner_id, "prov": province_id, "regs": regiments, "path": pth, "left": move_left, "sup": supply}
+	return {"id": id, "owner": owner_id, "prov": province_id, "regs": regiments, "path": pth, "left": move_left, "sup": supply, "mor": morale, "pos": posture, "dug": dug, "cav": cav, "art": art, "bd": bdays}
 
 
 static func from_dict(d: Dictionary) -> Army:
@@ -35,6 +41,12 @@ static func from_dict(d: Dictionary) -> Army:
 	a.regiments = int(d["regs"])
 	a.move_left = int(d.get("left", 0))
 	a.supply = int(d.get("sup", 100))
+	a.morale = int(d.get("mor", 100))
+	a.posture = int(d.get("pos", 0))
+	a.dug = int(d.get("dug", 0))
+	a.cav = int(d.get("cav", 0))
+	a.art = int(d.get("art", 0))
+	a.bdays = int(d.get("bd", 0))
 	var raw: Array = d.get("path", [])
 	for v in raw:
 		a.path.append(int(v))

@@ -316,7 +316,15 @@ func _on_map_tapped(world_pos: Vector2) -> void:
 			Events.army_selected.emit(-1)      # tocar na própria província desmarca
 			Events.province_selected.emit(pid)
 			return
-		Game.submit_command(Cmd.move_army(sel.id, pid))
+		var group: Array = [sel.id]
+		if overlay.group_order:
+			var near: Array = Game.provinces[sel.province_id].neighbors
+			for other in Game.armies.values():
+				if other.id != sel.id and other.owner_id == sel.owner_id and (other.province_id == sel.province_id or near.has(other.province_id)):
+					group.append(other.id)
+			group.sort()
+		for gid in group:
+			Game.submit_command(Cmd.move_army(gid, pid))
 		Events.province_selected.emit(pid)
 		return
 

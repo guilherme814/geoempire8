@@ -35,15 +35,20 @@ static func build(g: Node, c, doc: Dictionary, enemy_regs: Dictionary) -> Array:
 static func _theater_against(g: Node, c, e: int, doc: Dictionary, enemy_regs: Dictionary) -> Dictionary:
 	var mine_front: Array = []
 	var foe_front := {}
+	var held: Array = []
 	for pid in c.province_ids:
+		if g.provinces[pid].holder() == c.id:
+			held.append(int(pid))
+	held.append_array(WarRules.occupied_by(g, c.id))
+	for pid in held:
 		var p = g.provinces[pid]
 		var touches := false
 		for q in p.neighbors:
-			if g.provinces[int(q)].owner_id == e:
+			if g.provinces[int(q)].holder() == e:
 				touches = true
 				foe_front[int(q)] = true
 		for q in p.sea_links:
-			if g.provinces[int(q)].owner_id == e:
+			if g.provinces[int(q)].holder() == e:
 				touches = true
 				foe_front[int(q)] = true
 		if touches:
@@ -79,6 +84,7 @@ static func _theater_against(g: Node, c, e: int, doc: Dictionary, enemy_regs: Di
 		var s: int = AiWar.province_value(g, g.provinces[int(q)], c) * int(doc["vm"]) / 100 - garr * int(doc["gc"])
 		if int(g.countries[e].stability) < 40:
 			s += int(doc["weak"])
+		s += _shared_bonus(g, c, e, int(q))
 		if s > obj_s:
 			obj_s = s
 			obj = int(q)
@@ -95,6 +101,27 @@ static func _theater_against(g: Node, c, e: int, doc: Dictionary, enemy_regs: Di
 		"priority": prio, "needed_def": need_def, "needed_off": need_off, "assigned": 0, "supply": 100,
 		"plan": "hold", "armies": [], "capital_exposed": capital_exposed, "why": "", "conditions": [],
 	}
+
+
+## Coordenação: mira o mesmo ponto que os aliados contra o mesmo inimigo, e o objetivo da guerra.
+static func _shared_bonus(g: Node, c, e: int, q: int) -> int:
+	var bonus := 0
+	var i: int = g._war_index(c.id, e)
+	if i >= 0 and int(g.wars[i].get("att", -1)) == c.id and int(g.wars[i].get("goal", -1)) == q:
+		bonus += 80
+	# exércitos aliados já marchando para (ou ao lado de) o mesmo ponto
+	var near: Array = g.provinces[q].neighbors
+	var ids: Array = g.armies.keys()
+	ids.sort()
+	for id in ids:
+		var al = g.armies[id]
+		if al.owner_id == c.id or not WarRules.friendly(g, c.id, al.owner_id) or not g.at_war(al.owner_id, e):
+			continue
+		var to: int = al.path.back() if al.is_moving() else al.province_id
+		if to == q or near.has(to):
+			bonus += 60
+			break
+	return bonus
 
 
 ## Atribui exércitos aos teatros e define o plano de cada um.

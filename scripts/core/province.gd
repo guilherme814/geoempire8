@@ -217,6 +217,9 @@ var terrain: String = "plains"
 var resource_type: String = "grain"
 var coastal: bool = false
 var population: int = 0
+var ctrl: int = -1            # ocupante militar (-1 = o próprio dono)
+var occ: int = 0              # controle do ocupante 0..100
+var integ: int = 100          # integração após anexação 0..100
 var core_owner: int = -1                          # dono no início (para marcar território conquistado)
 var culture: int = 0                              # cultura da população (índice em Cultures) (B22)
 var religion: int = 0                             # religião da população (B22)
@@ -350,6 +353,11 @@ func price_of(good: String) -> int:
 	if owner_id >= 0 and owner_id < country_prices.size():
 		return int(country_prices[owner_id].get(good, 100))
 	return 100
+
+
+## Quem controla o terreno agora (o dono legal continua em owner_id).
+func holder() -> int:
+	return ctrl if ctrl >= 0 else owner_id
 
 
 ## Unidades do recurso produzidas por mês: população x terreno, com bônus de oficina.

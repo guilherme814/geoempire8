@@ -63,6 +63,12 @@ func _armies_tab(me: int) -> void:
 			Game.submit_command(Cmd.set_auto_front(not Game.countries[Game.player_country].auto_front))
 			refresh())
 		_content.add_child(af)
+	if c.mob > 0 or not Game.wars_of(me).is_empty():
+		var mob := UIKit.button("Desmobilizar reservas (%d regimentos)" % c.mob if c.mob > 0 else "Mobilizar reservas (+%d reg., %s/mês cada)" % [WarRules.mobilize_size(Game, me), Money.fmt(Game.MOB_UPKEEP)], Vector2(0, 46))
+		mob.pressed.connect(func():
+			Game.submit_command(Cmd.mobilize(Game.countries[Game.player_country].mob == 0))
+			refresh())
+		_content.add_child(mob)
 	if rows.is_empty():
 		_content.add_child(StatusCard.note("Você não tem exércitos. Recrute regimentos pelo cartão de uma província sua (botão Recrutar)."))
 		return
@@ -147,6 +153,9 @@ func _wars_tab(me: int) -> void:
 		col.add_child(UIKit.bar(float(r["score_me"]), 100.0, UIKit.POS, 14.0))
 		col.add_child(UIKit.kv_row("Regimentos", "você %d  x  %d %s" % [int(r["my_regs"]), int(r["enemy_regs"]), str(r["name"])], UIKit.TEXT, 16))
 		col.add_child(UIKit.kv_row("Cercos", "seus: %d · contra você: %d" % [int(r["sieges_by_me"]), int(r["sieges_vs_me"])], UIKit.TEXT, 16))
+		if str(r["goal_name"]) != "":
+			col.add_child(UIKit.kv_row("Objetivo da guerra", "%s (%s)" % [str(r["goal_name"]), "seu" if bool(r["goal_mine"]) else "do inimigo"], UIKit.TEXT, 16))
+		col.add_child(UIKit.kv_row("Exaustão de guerra", "você %d  x  %d %s" % [int(r["exh_me"]), int(r["exh_them"]), str(r["name"])], UIKit.NEG if int(r["exh_me"]) >= 60 else UIKit.TEXT, 16))
 		var taken := WarData.taken_names(Game, me, e)
 		if not (taken["me"] as Array).is_empty():
 			col.add_child(StatusCard.note("Tomadas por você (%d): %s" % [(taken["me"] as Array).size(), ", ".join(PackedStringArray(taken["me"]))], UIKit.POS, 15))
@@ -168,7 +177,15 @@ func _wars_tab(me: int) -> void:
 		neg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		neg.pressed.connect(func(): open_diplomacy.emit(e))
 		brow.add_child(neg)
-	_content.add_child(StatusCard.note("O motor ainda não guarda o histórico de batalhas nem objetivos de guerra; por isso esta página mostra só placar, cercos e forças.", UIKit.TEXT_DIM, 14))
+		if not bool(r["civil"]):
+			var tre := UIKit.button("Escolher territórios", Vector2(0, 44))
+			tre.disabled = not bool(r["can_peace"])
+			tre.pressed.connect(func():
+				var t2 := TreatyPanel.new()
+				t2.enemy = e
+				get_tree().root.add_child(t2))
+			brow.add_child(tre)
+	_content.add_child(StatusCard.note("Conquista em guerra é ocupação: a província só muda de dono no tratado de paz. Segurar o objetivo rende pontos; a exaustão aproxima a paz.", UIKit.TEXT_DIM, 14))
 
 
 # ---------------------------------------------------------------- Logística

@@ -83,6 +83,7 @@ const MANPOWER_REGEN_PCT := 10   # % do máximo recuperado por mês
 # Guerra
 const WAR_MIN_DAYS := 30         # dias de guerra antes de poder pedir paz
 const SIEGE_DAYS := 10           # dias de ocupação até a província mudar de dono
+const MOB_UPKEEP := 6           # custo mensal por regimento mobilizado
 const BATTLE_LOSS_PCT := 25      # % do exército inimigo (arredondado p/ cima) perdido por dia de batalha
 
 # Alfabetização inicial (% por país em 1836, aproximada); o padrão é 10%
@@ -242,6 +243,10 @@ var sea_h: int = 0
 var sea_astar: AStarGrid2D = null
 var wars: Array = []             # [{a, b, days}] com a < b
 var sieges: Dictionary = {}      # província -> {by, days}
+var occupied: Dictionary = {}    # índice das províncias ocupadas (derivado de Province.ctrl)
+var battle_log: Array = []       # últimas batalhas (inspetor; fora do save e do hash)
+var dev_recording: Array = []    # [frame, comando] enquanto o replay grava (fora do save)
+var dev_is_recording: bool = false
 # Mercado mundial: preço (% do base) por recurso, demanda-base e população de referência.
 var local_price: Array = []        # por país: {bem -> % do preço-base}
 var gates: Array = []              # passagens estratégicas (data/sea_gates.json)
@@ -631,6 +636,8 @@ func load_world(path: String = WORLD_PATH) -> bool:
 	training.clear()
 	wars.clear()
 	sieges.clear()
+	occupied.clear()
+	battle_log.clear()
 	relations.clear()
 	alliances.clear()
 	truces.clear()
@@ -1018,6 +1025,8 @@ func submit_command(cmd: Dictionary) -> void:
 	if Net.is_online():
 		Net.send_command(cmd)
 	else:
+		if dev_is_recording:
+			dev_recording.append([frame, cmd.duplicate(true)])
 		apply_command(cmd)
 
 
@@ -1190,9 +1199,10 @@ func apply_command(cmd: Dictionary) -> void:
 
 	elif t == Cmd.RECRUIT:
 		var pid: int = int(cmd.get("province", -1))
-		if not can_recruit(pid, issuer):
+		var arm: int = clampi(int(cmd.get("arm", 0)), 0, 2)
+		if not can_recruit(pid, issuer, arm):
 			return
-		_do_recruit(pid, issuer)
+		_do_recruit(pid, issuer, arm)
 
 	elif t == Cmd.BUILD:
 		var pid: int = int(cmd.get("province", -1))
@@ -1332,7 +1342,7 @@ func apply_command(cmd: Dictionary) -> void:
 			if issuer == player_country:
 				Events.notice.emit("%s recusou esses termos (disposição a negociar: %s)." % [countries[target].name, AiDiplomacy.willingness(self, target, issuer)])
 			return
-		_apply_peace(issuer, target, term)
+		_apply_peace(issuer, target, term, cmd.get("pids", []))
 
 	elif t == Cmd.ACCEPT_PEACE:
 		var idx := _offer_index(int(cmd.get("from", -1)), issuer)
@@ -1496,6 +1506,26 @@ func apply_command(cmd: Dictionary) -> void:
 		relations[_pair(issuer, target)] = opinion(issuer, target) - 20
 		Events.war_changed.emit()
 
+	elif t == Cmd.SET_POSTURE:
+		var pa: Army = armies.get(int(cmd.get("army", -1)))
+		var pv: int = int(cmd.get("posture", 0))
+		if pa == null or pa.owner_id != issuer or pv < 0 or pv >= WarRules.POSTURE_NAMES.size():
+			return
+		if pa.posture != pv:
+			pa.posture = pv
+			pa.dug = 0
+			Events.army_changed.emit(pa.id)
+
+	elif t == Cmd.MOBILIZE:
+		if issuer < 0 or issuer >= countries.size():
+			return
+		WarRules.set_mobilized(self, issuer, bool(cmd.get("on", true)))
+
+	elif t == Cmd.DEV:
+		if not ALLOW_DEBUG_COMMANDS or lockstep:
+			return
+		_apply_dev(cmd)
+
 	elif t == Cmd.TRANSFER_PROVINCE:
 		if not ALLOW_DEBUG_COMMANDS:
 			return
@@ -1505,6 +1535,49 @@ func apply_command(cmd: Dictionary) -> void:
 		push_warning("GeoEmpire: comando desconhecido '%s'" % t)
 		return
 	Events.command_applied.emit(cmd)
+
+
+## Sandbox e editor (só offline). Alteram o estado, por isso passam por comando (e entram no replay).
+func _apply_dev(cmd: Dictionary) -> void:
+	var op: String = str(cmd.get("op", ""))
+	var x: int = int(cmd.get("a", -1))
+	var y: int = int(cmd.get("b", -1))
+	var pid: int = int(cmd.get("province", -1))
+	var n: int = countries.size()
+	match op:
+		"war":
+			if x >= 0 and y >= 0 and x < n and y < n and x != y and not at_war(x, y):
+				truces.erase(_pair(x, y))
+				_start_war(x, y)
+		"peace":
+			if x >= 0 and y >= 0 and at_war(x, y):
+				_apply_peace(x, y, "white")
+		"army":
+			if pid >= 0 and pid < provinces.size() and x >= 0 and x < n:
+				_add_regiments(pid, x, clampi(int(cmd.get("n", 5)), 1, 100), clampi(int(cmd.get("arm", 0)), 0, 2))
+		"tune":
+			var a: Army = armies.get(int(cmd.get("army", -1)))
+			if a != null:
+				a.morale = clampi(int(cmd.get("morale", a.morale)), 0, 100)
+				a.supply = clampi(int(cmd.get("supply", a.supply)), 0, 100)
+				Events.army_changed.emit(a.id)
+		"occupy":
+			if pid >= 0 and pid < provinces.size() and x < n:
+				WarRules.set_control(self, pid, x, 100)
+		"owner":
+			if pid >= 0 and pid < provinces.size() and x >= 0 and x < n:
+				transfer_province(pid, x)
+		"core":
+			if pid >= 0 and pid < provinces.size() and x < n:
+				provinces[pid].core_owner = x
+		"fort":
+			if pid >= 0 and pid < provinces.size():
+				provinces[pid].barracks = clampi(int(cmd.get("n", 0)), 0, 5)
+				Events.province_updated.emit(pid)
+		"spectate":
+			if x >= 0 and x < n:
+				set_player_country(x)
+	Events.war_changed.emit()
 
 
 func set_player_country(id: int) -> void:
@@ -1567,6 +1640,8 @@ func war_score(x: int, y: int) -> int:
 	var s: int = gained * 100 / base_n
 	if bool(w.get("capa" if xa else "capb", false)):
 		s += CAPITAL_SCORE
+	if int(w.get("att", -1)) == x:
+		s += int(w.get("gpts", 0))
 	return clampi(s, 0, 100)
 
 
@@ -1575,6 +1650,7 @@ func peace_options(issuer: int, target: int) -> Array:
 	var sc := war_score(issuer, target)
 	var out: Array = []
 	var defs := [["white", "Paz branca", 0], ["indemnity", "Indenização", SCORE_INDEMNITY],
+		["cede", "Anexar territórios", 1],
 		["vassal", "Vassalizar", SCORE_VASSAL], ["annex", "Anexar o país", SCORE_ANNEX]]
 	for d in defs:
 		out.append({"id": d[0], "label": d[1], "need": d[2], "ok": can_peace_term(issuer, target, str(d[0])), "score": sc})
@@ -1584,6 +1660,8 @@ func peace_options(issuer: int, target: int) -> Array:
 func can_peace_term(issuer: int, target: int, term: String) -> bool:
 	if not can_make_peace(issuer, target):
 		return false
+	if term == "cede":
+		return not is_civil_war(issuer, target) and not WarRules.cede_auto(self, issuer, target).is_empty()
 	if is_civil_war(issuer, target) and term != "annex":
 		return false                      # guerra civil: sem paz branca, indenização ou vassalagem
 	var sc := war_score(issuer, target)
@@ -1629,6 +1707,11 @@ func peace_term_text(winner: int, loser: int, term: String, viewer: int) -> Stri
 	var wn := countries[winner].name
 	var ln := countries[loser].name
 	match term:
+		"cede":
+			var names := PackedStringArray()
+			for cp in WarRules.cede_auto(self, winner, loser):
+				names.append(provinces[int(cp)].name)
+			return "%s cederá %s a %s" % ["você" if loser == viewer else ln, ", ".join(names), "você" if winner == viewer else wn]
 		"indemnity":
 			return "%s pagará %s de indenização a %s" % [ln if loser != viewer else "você", Money.fmt(indemnity_amount(winner, loser)), wn if winner != viewer else "você"]
 		"vassal":
@@ -1640,17 +1723,26 @@ func peace_term_text(winner: int, loser: int, term: String, viewer: int) -> Stri
 	return "paz branca: ninguém perde nada"
 
 
-func _apply_peace(issuer: int, target: int, term: String) -> void:
+func _apply_peace(issuer: int, target: int, term: String, pids: Array = []) -> void:
 	var sc := war_score(issuer, target)
+	var ceded: Array = []
+	if term == "cede":
+		ceded = pids if not pids.is_empty() else WarRules.cede_auto(self, issuer, target)
+		if not WarRules.cede_valid(self, issuer, target, ceded):
+			return
 	for i in range(peace_offers.size() - 1, -1, -1):
 		var of: Dictionary = peace_offers[i]
 		if _pair(int(of["from"]), int(of["to"])) == _pair(issuer, target):
 			peace_offers.remove_at(i)
+	if not ceded.is_empty():
+		WarRules.apply_cede(self, issuer, target, ceded)
 	_end_war(issuer, target)
 	truces[_pair(issuer, target)] = tick + TRUCE_DAYS
 	var involves_player := issuer == player_country or target == player_country
 	var msg := "%s e %s firmaram a paz." % [countries[issuer].name, countries[target].name]
 	match term:
+		"cede":
+			msg = "%s cedeu %d província(s) a %s." % [countries[target].name, ceded.size(), countries[issuer].name]
 		"indemnity":
 			var amt := mini(countries[target].treasury, 150 + sc * 10)
 			countries[target].treasury -= amt
@@ -1749,7 +1841,8 @@ func _record_conquest(by: int, loser: int, pid: int) -> void:
 func _new_war(x: int, y: int) -> Dictionary:
 	var lo := mini(x, y)
 	var hi := maxi(x, y)
-	return {"a": lo, "b": hi, "days": 0, "na": countries[lo].province_ids.size(), "nb": countries[hi].province_ids.size(),
+	var goal := WarRules.pick_goal(self, x, y)
+	return {"att": x, "goal": goal, "gpts": 0, "exa": 0, "exb": 0, "a": lo, "b": hi, "days": 0, "na": countries[lo].province_ids.size(), "nb": countries[hi].province_ids.size(),
 		"ga": 0, "gb": 0, "capa": false, "capb": false, "held": {}}
 
 
@@ -2459,10 +2552,11 @@ func _end_war(x: int, y: int) -> void:
 	var i := _war_index(x, y)
 	if i >= 0:
 		wars.remove_at(i)
+	WarRules.revert_between(self, x, y)
 	# cercos que dependiam dessa guerra caem
 	for pid in sieges.keys():
 		var by: int = int(sieges[pid]["by"])
-		var owner: int = provinces[int(pid)].owner_id
+		var owner: int = provinces[int(pid)].holder()
 		if not at_war(by, owner):
 			sieges.erase(pid)
 			Events.province_updated.emit(int(pid))
@@ -2478,6 +2572,9 @@ func transfer_province(pid: int, to_country: int, refresh: bool = true) -> void:
 		return
 	var old := p.owner_id
 	p.owner_id = to_country
+	p.ctrl = -1
+	p.occ = 0
+	occupied.erase(pid)
 	if old >= 0 and old < countries.size():
 		countries[old].province_ids.erase(pid)
 		if refresh:
@@ -2499,21 +2596,28 @@ func queued_in(pid: int) -> int:
 	return n
 
 
-func can_recruit(pid: int, issuer: int) -> bool:
+func recruit_cost(arm: int = 0) -> int:
+	return RECRUIT_COST * (100 + int(WarRules.ARM_EXTRA_COST[arm])) / 100
+
+
+func can_recruit(pid: int, issuer: int, arm: int = 0) -> bool:
 	if pid < 0 or pid >= provinces.size() or issuer < 0 or issuer >= countries.size():
 		return false
 	var p := provinces[pid]
-	if p.owner_id != issuer:
+	if p.owner_id != issuer or p.ctrl >= 0:
 		return false
-	if p.manpower < REGIMENT_SIZE or countries[issuer].treasury < RECRUIT_COST:
+	if p.manpower < REGIMENT_SIZE or countries[issuer].treasury < recruit_cost(arm):
 		return false
 	return queued_in(pid) < MAX_QUEUE_PER_PROVINCE
 
 
-func _do_recruit(pid: int, cid: int) -> void:
+func _do_recruit(pid: int, cid: int, arm: int = 0) -> void:
 	provinces[pid].manpower -= REGIMENT_SIZE
-	countries[cid].treasury -= RECRUIT_COST
-	training.append({"province": pid, "owner": cid, "days": RECRUIT_DAYS})
+	countries[cid].treasury -= recruit_cost(arm)
+	var item := {"province": pid, "owner": cid, "days": RECRUIT_DAYS}
+	if arm > 0:
+		item["arm"] = arm
+	training.append(item)
 	Events.province_updated.emit(pid)
 	Events.treasury_changed.emit(cid)
 
@@ -2859,6 +2963,11 @@ func manpower_of(cid: int) -> int:
 	return n
 
 
+func _hop_days(a: Army, from_id: int, to_id: int) -> int:
+	var d: int = ProvinceGraph.hop_days(provinces[from_id], provinces[to_id])
+	return maxi(1, d * 75 / 100) if a.posture == WarRules.P_ADVANCE else d
+
+
 ## Dias restantes até o destino final de um exército em marcha.
 func eta_days(a: Army) -> int:
 	if not a.is_moving():
@@ -2883,16 +2992,18 @@ func _order_move(a: Army, dest: int, max_hops: int = 0) -> void:
 		if ids.is_empty():
 			return
 		a.path = ids
-		a.move_left = ProvinceGraph.hop_days(provinces[a.province_id], provinces[a.path[0]])
+		a.move_left = _hop_days(a, a.province_id, a.path[0])
 	Events.army_changed.emit(a.id)
 
 
-func _add_regiments(pid: int, owner: int, count: int) -> void:
+func _add_regiments(pid: int, owner: int, count: int, arm: int = 0) -> void:
 	# Junta com um exército parado do mesmo dono, se houver.
 	for a in armies.values():
 		var army: Army = a
 		if army.owner_id == owner and army.province_id == pid and not army.is_moving():
 			army.regiments += count
+			army.cav += count if arm == 1 else 0
+			army.art += count if arm == 2 else 0
 			Events.army_changed.emit(army.id)
 			return
 	var n := Army.new()
@@ -2901,6 +3012,8 @@ func _add_regiments(pid: int, owner: int, count: int) -> void:
 	n.owner_id = owner
 	n.province_id = pid
 	n.regiments = count
+	n.cav = count if arm == 1 else 0
+	n.art = count if arm == 2 else 0
 	armies[n.id] = n
 	Events.army_changed.emit(n.id)
 
@@ -2918,7 +3031,10 @@ func _merge_stationary(a: Army) -> void:
 			continue
 		var keep: Army = o if o.id < current.id else current
 		var gone: Army = current if keep == o else o
+		keep.morale = (keep.morale * keep.regiments + gone.morale * gone.regiments) / maxi(1, keep.regiments + gone.regiments)
 		keep.regiments += gone.regiments
+		keep.cav += gone.cav
+		keep.art += gone.art
 		armies.erase(gone.id)
 		Events.army_removed.emit(gone.id)
 		current = keep
@@ -3099,7 +3215,7 @@ func _advance_training() -> void:
 			if str(t.get("kind", "reg")) == "ship":
 				_add_ships(int(t["province"]), int(t["owner"]), 1)
 			else:
-				_add_regiments(int(t["province"]), int(t["owner"]), 1)
+				_add_regiments(int(t["province"]), int(t["owner"]), 1, int(t.get("arm", 0)))
 			Events.province_updated.emit(int(t["province"]))
 		else:
 			remaining.append(t)
@@ -3116,12 +3232,17 @@ func _advance_armies() -> void:
 		a.move_left -= 1
 		if a.move_left > 0:
 			continue
+		var from_id: int = a.province_id
 		a.province_id = a.path.pop_front()
+		a.dug = 0
+		var here: int = provinces[a.province_id].holder()
+		if here >= 0 and at_war(a.owner_id, here) and not provinces[from_id].neighbors.has(a.province_id):
+			a.morale = maxi(0, a.morale - 25)     # desembarque em praia inimiga
 		if a.path.is_empty():
 			a.move_left = 0
 			_merge_stationary(a)
 		else:
-			a.move_left = ProvinceGraph.hop_days(provinces[a.province_id], provinces[a.path[0]])
+			a.move_left = _hop_days(a, a.province_id, a.path[0])
 			Events.army_changed.emit(a.id)
 
 
@@ -3258,9 +3379,11 @@ func _ai_peace() -> void:
 			term = "annex"
 		elif sw >= SCORE_VASSAL:
 			term = "vassal"
+		elif sw >= 15 and (days >= 240 or WarRules.exhaustion(self, lose, win) >= 60) and not WarRules.cede_auto(self, win, lose).is_empty():
+			term = "cede"
 		elif sw >= SCORE_INDEMNITY and days >= 180:
 			term = "indemnity"
-		elif days >= 360:
+		elif days >= 360 or (WarRules.exhaustion(self, x, y) >= 100 and WarRules.exhaustion(self, y, x) >= 100):
 			term = "white"
 		if term == "" or rng.randi_range(0, 1) != 0:
 			continue
@@ -3456,6 +3579,7 @@ func _advance_war() -> void:
 		return
 	for w in wars:
 		w["days"] = int(w["days"]) + 1
+	WarRules.war_day(self)
 
 	# exércitos por província
 	var by_prov := {}
@@ -3470,6 +3594,7 @@ func _advance_war() -> void:
 	pids.sort()
 
 	# batalhas: um round por dia por par de exércitos inimigos
+	var fought := {}
 	for pid in pids:
 		var list: Array = by_prov[pid]
 		for i in list.size():
@@ -3482,16 +3607,23 @@ func _advance_war() -> void:
 				var fx_y: Dictionary = tech_fx(countries[y.owner_id])
 				var mod_x: int = clampi((100 + int(fx_y["atk"]) - int(fx_x["def"]) + (100 - x.supply) * 35 / 100) * (100 - DRILL_LOSS_PCT * countries[x.owner_id].drill) / 100, 40, 250)   # perdas de x
 				var mod_y: int = clampi((100 + int(fx_x["atk"]) - int(fx_y["def"]) + (100 - y.supply) * 35 / 100) * (100 - DRILL_LOSS_PCT * countries[y.owner_id].drill) / 100, 40, 250)
-				var loss_x := (y.regiments * BATTLE_LOSS_PCT * mod_x + 9999) / 10000
-				var loss_y := (x.regiments * BATTLE_LOSS_PCT * mod_y + 9999) / 10000
+				var fac_x: int = WarRules.loss_factor(self, x, y)
+				var fac_y: int = WarRules.loss_factor(self, y, x)
+				var loss_x := (y.regiments * BATTLE_LOSS_PCT * mod_x * fac_x + 999999) / 1000000
+				var loss_y := (x.regiments * BATTLE_LOSS_PCT * mod_y * fac_y + 999999) / 1000000
 				if x.regiments == y.regiments and loss_x == loss_y:
 					# empate: o sorteio decide quem sofre o round
 					if rng.randi_range(0, 1) == 0:
 						loss_y = 0
 					else:
 						loss_x = 0
-				x.regiments = maxi(0, x.regiments - loss_x)
-				y.regiments = maxi(0, y.regiments - loss_y)
+				WarRules.log_battle(self, x, y, loss_x, loss_y)
+				add_exhaustion(x.owner_id, mini(loss_x, x.regiments), y.owner_id)
+				add_exhaustion(y.owner_id, mini(loss_y, y.regiments), x.owner_id)
+				WarRules.apply_losses(x, loss_x)
+				WarRules.apply_losses(y, loss_y)
+				fought[x.id] = true
+				fought[y.id] = true
 	for id in ids:
 		var a: Army = armies[id]
 		if a.regiments <= 0:
@@ -3500,44 +3632,101 @@ func _advance_war() -> void:
 		else:
 			Events.army_changed.emit(id)
 
-	# cercos: exército parado em província inimiga, sem defensores
+	WarRules.after_battles(self, fought, by_prov)
+	_advance_sieges(by_prov, pids)
+	if tick % WarRules.CONTROL_DAYS == 0 and not occupied.is_empty():
+		var regs := {}
+		for id in armies.keys():
+			var ar: Army = armies[id]
+			var rk: int = ar.owner_id * 100000 + ar.province_id
+			regs[rk] = int(regs.get(rk, 0)) + ar.regiments
+		WarRules.control_step(self, regs)
+
+
+## Cercos, ocupação e libertação. A província só muda de DONO na mesa de paz (guerra civil é a
+## exceção: ali a conquista é a própria anexação).
+func _advance_sieges(by_prov: Dictionary, pids: Array) -> void:
 	var seen := {}
 	for pid in pids:
 		var p := provinces[int(pid)]
 		if p.owner_id < 0:
 			continue
+		var holder: int = p.holder()
 		var besieger := -1
+		var liberator := false
 		var defended := false
+		var power := 1
 		for a in by_prov[pid]:
 			var army: Army = a
-			if not armies.has(army.id):
+			if not armies.has(army.id) or army.is_moving():
+				if armies.has(army.id) and army.owner_id == holder:
+					defended = true
 				continue
-			if army.owner_id == p.owner_id:
+			if army.owner_id == holder:
 				defended = true
-			elif besieger < 0 and not army.is_moving() and at_war(army.owner_id, p.owner_id):
-				besieger = army.owner_id
+			elif p.ctrl >= 0 and WarRules.friendly(self, army.owner_id, p.owner_id) and at_war(army.owner_id, p.ctrl):
+				liberator = true
+			elif at_war(army.owner_id, p.owner_id) and at_war(army.owner_id, holder):
+				if besieger < 0:
+					besieger = army.owner_id
+				if army.owner_id == besieger:
+					if army.posture == WarRules.P_SIEGE or WarRules.trait_of(army) == 2 or army.art > 0:
+						power = 2
+		if liberator and not defended:
+			_record_conquest(p.owner_id, p.ctrl, int(pid))
+			sieges.erase(pid)
+			WarRules.set_control(self, int(pid), -1)
+			Events.province_updated.emit(int(pid))
+			continue
 		if besieger < 0 or defended:
 			continue
 		seen[pid] = true
 		var s: Dictionary = sieges.get(pid, {"by": besieger, "days": 0})
 		if int(s["by"]) != besieger:
 			s = {"by": besieger, "days": 0}
-		s["days"] = int(s["days"]) + 1
+		s["days"] = int(s["days"]) + power
 		sieges[pid] = s
 		if int(s["days"]) >= SIEGE_DAYS:
 			sieges.erase(pid)
-			var loser := p.owner_id
-			# registra ANTES de transferir: ao perder a capital o país escolhe outra e o bônus se perderia
-			_record_conquest(besieger, loser, int(pid))
-			transfer_province(int(pid), besieger)
-			if not countries[loser].is_alive():
-				for o in wars_of(loser):
-					_end_war(loser, o)
+			var loser := holder
+			# registra ANTES de qualquer troca: ao perder a capital o país escolhe outra
+			_record_conquest(besieger, p.owner_id, int(pid))
+			add_exhaustion(loser, 4, besieger)
+			if is_civil_war(besieger, p.owner_id):
+				var old := p.owner_id
+				transfer_province(int(pid), besieger)
+				WarRules.set_control(self, int(pid), -1)
+				if not countries[old].is_alive():
+					for o in wars_of(old):
+						_end_war(old, o)
+			else:
+				WarRules.set_control(self, int(pid), besieger)
 		Events.province_updated.emit(int(pid))
 	for pid in sieges.keys():
 		if not seen.has(pid):
 			sieges.erase(pid)
 			Events.province_updated.emit(int(pid))
+
+
+## Províncias legalmente de `cid` que estão nas mãos de outro.
+func provinces_occupied_of(cid: int) -> Array:
+	var out: Array = []
+	for pid in WarRules.occupied_ids(self):
+		if provinces[pid].owner_id == cid:
+			out.append(provinces[pid])
+	return out
+
+
+## Cansaço de guerra de `cid` (contra `foe`, ou em todas as guerras).
+func add_exhaustion(cid: int, amount: int, foe: int = -1) -> void:
+	if amount <= 0:
+		return
+	for w in wars:
+		var x := int(w["a"])
+		var y := int(w["b"])
+		if (x == cid and (foe < 0 or y == foe)) or (y == cid and (foe < 0 or x == foe)):
+			var k := "exa" if x == cid else "exb"
+			w[k] = mini(200, int(w.get(k, 0)) + amount)
 
 
 func _simulate_month() -> void:
@@ -3861,6 +4050,31 @@ func _ai_crisis(c: Country, force: bool = false) -> void:
 		_public_order(c, "subsidy", second)
 
 
+## Peso mensal da guerra: povo cansado, reservas mobilizadas custando e IA mobilizando.
+func _war_month(c: Country) -> void:
+	var foes := wars_of(c.id)
+	var worst := 0
+	for e in foes:
+		worst = maxi(worst, WarRules.exhaustion(self, c.id, int(e)))
+	if worst >= 60:
+		c.stability = maxi(0, c.stability - 1)
+	if c.mob > 0:
+		c.treasury -= c.mob * MOB_UPKEEP
+	if not is_human(c.id):
+		if c.mob == 0 and not foes.is_empty() and worst < 80 and c.treasury > c.province_ids.size() * MOB_UPKEEP * 6:
+			var mine := 0
+			var theirs := 0
+			for a in armies.values():
+				if a.owner_id == c.id:
+					mine += a.regiments
+				elif foes.has(a.owner_id):
+					theirs += a.regiments
+			if theirs > mine:
+				WarRules.set_mobilized(self, c.id, true)
+		elif c.mob > 0 and (foes.is_empty() or c.treasury < 0):
+			WarRules.set_mobilized(self, c.id, false)
+
+
 func _country_month(c: Country) -> void:
 	c.anticorr = maxi(0, c.anticorr - 1)
 	c.plan_cd = maxi(0, c.plan_cd - 1)
@@ -3876,6 +4090,8 @@ func _country_month(c: Country) -> void:
 	if not is_human(c.id) and (clock.month + c.id) % 6 == 3 and c.culture_policy == 0 and c.stability >= 55 and minority_pct(c) >= 35 \
 			and c.treasury > 6 * order_cost(c, "cpolicy"):
 		_public_order(c, "cpolicy")          # a IA assimila minorias numerosas quando está estável
+	WarRules.integration_month(self, c)
+	_war_month(c)
 	_materials_month(c)
 	_works_step(c)
 	if not is_human(c.id):
@@ -5393,8 +5609,10 @@ func _estimate_monthly_calc(c: Country) -> Dictionary:
 			var lv: int = int(p.bld.get(ik, 0))
 			if lv > 0:
 				up_infra += lv * int(Province.GOV_UPKEEP[ik])
+		if p.ctrl >= 0:
+			continue          # ocupada: sem imposto, produção nem fábrica para o dono
 		var t_a: int = Time.get_ticks_usec()
-		var pprod: int = p.production()
+		var pprod: int = p.production() * (50 + p.integ / 2) / 100
 		PerfMonitor.acc("est_production", t_a)
 		var base_tax: int = pprod * c.tax_pct / 100
 		tax += Province.FLAT_TAX + base_tax * (100 + 8 * int(p.bld.get("market", 0)) + 6 * int(p.bld.get("bank", 0))) / 100
@@ -5416,6 +5634,10 @@ func _estimate_monthly_calc(c: Country) -> Dictionary:
 			mono_inc += pprod * MONOPOLY_PCT / 100
 		flat += Province.FLAT_TAX
 		prod += pprod
+	for op in occupied:
+		var q := provinces[int(op)]
+		if q.ctrl == c.id:
+			tax += q.production() * c.tax_pct / 100 * WarRules.OCC_EXTRACT / 100 * q.occ / 100
 	PerfMonitor.acc("est_loop_total", t_loop)
 	var t_tail: int = Time.get_ticks_usec()
 	var lm := law_mods(c)
@@ -5522,7 +5744,7 @@ func _supply_ratio(cost: int, rng_: int) -> int:
 ## Alcance de abastecimento de uma província para o dono (0 = não é fonte): capital e depósitos.
 func _supply_range_at(pid: int, owner: int) -> int:
 	var p := provinces[pid]
-	if p.owner_id != owner:
+	if p.owner_id != owner or p.ctrl >= 0:
 		return 0
 	var best: int = 0
 	if countries[owner].capital == pid:
@@ -5549,7 +5771,7 @@ func _supply_cap_at(pid: int) -> int:
 @warning_ignore("integer_division")
 func _supply_step_cost(q: Province, owner: int) -> int:
 	var mult: int = int(Province.MOVE_MULT.get(q.terrain, 1000))
-	if q.owner_id == owner:
+	if (q.ctrl < 0 and q.owner_id == owner) or (q.ctrl == owner and q.occ >= WarRules.OCC_SUPPLY):
 		return maxi(150, mult / 2 * (100 - mini(55, 8 * int(q.bld.get("railway", 0)))) / 100)
 	return mult * 2
 
@@ -5640,6 +5862,41 @@ func _supply_route(start: int, owner: int, srcs: Dictionary) -> Array:
 	return [best_ratio, best_src]
 
 
+## Mapa logístico de um país (só para a tela): província -> abastecimento 0..100 que um exército
+## teria ali, sem contar a disputa pela capacidade das fontes.
+func supply_map(owner: int) -> Dictionary:
+	var out: Dictionary = {}
+	if owner < 0 or owner >= countries.size():
+		return out
+	var srcs := _supply_sources(owner)
+	var keys: Array = srcs.keys()
+	keys.sort()
+	for s in keys:
+		var limit: int = mini(SUPPLY_LIMIT, int(srcs[s]) * 3 / 2)
+		var dist: Dictionary = {int(s): 0}
+		var heap: Array = []
+		_heap_push(heap, int(s))
+		var done: Dictionary = {}
+		while not heap.is_empty():
+			var top: int = _heap_pop(heap)
+			var cur: int = top & 0xFFFF
+			if done.has(cur):
+				continue
+			done[cur] = true
+			var cd: int = top >> 16
+			var r: int = _supply_ratio(cd, int(srcs[s]))
+			if r > 0 and r > int(out.get(cur, 0)):
+				out[cur] = r
+			for links in [[provinces[cur].neighbors, 1], [provinces[cur].sea_links, 2]]:
+				for qi in links[0]:
+					var q: int = int(qi)
+					var nd: int = cd + int(links[1]) * _supply_step_cost(provinces[q], owner)
+					if nd <= limit and nd < int(dist.get(q, 1 << 30)):
+						dist[q] = nd
+						_heap_push(heap, (nd << 16) | q)
+	return out
+
+
 ## Recalcula o abastecimento de todos os exércitos (a cada 5 dias). Exércitos que dividem a mesma
 ## fonte repartem a capacidade dela. Resultados por (dono, província) são reaproveitados.
 @warning_ignore("integer_division")
@@ -5670,6 +5927,8 @@ func _update_supply() -> void:
 			var cp: int = _supply_cap_at(src)
 			if dem > cp and dem > 0:
 				ratio = ratio * cp / dem
+		if WarRules.trait_of(ar) == 3:
+			ratio = mini(100, ratio + 15)
 		var changed: bool = ar.supply != ratio
 		ar.supply = clampi(ratio, 0, 100)
 		if changed:
@@ -6249,13 +6508,17 @@ func state_hash() -> int:
 			h = _mix(h, int(p.bld.get(k, 0)))
 		h = _mix(h, (Province.FACTORIES.keys().find(p.factory) + 1) * 10 + p.factory_level)
 		h = _mix(h, p.method * 10 + p.rmethod)
+		h = _mix(h, (p.ctrl + 1) * 1000000 + p.occ * 1000 + p.integ)
 	for c in countries:
 		h = _mix(h, c.treasury)
 		h = _mix(h, c.tax_pct)
+		h = _mix(h, c.mob)
 	for id in armies.keys():
 		var a: Army = armies[id]
 		h = _mix(h, a.id)
 		h = _mix(h, a.supply)
+		h = _mix(h, a.morale * 1000000 + a.posture * 100000 + a.dug * 1000 + a.bdays)
+		h = _mix(h, a.cav * 10000 + a.art)
 		h = _mix(h, a.owner_id)
 		h = _mix(h, a.province_id)
 		h = _mix(h, a.regiments)
@@ -6276,6 +6539,8 @@ func state_hash() -> int:
 		h = _mix(h, int(w["days"]))
 		h = _mix(h, int(w.get("ga", 0)) * 1000 + int(w.get("gb", 0)))
 		h = _mix(h, (1 if bool(w.get("capa", false)) else 0) + (2 if bool(w.get("capb", false)) else 0))
+		h = _mix(h, int(w.get("goal", -1)) * 1000 + int(w.get("gpts", 0)))
+		h = _mix(h, int(w.get("exa", 0)) * 1000 + int(w.get("exb", 0)))
 	var sk: Array = sieges.keys()
 	sk.sort()
 	for pid in sk:
@@ -6503,6 +6768,18 @@ func _dict_to_pairs(d: Dictionary) -> Array:
 	return out
 
 
+## [pid, ocupante, controle, integração] só das províncias fora do normal; e mobilizados por país.
+func _occupation_to_list() -> Array:
+	var out: Array = []
+	for p in provinces:
+		if p.ctrl >= 0 or p.integ < 100:
+			out.append([p.id, p.ctrl, p.occ, p.integ])
+	for c in countries:
+		if c.mob > 0:
+			out.append([-1, c.id, c.mob, 0])
+	return out
+
+
 func _sieges_to_list() -> Array:
 	var out: Array = []
 	var ks: Array = sieges.keys()
@@ -6661,6 +6938,7 @@ func serialize_state() -> Dictionary:
 		"training": training.duplicate(true),
 		"wars": wars.duplicate(true),
 		"sieges": _sieges_to_list(),
+		"occupation": _occupation_to_list(),
 		"relations": _dict_to_pairs(relations),
 		"market": {"goods": goods_list(), "price": _prices_to_lists(), "dem": market_dem.duplicate(), "pop0": market_pop0},
 		"literacy": _literacy_list(),
@@ -6786,7 +7064,9 @@ func load_state(d: Dictionary) -> bool:
 				held_in[int(hk)] = int(raw_held[hk])
 		wars.append({"held": held_in, "a": int(w["a"]), "b": int(w["b"]), "days": int(w["days"]),
 			"na": int(w.get("na", 1)), "nb": int(w.get("nb", 1)), "ga": int(w.get("ga", 0)), "gb": int(w.get("gb", 0)),
-			"capa": bool(w.get("capa", false)), "capb": bool(w.get("capb", false))})
+			"capa": bool(w.get("capa", false)), "capb": bool(w.get("capb", false)),
+			"att": int(w.get("att", -1)), "goal": int(w.get("goal", -1)), "gpts": int(w.get("gpts", 0)),
+			"exa": int(w.get("exa", 0)), "exb": int(w.get("exb", 0))})
 	if d.has("market"):
 		var mk: Dictionary = d["market"]
 		var gl := goods_list()
@@ -7033,6 +7313,24 @@ func load_state(d: Dictionary) -> bool:
 	treaties.clear()
 	for r in d.get("treaties", []):
 		treaties[int(r[0])] = int(r[1])
+	occupied.clear()
+	battle_log.clear()
+	for p in provinces:
+		p.ctrl = -1
+		p.occ = 0
+		p.integ = 100
+	for c in countries:
+		c.mob = 0
+	for o in d.get("occupation", []):
+		if int(o[0]) < 0:
+			countries[int(o[1])].mob = int(o[2])
+			continue
+		var op: Province = provinces[int(o[0])]
+		op.ctrl = int(o[1])
+		op.occ = int(o[2])
+		op.integ = int(o[3])
+		if op.ctrl >= 0:
+			occupied[op.id] = true
 	sieges.clear()
 	for sd in d.get("sieges", []):
 		sieges[int(sd["pid"])] = {"by": int(sd["by"]), "days": int(sd["days"])}

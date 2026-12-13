@@ -33,6 +33,8 @@ func _initialize() -> void:
 	if not g.loaded:
 		g.load_world()
 	run_all()
+	g.load_world()
+	load("res://tools/war_tests.gd").run(self, g)
 	print("RESULT: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 

@@ -120,6 +120,8 @@ var _info_sub: Label
 var _info_scene: ProvinceScene
 var _info_body: Label
 var _btn_recruit: Button
+var _btn_cav: Button
+var _btn_art: Button
 var _btn_take: Button
 var _btn_diplo: Button
 var _btn_annex: Button
@@ -146,6 +148,9 @@ var _army_model: ArmyModel
 var _army_label: Label
 var _btn_army_stop: Button
 var _btn_army_disband: Button
+var _btn_army_posture: Button
+var _btn_army_group: Button
+var _dev_panel: DevPanel
 
 # Aviso e evento
 var _toast_panel: PanelContainer
@@ -1156,6 +1161,13 @@ func _build_windows() -> void:
 	b_sfx.text = "Efeitos sonoros: ligados"
 	b_sfx.pressed.connect(_on_sfx_pressed.bind(b_sfx))
 	menu.add_child(b_sfx)
+	if DEBUG_TOOLS:
+		var b_dev := _make_button("Ferramentas de desenvolvimento", Vector2(0, 52))
+		b_dev.pressed.connect(func(): _toggle_window("dev"))
+		menu.add_child(b_dev)
+		var dev_body := _make_window("dev", "Ferramentas de desenvolvimento", Vector2(620, 620), "menu")
+		_dev_panel = DevPanel.new()
+		dev_body.add_child(_dev_panel)
 	menu.add_child(UIKit.label("Atalhos: Espaço pausa, + e - mudam a velocidade.", 15, UIKit.TEXT_DIM))
 
 
@@ -1225,6 +1237,10 @@ func _toggle_window(key: String) -> void:
 		w.visible = (not w.visible) if k == key else false
 		if k == key and w.visible:
 			opening = true
+	if key == "dev" and opening and _dev_panel != null and map_view != null:
+		_dev_panel.map_view = map_view
+		_dev_panel.overlay = map_view.get_node("MapOverlay") as MapOverlay
+		_dev_panel.selected_province = _selected
 	_sync_menu_pause()
 	for k in _windows.keys():
 		var sb: Button = _side_btns.get(k)
@@ -3221,6 +3237,8 @@ func _build_info_panel() -> void:
 
 	var bsize := Vector2(164, 44)
 	_btn_recruit = _info_button("Recrutar", bsize, _on_recruit_pressed, grid)
+	_btn_cav = _info_button("Cavalaria", bsize, func(): _on_recruit_arm(WarRules.ARM_CAV), grid)
+	_btn_art = _info_button("Artilharia", bsize, func(): _on_recruit_arm(WarRules.ARM_ART), grid)
 	_btn_take = _info_button("Assumir país", bsize, _on_take_pressed, grid)
 	_btn_war = _info_button("Declarar guerra", bsize, _on_war_pressed, grid)
 	_btn_improve = _info_button("Melhorar rel. (%d)" % Game.IMPROVE_COST, bsize, _on_improve_pressed, grid)
@@ -3307,6 +3325,28 @@ func _build_army_panel() -> void:
 	_army_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_army_label.custom_minimum_size = Vector2(300, 0)
 	col.add_child(_army_label)
+
+	var war_row := HBoxContainer.new()
+	war_row.add_theme_constant_override("separation", 6)
+	col.add_child(war_row)
+	_btn_army_posture = _make_button("Postura", Vector2(150, 44))
+	_btn_army_posture.add_theme_font_size_override("font_size", 15)
+	_btn_army_posture.pressed.connect(func():
+		var a: Army = Game.armies.get(_selected_army)
+		if a != null:
+			Game.submit_command(Cmd.set_posture(a.id, (a.posture + 1) % WarRules.POSTURE_NAMES.size()))
+			_refresh_army())
+	war_row.add_child(_btn_army_posture)
+	_btn_army_group = _make_button("Grupo: não", Vector2(140, 44))
+	_btn_army_group.add_theme_font_size_override("font_size", 15)
+	_btn_army_group.pressed.connect(func():
+		var ov: MapOverlay = null
+		if map_view != null:
+			ov = map_view.get_node_or_null("MapOverlay") as MapOverlay
+		if ov != null:
+			ov.group_order = not ov.group_order
+			_btn_army_group.text = "Grupo: sim" if ov.group_order else "Grupo: não")
+	war_row.add_child(_btn_army_group)
 
 	var army_row := HBoxContainer.new()
 	army_row.add_theme_constant_override("separation", 6)
@@ -3726,6 +3766,10 @@ func _refresh_info() -> void:
 		lines.append(bl)
 	if Game.sieges.has(p.id):
 		lines.append("CERCO: %d/%d dias (%s)" % [int(Game.sieges[p.id]["days"]), Game.SIEGE_DAYS, Game.countries[int(Game.sieges[p.id]["by"])].name])
+	if p.ctrl >= 0:
+		lines.append("OCUPADA por %s — controle %d%% (dono legal: %s)" % [Game.countries[p.ctrl].name, p.occ, owner_name])
+	if p.integ < 100:
+		lines.append("Integração: %d%% (renda reduzida)" % p.integ)
 	if has_owner and not mine:
 		var me4 := Game.player_country
 		if Game.at_war(me4, p.owner_id):
@@ -3751,6 +3795,12 @@ func _refresh_info() -> void:
 		var me := Game.player_country
 		_btn_recruit.text = "Recrutar (%s)" % Money.fmt(Game.RECRUIT_COST)
 		_btn_recruit.disabled = not Game.can_recruit(p.id, me)
+		_btn_cav.text = "Cavalaria (%s)" % Money.fmt(Game.recruit_cost(WarRules.ARM_CAV))
+		_btn_cav.disabled = not Game.can_recruit(p.id, me, WarRules.ARM_CAV)
+		_btn_art.text = "Artilharia (%s)" % Money.fmt(Game.recruit_cost(WarRules.ARM_ART))
+		_btn_art.disabled = not Game.can_recruit(p.id, me, WarRules.ARM_ART)
+	_btn_cav.visible = mine
+	_btn_art.visible = mine
 	_refresh_build_panel()
 	_btn_take.visible = has_owner and not mine and not Net.is_online()
 	_btn_annex.visible = DEBUG_TOOLS and not mine
@@ -3792,7 +3842,14 @@ func _refresh_army() -> void:
 	var txt := "%s\n%d regimento(s)  (%d homens)\nEm: %s" % [
 		oc.name, a.regiments, a.men(), Game.provinces[a.province_id].name,
 	]
-	txt += "\nAbastecimento: %d%% (%s)" % [a.supply, Game.supply_label(a.supply)]
+	txt += "\nAbastecimento: %d%% (%s)  ·  Moral: %d%%" % [a.supply, Game.supply_label(a.supply), a.morale]
+	txt += "\nComandante: %s" % WarRules.TRAITS[WarRules.trait_of(a)]
+	if a.art > 0 or a.cav > 0:
+		txt += "\nInfantaria %d · Cavalaria %d · Artilharia %d" % [a.regiments - a.art - a.cav, a.cav, a.art]
+	if a.bdays > 0:
+		txt += "\nEM BATALHA: %s" % WarRules.PHASE_NAMES[WarRules.phase_of(a)]
+	if mine and recon_on(a):
+		txt += "\n" + _recon_text(a)
 	if Game.ai_notes.has(a.id) and mine and Game.countries[Game.player_country].auto_front:
 		txt += "\nOrdens: %s" % str(Game.ai_notes[a.id])
 	if a.is_moving():
@@ -3803,6 +3860,23 @@ func _refresh_army() -> void:
 	_army_model.show_army(oc.tag, oc.color, a.regiments, a.is_moving())
 	_btn_army_stop.visible = mine and a.is_moving()
 	_btn_army_disband.visible = mine
+	_btn_army_posture.visible = mine
+	_btn_army_group.visible = mine
+	_btn_army_posture.text = WarRules.POSTURE_NAMES[a.posture]
+
+
+func recon_on(a: Army) -> bool:
+	return a.posture == WarRules.P_RECON
+
+
+## Reconhecimento: revela a composição dos inimigos ao redor.
+func _recon_text(a: Army) -> String:
+	var near: Array = Game.provinces[a.province_id].neighbors
+	var out: Array[String] = []
+	for o in Game.armies.values():
+		if near.has(o.province_id) and Game.at_war(a.owner_id, o.owner_id):
+			out.append("%s: %d inf, %d cav, %d art, moral %d%%" % [Game.provinces[o.province_id].name, o.regiments - o.cav - o.art, o.cav, o.art, o.morale])
+	return "Reconhecimento: " + ("nenhum inimigo vizinho" if out.is_empty() else "; ".join(PackedStringArray(out.slice(0, 4))))
 
 
 # ---------------------------------------------------------------------------
@@ -4129,6 +4203,11 @@ func _on_tax_pressed(delta: int) -> void:
 func _on_recruit_pressed() -> void:
 	if _selected >= 0:
 		Game.submit_command(Cmd.recruit(_selected))
+
+
+func _on_recruit_arm(arm: int) -> void:
+	if _selected >= 0:
+		Game.submit_command(Cmd.recruit(_selected, arm))
 
 
 func _on_build_pressed(kind: String) -> void:

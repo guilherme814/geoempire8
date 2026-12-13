@@ -155,6 +155,16 @@ func _draw_army_flair(r: Rect2, col: Color, regs: int, z: float) -> void:
 		draw_line(top + Vector2(sx - 3.5 * u, -1.3 * u), top + Vector2(sx + 3.5 * u, -1.3 * u), Color(0, 0, 0, 0.25), 0.8 / z)
 
 
+## Texto em pixels de tela, centrado em `pos` (mundo): nítido e do mesmo tamanho em qualquer zoom.
+func _draw_screen_text(pos: Vector2, text: String, px: int, col: Color, z: float) -> void:
+	draw_set_transform(pos, 0.0, Vector2(1.0 / z, 1.0 / z))
+	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var at := Vector2(-w * 0.5, float(px) * 0.36)
+	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 4, Color(0, 0, 0, 0.9))
+	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 ## Barra de moral, postura e ícone de choque pulsante no selo do exército.
 func _draw_war_badge(a: Army, r: Rect2, z: float) -> void:
 	var at_war := not Game.wars_of(a.owner_id).is_empty()
@@ -167,9 +177,7 @@ func _draw_war_badge(a: Army, r: Rect2, z: float) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * m, bar.size.y)), col)
 	if a.posture != WarRules.P_NORMAL and z >= 1.6:
 		var tag: String = ["", "»", "▣", "◎", "?"][a.posture]
-		var ps := maxi(8, int(12.0 / z))
-		draw_string_outline(_font, Vector2(r.end.x + 2.0 / z, r.end.y), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ps, 3, Color(0, 0, 0, 0.9))
-		draw_string(_font, Vector2(r.end.x + 2.0 / z, r.end.y), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, ps, Color(1, 0.9, 0.5))
+		_draw_screen_text(Vector2(r.end.x + 8.0 / z, r.get_center().y), tag, 14, Color(1, 0.9, 0.5), z)
 	if a.bdays > 0:
 		var pulse := 1.0 + 0.25 * sin(float(Time.get_ticks_msec()) * 0.008)
 		var c := Vector2(r.get_center().x, r.position.y - 24.0 / z)
@@ -330,7 +338,6 @@ func _draw() -> void:
 		draw_string(_font, tip + Vector2(sz * 0.8, -sz), eta, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, int(13.0 / z)), Color(1, 0.95, 0.7))
 
 	# Marcadores
-	var fs := maxi(8, int(12.0 / z))
 	for m in _layout():
 		var a: Army = Game.armies[int(m["id"])]
 		var r: Rect2 = m["rect"]
@@ -342,11 +349,7 @@ func _draw() -> void:
 		Flag.draw(self, r, Game.countries[a.owner_id].tag if a.owner_id >= 0 and a.owner_id < Game.countries.size() else "", col)
 		var is_sel := a.id == selected_army
 		draw_rect(r, Color(1, 1, 0.3) if is_sel else Color(0, 0, 0, 0.85), false, (2.5 if is_sel else 1.2) / z)
-		var text := str(a.regiments)
-		var ts := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		var tp := Vector2(r.position.x, r.position.y + (r.size.y + ts.y * 0.7) * 0.5)
-		draw_string_outline(_font, tp, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, 4, Color(0, 0, 0, 0.9))
-		draw_string(_font, tp, text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color.WHITE)
+		_draw_screen_text(r.get_center(), str(a.regiments), 15, Color.WHITE, z)
 		_draw_war_badge(a, r, z)
 
 	# Frotas
@@ -363,8 +366,4 @@ func _draw() -> void:
 		Flag.draw(self, fr, ftag, fcol)
 		var fsel_on := f.id == selected_fleet
 		draw_rect(fr, Color(0.3, 0.9, 1) if fsel_on else Color(0, 0, 0, 0.85), false, (2.5 if fsel_on else 1.2) / z)
-		var ftext := str(f.ships)
-		var fts := _font.get_string_size(ftext, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
-		var ftp := Vector2(fr.position.x, fr.position.y + (fr.size.y + fts.y * 0.7) * 0.5)
-		draw_string_outline(_font, ftp, ftext, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, fs, 4, Color(0, 0, 0, 0.9))
-		draw_string(_font, ftp, ftext, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, fs, Color.WHITE)
+		_draw_screen_text(fr.get_center(), str(f.ships), 15, Color.WHITE, z)

@@ -323,3 +323,12 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Fotos do mapa e teste de aceitação sem publicar APK: `.github/workflows/map-preview.yml` (push na branch `mapa-vivo`); as fotos vão para a branch `mapa-fotos`.
 - Contornos sem serrilhado: `tools/data_gen/smooth_shapes.py` gera `data/map_shapes.json` (usado só para desenho e toque, via `scripts/map/map_shapes.gd`; `Province.poly` continua sendo o da simulação).
 - Pendente: medir FPS e memória no aparelho.
+
+## v0.86.0 — Guerra v2 (PDF "Arquitetura Militar Avançada v2")
+- `scripts/core/war_rules.gd`: ocupação x soberania (`ctrl`/`occ`/`integ` na província), extração de 35% pelo ocupante, controle que sobe com tropas e cai isolado, libertação, cessão na paz (termo `cede`, `TreatyPanel`), integração.
+- Combate: moral, 3 fases, terreno, 5 posturas, 4 traços de comandante, cavalaria/artilharia, cerco/rendição, recuo, penalidade de desembarque. Guerra com objetivo, exaustão e mobilização de reservas.
+- IA: frente calculada por quem controla o terreno, bônus para o alvo do aliado, retomada de terra ocupada, escolha de postura, mobilização e proposta de cessão.
+- Ferramentas (menu, só offline): sandbox, editor com exportação JSON, raio-X, inspetor de combate, profiler, gravação/replay. `tools/war_sim.gd` simula 3 anos com a IA no CI e acusa anomalias.
+- Os campos novos entram no save e no hash do online; saves antigos carregam (moral 100, sem ocupação).
+- Não feito / simplificado: tecnologias de guerra novas (espoleta, mecânica de precisão) além das que já existiam; frotas com escolta de desembarque (só a penalidade); pressão de vassalos como termo separado; alerta automático de tempo de CPU; editor não move fronteiras por desenho, só troca dono/reivindicação/forte.
+- Pendente: testar no aparelho.

@@ -1,8 +1,13 @@
 {
- "version": "0.85.0",
- "title": "Mapa vivo: relevo real, oceano animado e nomes curvos",
- "body": "Montanhas e planaltos onde existem de verdade, rios e lagos reais, oceano animado com ondas no litoral, cor de cada país acompanhando a fronteira, nomes curvos que seguem o formato do território e linhas de frente pulsando nas guerras.",
+ "version": "0.86.0",
+ "title": "Guerra de verdade: ocupação, tratado de paz e IA coordenada",
+ "body": "Conquistar na guerra agora é ocupar: a província mantém o dono legal, ganha hachura na cor do ocupante e só muda de dono no tratado de paz, onde você escolhe os territórios. Novidades: moral, fases de batalha, posturas, comandantes, cavalaria e artilharia, cercos, objetivo e exaustão de guerra, mobilização, IA que coordena aliados, modo de mapa Teatros e Suprimentos e ferramentas de desenvolvimento no menu.",
  "history": [
+  {
+   "version": "0.85.0",
+   "title": "Mapa vivo: relevo real, oceano animado e nomes curvos",
+   "body": "Montanhas e planaltos onde existem de verdade, rios e lagos reais, oceano animado com ondas no litoral, cor de cada país acompanhando a fronteira, nomes curvos que seguem o formato do território e linhas de frente pulsando nas guerras."
+  },
   {
    "version": "0.84.0",
    "title": "Validação de dados na abertura; eventos e revoluções suspensos",

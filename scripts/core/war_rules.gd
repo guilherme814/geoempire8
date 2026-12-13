@@ -44,7 +44,7 @@ static func set_control(g: Node, pid: int, by: int, control: int = OCC_START) ->
 		p.ctrl = by
 		p.occ = clampi(control, 1, 100)
 		g.occupied[pid] = true
-	Events.province_changed.emit(pid)
+	_events(g).province_changed.emit(pid)
 
 
 static func occupied_ids(g: Node) -> Array:
@@ -300,10 +300,10 @@ static func after_battles(g: Node, fought: Dictionary, by_prov: Dictionary) -> v
 			a.supply = mini(a.supply, 30)
 			if a.morale <= 0:
 				if a.owner_id == g.player_country:
-					Events.notice.emit("Exército #%d, cercado, rendeu-se." % a.id)
+					_events(g).notice.emit("Exército #%d, cercado, rendeu-se." % a.id)
 				g.add_exhaustion(a.owner_id, a.regiments)
 				g.armies.erase(id)
-				Events.army_removed.emit(id)
+				_events(g).army_removed.emit(id)
 				continue
 		if in_fight and a.morale < RETREAT_MORALE and not a.is_moving():
 			var to := retreat_target(g, a, by_prov)
@@ -395,10 +395,15 @@ static func set_mobilized(g: Node, cid: int, on: bool) -> void:
 			clamp_arms(a)
 			if a.regiments <= 0:
 				g.armies.erase(id)
-				Events.army_removed.emit(id)
+				_events(g).army_removed.emit(id)
 			else:
-				Events.army_changed.emit(id)
+				_events(g).army_changed.emit(id)
 		var h: Province = g.provinces[home]
 		h.manpower = mini(h.manpower_max(), h.manpower + (c.mob - left) * g.REGIMENT_SIZE)
 		c.mob = 0
-	Events.treasury_changed.emit(cid)
+	_events(g).treasury_changed.emit(cid)
+
+
+## Sem citar o autoload pelo nome: este arquivo também compila no teste headless (--script).
+static func _events(g: Node) -> Node:
+	return g.get_node("/root/Events")

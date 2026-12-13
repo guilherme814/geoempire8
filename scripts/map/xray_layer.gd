@@ -48,7 +48,8 @@ func _draw() -> void:
 		var col: Color = Game.countries[a.owner_id].color.lightened(0.3)
 		if a.is_moving():
 			_arrow(from, Game.provinces[a.path.back()].center, col, 2.0 / z)
-		if not view.has_point(from) or z < 1.0:
+		# só quem está em guerra ou marchando: o resto polui a tela
+		if not view.has_point(from) or z < 1.0 or (not a.is_moving() and Game.wars_of(a.owner_id).is_empty()):
 			continue
 		if not srcs.has(a.owner_id):
 			srcs[a.owner_id] = Game._supply_sources(a.owner_id)

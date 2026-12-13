@@ -92,10 +92,10 @@ func _war_shots(g: Node, view: Node2D, overlay: Node2D, cam: Camera2D, out: Stri
 	g._add_regiments(pid, def, 9)
 	g._add_regiments(taken.back(), att, 6, 2)
 	g._advance_war()
-	view.set_zoom_level(3.6)
+	view.set_zoom_level(8.0)
 	overlay.set_zoom_level(view.zoom_level)
 	cam.position = g.provinces[pid].center
-	cam.zoom = Vector2.ONE * 3.6
+	cam.zoom = Vector2.ONE * 8.0
 	view._refresh_all()
 	events.state_loaded.emit()
 	overlay.queue_redraw()

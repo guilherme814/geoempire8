@@ -1563,6 +1563,9 @@ func _apply_dev(cmd: Dictionary) -> void:
 				Events.army_changed.emit(a.id)
 		"occupy":
 			if pid >= 0 and pid < provinces.size() and x < n:
+				var own: int = provinces[pid].owner_id
+				if x >= 0 and own >= 0 and at_war(x, own):
+					_record_conquest(x, own, pid)      # vale pontos, como uma ocupação real
 				WarRules.set_control(self, pid, x, 100)
 		"owner":
 			if pid >= 0 and pid < provinces.size() and x >= 0 and x < n:

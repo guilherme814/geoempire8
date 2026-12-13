@@ -3,7 +3,7 @@ extends Node2D
 ## Províncias ocupadas: hachura e borda interna na cor do ocupante. A cor de baixo continua sendo a
 ## do dono legal. A intensidade acompanha o controle militar. Só apresentação.
 
-const SPACING_PX := 11.0
+const SPACING_PX := 15.0
 
 var _mesh: MeshInstance2D
 var _rings: Array = []          # [pontos, cor]
@@ -74,7 +74,7 @@ func rebuild() -> void:
 		if p.ctrl < 0 or p.ctrl >= Game.countries.size() or p.shape.size() < 3:
 			continue
 		var col: Color = Game.countries[p.ctrl].color
-		var a := 0.55 + 0.40 * float(p.occ) / 100.0
+		var a := 0.75 + 0.25 * float(p.occ) / 100.0
 		var base := verts.size()
 		verts.append_array(p.shape)
 		for i in p.shape.size():

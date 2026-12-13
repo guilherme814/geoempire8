@@ -237,3 +237,7 @@ static func run(t: SceneTree, g: Node) -> void:
 	t.check("sandbox: declara guerra entre dois paises", g.at_war(g.player_country, pair[0]))
 	var cmds: Array = g.dev_recording.duplicate(true)
 	t.check("replay: mesma seed e comandos dao o mesmo hash", DevPanel.replay(snapshot, cmds, end_frame) == end_hash, "%d comandos" % cmds.size())
+	var foe_pid: int = int(g.countries[pair[0]].province_ids[0])
+	g.apply_command(Cmd.dev("occupy", {"a": g.player_country, "province": foe_pid}))
+	t.check("sandbox: ocupacao instantanea vale pontos", g.provinces[foe_pid].ctrl == g.player_country and g.war_score(g.player_country, pair[0]) > 0)
+	g.apply_command(Cmd.dev("occupy", {"a": -1, "province": foe_pid}))

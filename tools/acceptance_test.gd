@@ -4083,10 +4083,10 @@ func _centro_economia() -> void:
 		check("economia: relatorio tem '%s' (usado nas abas)" % k, rep.has(k))
 
 
-## Mapa mais vivo (v0.83.2): so desenho. O relevo e um shader sobre as cores; o estado nao e tocado.
+## Mapa mais vivo (v0.83.2, v0.85.0): so desenho. O relevo e um shader sobre as cores; o estado nao e tocado.
 func _mapa_vivo() -> void:
 	var rl: String = FileAccess.get_file_as_string("res://scripts/map/relief_layer.gd")
-	check("mapa: camada de relevo com shader de multiplicacao", rl.contains("blend_mul") and rl.contains("as_normal_map"))
+	check("mapa: relevo real (textura do Natural Earth) com shader proprio", rl.contains("terrain.png") and rl.contains("relief.gdshader") and ResourceLoader.exists("res://assets/map/terrain.png"))
 	check("mapa: relevo nao escreve no estado", not rl.contains("Game.") and not rl.contains("submit_command"))
 	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
 	check("mapa: nomes de provincia so no zoom proximo", mv.contains("func _draw_province_labels") and mv.contains("PROV_LABEL_Z"))
@@ -4132,7 +4132,7 @@ func _mapa_rotulos() -> void:
 	var mv: String = FileAccess.get_file_as_string("res://scripts/map/map_view.gd")
 	check("mapa: nomes ajustados a largura interna, com duas linhas e fonte minima", mv.contains("func fit_label") and mv.contains("label_two_lines") and mv.contains("PROV_LABEL_MIN_PX"))
 	check("mapa: nomes sem colisao entre si nem com o nome do pais", mv.contains("_country_label_rects") and mv.contains("placed"))
-	check("mapa: nomes em pixels de tela (nitidos)", mv.contains("draw_set_transform(p.label_pos") and mv.contains("draw_set_transform(c.label_pos"))
+	check("mapa: nomes em pixels de tela (nitidos)", mv.contains("draw_set_transform(p.label_pos") and mv.contains("draw_set_transform(l[1], l[2], Vector2(k, k))") and mv.contains("var k := 1.0 / z"))
 	var ov: String = FileAccess.get_file_as_string("res://scripts/map/map_overlay.gd")
 	check("mapa: icone de exercito acima do polo, nome abaixo", ov.contains("pv.label_pos - Vector2(0.0, lift)"))
 	var pr: String = FileAccess.get_file_as_string("res://scripts/core/province.gd")

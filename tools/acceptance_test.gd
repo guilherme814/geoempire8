@@ -2543,7 +2543,7 @@ func _war_central() -> void:
 		if int(r["enemy"]) == tgt:
 			w = r
 	check("guerra: conflito listado com placar do motor", not w.is_empty() and w["score_me"] == g.war_score(me, tgt) and w["score_them"] == g.war_score(tgt, me))
-	check("guerra: quatro termos de paz vindos do motor", not w.is_empty() and w["terms_me"].size() == 4 and w["can_peace"] == g.can_make_peace(me, tgt))
+	check("guerra: cinco termos de paz vindos do motor", not w.is_empty() and w["terms_me"].size() == 5 and w["can_peace"] == g.can_make_peace(me, tgt))
 	var peace_ok := true
 	for t in w["terms_me"]:
 		if bool(t["ok"]) != g.can_peace_term(me, tgt, str(t["id"])):
@@ -2633,7 +2633,7 @@ func _diplomacy_central() -> void:
 	check("diplomacia: guerra muda situacao, resumo e filtro Em guerra", DiplomacyData.status(g, me, tgt)["kind"] == "war" and int(DiplomacyData.summary(g, me)["wars"]) > int(sm0["wars"]) and in_war_filter and war_dir.size() == g.wars_of(me).size())
 	check("diplomacia: em guerra o primeiro da lista e o inimigo", int(DiplomacyData.directory(g, me, 0)[0]["pr"]) == 0)
 	var peace := DiplomacyData.peace_rows(g, me, tgt)
-	var peace_ok := peace.size() == 4
+	var peace_ok := peace.size() == 5
 	for pr in peace:
 		if bool(pr["ok"]) != g.can_peace_term(me, tgt, str(pr["id"])):
 			peace_ok = false

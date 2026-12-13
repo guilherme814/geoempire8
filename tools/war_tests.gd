@@ -52,6 +52,7 @@ static func run(t: SceneTree, g: Node) -> void:
 	var p = g.provinces[Q]
 	var income_before: int = int(g._estimate_monthly_calc(g.countries[b])["income"])
 	var mine = _army(g, Q, a, 8)
+	g.tick = 1      # fora do dia de revisão do controle
 	_siege(g, Q)
 	t.check("ocupacao: dono legal continua o mesmo", p.owner_id == b)
 	t.check("ocupacao: controle militar do atacante comeca em 20", p.ctrl == a and p.occ == WarRules.OCC_START, "%d/%d" % [p.ctrl, p.occ])
@@ -124,7 +125,7 @@ static func run(t: SceneTree, g: Node) -> void:
 	p = g.provinces[Q]
 	p.terrain = "mountain"
 	var def = _army(g, Q, b, 10)
-	var atk = _army(g, Q, a, 10)
+	var atk = _army(g, Q, a, 24)
 	var bd := WarRules.breakdown(g, def, atk)
 	t.check("combate: montanha protege o defensor", int(bd["terrain"]) == 140 and WarRules.loss_factor(g, def, atk) < WarRules.loss_factor(g, atk, def))
 	def.posture = WarRules.P_ENTRENCH

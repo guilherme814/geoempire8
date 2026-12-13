@@ -1338,7 +1338,7 @@ func apply_command(cmd: Dictionary) -> void:
 			if issuer == player_country:
 				Events.notice.emit("Pontuação de guerra insuficiente para esses termos.")
 			return
-		if not is_human(target) and not AiDiplomacy.accepts(self, target, issuer, term):
+		if not is_human(target) and not AiDiplomacy.accepts(self, target, issuer, term, cmd.get("pids", [])):
 			if issuer == player_country:
 				Events.notice.emit("%s recusou esses termos (disposição a negociar: %s)." % [countries[target].name, AiDiplomacy.willingness(self, target, issuer)])
 			return

@@ -8,7 +8,7 @@ extends RefCounted
 const OFFER_DAYS := 60          # validade de uma oferta
 const REFUSE_COOLDOWN := 90     # dias sem nova oferta após uma recusa
 const SEEK_PEACE_W := 35        # cansaço mínimo para a IA buscar a paz
-const NEED_W := {"white": 15, "indemnity": 30, "vassal": 55, "annex": 70}
+const NEED_W := {"white": 15, "cede": 40, "indemnity": 30, "vassal": 55, "annex": 70}
 
 
 ## Cansaço de guerra de `ai` contra `foe`: quanto maior, mais disposta a ceder/negociar.
@@ -18,7 +18,7 @@ static func weariness(g: Node, ai: int, foe: int) -> int:
 	var s_ai: int = g.war_score(ai, foe)
 	var s_foe: int = g.war_score(foe, ai)
 	var w: int = clampi(s_foe - s_ai, -50, 100)
-	if int(c.capital) >= 0 and int(g.provinces[int(c.capital)].owner_id) != ai:
+	if int(c.capital) >= 0 and g.provinces[int(c.capital)].holder() != ai:
 		w += 25
 	var ra: int = g.regiments_of(ai)
 	var rf: int = g.regiments_of(foe)
@@ -63,8 +63,18 @@ static func willingness(g: Node, ai: int, foe: int) -> String:
 
 
 ## A IA (perdedora) aceita os termos que o vencedor `winner` propôs?
-static func accepts(g: Node, ai: int, winner: int, term: String) -> bool:
-	return weariness(g, ai, winner) >= int(NEED_W.get(term, 100))
+## Ceder o que já está ocupado é só reconhecer o fato: basta não estar vencendo. O resto pesa.
+static func accepts(g: Node, ai: int, winner: int, term: String, pids: Array = []) -> bool:
+	if term == "cede":
+		var list: Array = pids if not pids.is_empty() else WarRules.cede_auto(g, winner, ai)
+		var held := not list.is_empty()
+		for pid in list:
+			var p: Province = g.provinces[int(pid)]
+			if p.ctrl < 0 or not WarRules.friendly(g, p.ctrl, winner):
+				held = false
+		if held and g.war_score(winner, ai) >= g.war_score(ai, winner):
+			return true
+	return weariness(g, ai, winner) + WarRules.exhaustion(g, ai, winner) / 4 >= int(NEED_W.get(term, 100))
 
 
 static func has_offer(g: Node, a: int, b: int) -> bool:
@@ -104,6 +114,10 @@ static func review(g: Node, ai) -> void:
 				and g.can_peace_term(ai.id, f, "vassal"):
 			winner = ai.id   # potência dominante dita os termos
 			term = "vassal"
+		elif s_ai > s_f + 10 and g.war_days(ai.id, f) >= 120 and not WarRules.cede_auto(g, ai.id, f).is_empty() \
+				and g.can_peace_term(ai.id, f, "cede"):
+			winner = ai.id   # pede para ficar com o que já ocupa
+			term = "cede"
 		if term == "" or winner < 0:
 			continue
 		if winner == ai.id and not g.can_peace_term(ai.id, f, term):

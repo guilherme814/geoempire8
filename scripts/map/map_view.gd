@@ -11,9 +11,6 @@ enum Mode { POLITICAL, TERRAIN, POPULATION, RESOURCE, UNREST, CULTURE, FAITH, WA
 
 const MODE_NAMES: Array[String] = ["Político", "Terreno", "População", "Recursos", "Revolta", "Cultura", "Religião", "Guerra", "Atlas diplomático"]
 const GRID_SIZE := 100.0
-const OCEAN_COLOR := Color(0.22, 0.36, 0.46)    # azul ardósia (borda do mapa; PDF: oceano profundo #5D8299, mais escuro nas bordas)
-const OCEAN_CENTER := Color(0.364, 0.51, 0.60)  # #5D8299 no centro (vinheta)
-const OCEAN_GLOW := Color(0.45, 0.62, 0.72)     # brilho suave no centro do oceano
 const UNOWNED_COLOR := Color(0.86, 0.80, 0.64)  # pergaminho: terra sem dono
 const ZOOM_STEP := 1.35   # o zoom é agrupado em faixas deste fator para redesenhar pouco
 
@@ -44,9 +41,12 @@ var _sel_owner: int = -1
 var _coast_lines: PackedVector2Array = PackedVector2Array()
 var _front_lines: PackedVector2Array = PackedVector2Array()   # fronteiras entre países em guerra
 var _sea_lines: PackedVector2Array = PackedVector2Array()
-var _ocean: Polygon2D
-var _vignette: Sprite2D
-var _halo: CoastHalo
+var _ocean: OceanLayer
+var _water: WaterLayer
+var _band: BorderBand
+var _front_fx: FrontFx
+var _labels: Array = []          # geometria dos nomes curvos (CountryLabels)
+var _labels_dirty := true
 var _mesh_node: MeshInstance2D
 var _font: Font
 var _max_pop: int = 1
@@ -66,41 +66,22 @@ var _unrest_sig := 0
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
 
-	# Filhos "atrás do pai": o oceano e a malha ficam sob o que _draw() desenha.
-	_ocean = Polygon2D.new()
-	_ocean.color = OCEAN_COLOR
-	_ocean.polygon = PackedVector2Array([
-		Vector2.ZERO, Vector2(Game.map_size.x, 0.0), Game.map_size, Vector2(0.0, Game.map_size.y),
-	])
-	_ocean.show_behind_parent = true
+	# Filhos "atrás do pai": oceano, terra, faixa de fronteira, relevo e rios, nesta ordem.
+	_ocean = OceanLayer.new()
+	_ocean.setup(Game.map_size)
 	add_child(_ocean)
-	# Vinheta do oceano: gradiente radial (centro claro, bordas escuras).
-	var grad := Gradient.new()
-	grad.set_color(0, Color(OCEAN_GLOW, 1.0))
-	grad.set_color(1, Color(OCEAN_CENTER, 0.0))
-	grad.add_point(0.45, Color(OCEAN_CENTER, 0.85))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	gt.width = 256
-	gt.height = 256
-	_vignette = Sprite2D.new()
-	_vignette.texture = gt
-	_vignette.centered = false
-	_vignette.scale = Vector2(Game.map_size.x / 256.0, Game.map_size.y / 256.0)
-	_vignette.show_behind_parent = true
-	add_child(_vignette)
-	_halo = CoastHalo.new()
-	_halo.show_behind_parent = true
-	add_child(_halo)
 	_mesh_node = MeshInstance2D.new()
 	_mesh_node.show_behind_parent = true
 	add_child(_mesh_node)
+	_band = BorderBand.new()
+	add_child(_band)
 	_relief = ReliefLayer.new()
 	_relief.setup(Game.map_size)
 	add_child(_relief)
+	_water = WaterLayer.new()
+	add_child(_water)
+	_front_fx = FrontFx.new()
+	add_child(_front_fx)
 	_sync_relief()
 	_sync_msaa()
 
@@ -141,21 +122,21 @@ func set_zoom_level(z: float) -> void:
 		return
 	_bucket = b
 	zoom_level = pow(ZOOM_STEP, float(b))
-	if _halo != null:
-		_halo.set_zoom(zoom_level)
+	_water.set_zoom(zoom_level)
+	_front_fx.set_zoom(zoom_level)
 	queue_redraw()
 
 
 ## Só para o teste de desempenho: liga/desliga camadas.
 func debug_layers(halo: bool, mesh: bool, ocean: bool, draw: bool) -> void:
-	if _halo != null:
-		_halo.visible = halo
+	if _band != null:
+		_band.visible = halo
+	if _water != null:
+		_water.visible = halo
 	if _mesh_node != null:
 		_mesh_node.visible = mesh
 	if _ocean != null:
 		_ocean.visible = ocean
-	if _vignette != null:
-		_vignette.visible = ocean
 	if draw != _debug_draw:
 		_debug_draw = draw
 		queue_redraw()
@@ -166,7 +147,8 @@ func _sync_relief() -> void:
 	if _relief == null:
 		return
 	_relief.visible = (mode == Mode.POLITICAL or mode == Mode.TERRAIN) and AppSettings.gfx_quality() >= 1
-	_relief.set_strength(0.30 if AppSettings.gfx_quality() >= 2 else 0.20)
+	_relief.set_strength(1.0 if AppSettings.gfx_quality() >= 2 else 0.75)
+	_ocean.set_quality(AppSettings.gfx_quality())
 
 
 ## Suavização das bordas de polígonos e linhas: 2x só na qualidade alta (custo de banda na GPU móvel).
@@ -228,8 +210,6 @@ func _flush_refresh() -> void:
 func _on_gfx_changed() -> void:
 	_sync_relief()
 	_sync_msaa()
-	if _halo != null:
-		_halo.queue_redraw()
 	queue_redraw()
 
 
@@ -318,8 +298,6 @@ func _build_coast_and_sea() -> void:
 			if s > p.id:
 				_sea_lines.append(p.center)
 				_sea_lines.append(Game.provinces[s].center)
-	if _halo != null:
-		_halo.set_data(_coast_lines)
 
 
 ## Contorno externo (fronteiras e costa) do país do dono dado. Só desenho: não toca no estado.
@@ -379,6 +357,9 @@ func _rebuild_borders() -> void:
 			else:
 				_prov_lines.append(a)
 				_prov_lines.append(b)
+	_labels_dirty = true
+	if _front_fx != null:
+		_front_fx.set_lines(_front_lines)
 
 
 func _recolor() -> void:
@@ -393,6 +374,7 @@ func _recolor() -> void:
 	for p in Game.provinces:
 		_fills.append(_province_color(p))
 	_rebuild_mesh()
+	_band.rebuild(mode == Mode.POLITICAL)
 
 
 const WAR_COLORS := {
@@ -462,7 +444,7 @@ func _province_color(p: Province) -> Color:
 	base.s = minf(base.s * 1.12, 1.0)   # cores um pouco mais vivas
 	base.v = minf(base.v * 1.04 + 0.02, 1.0)
 	var tc2: Color = _terrain_colors.get(p.terrain, base)
-	var out: Color = base.lerp(tc2, 0.28).darkened(shade * 0.8)
+	var out: Color = base.lerp(tc2, 0.14).darkened(shade * 0.8)
 	if p.unrest >= Game.UNREST_REBEL:
 		out = out.lerp(Color(0.80, 0.08, 0.06), 0.55)        # rebeldes
 	elif p.unrest >= Game.UNREST_PROTEST:
@@ -516,19 +498,17 @@ func _draw() -> void:
 	draw_multiline(_country_lines, Color(0.07, 0.09, 0.12, 0.94), 2.2 / z)
 	if q >= 1:
 		draw_multiline(_country_lines, Color(0.98, 0.84, 0.50, 0.28), 0.8 / z)         # filete dourado fino
-	if not _front_lines.is_empty():
-		draw_multiline(_front_lines, Color(0.95, 0.18, 0.12, 0.95), 3.6 / z)
 	if not _sel_lines.is_empty():
 		draw_multiline(_sel_lines, Color(0.0, 0.0, 0.0, 0.45), 5.0 / z)                # realce do país selecionado
 		draw_multiline(_sel_lines, Color(1.0, 0.86, 0.40, 0.95), 2.5 / z)
 	if q >= 1:
-		draw_multiline(_coast_lines, Color(0.80, 0.95, 1.0, 0.30), 3.0 / z)            # aro claro da costa
+		draw_multiline(_coast_lines, Color(0.90, 0.97, 1.0, 0.22), 2.6 / z)            # aro claro da costa
 	draw_multiline(_coast_lines, Color(0.04, 0.12, 0.18, 0.85), 1.3 / z)
 	if mode == Mode.POLITICAL:
 		if z >= 2.0 and AppSettings.gfx_quality() >= 1:
 			_draw_sea_routes(z)
 		_country_label_rects.clear()
-		if z <= 3.0:
+		if z <= 3.6:
 			_draw_country_labels(z)
 		if z >= PROV_LABEL_Z:
 			_draw_province_labels(z)
@@ -698,43 +678,50 @@ func _draw_ocean_labels(z: float) -> void:
 		draw_string(UIKit.serif(), pos - Vector2(ts.x * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.62, 0.82, 0.92, 0.34))
 
 
+## Nomes curvos acompanhando o território. O texto é desenhado em pixels de tela (nítido em
+## qualquer zoom); o tamanho é arredondado de 2 em 2 para não inflar o cache de glifos.
 func _draw_country_labels(z: float) -> void:
-	for c in Game.countries:
-		if not c.is_alive():
+	if _labels_dirty:
+		_labels_dirty = false
+		_labels = CountryLabels.build(_font)
+	var view: Rect2 = get_canvas_transform().affine_inverse() * get_viewport_rect()
+	var zoom_fade := clampf((3.6 - z) / 0.8, 0.0, 1.0)
+	for lb in _labels:
+		if not view.intersects(lb["box"]):
 			continue
-		var fs := mini(c.label_size, int(40.0 / z))
-		var text := c.name.to_upper()
-		var ts := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		# Cabe dentro do país: reduz a fonte; se ficar ilegível, tenta a sigla; senão some.
-		var max_w := maxf(c.bounds.size.x * 0.85, 1.0)
-		if ts.x > max_w:
-			fs = int(float(fs) * max_w / ts.x)
-			if float(fs) * z < 11.0:
-				text = c.tag
-				fs = mini(c.label_size, int(40.0 / z))
-				ts = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-				if ts.x > max_w:
-					fs = int(float(fs) * max_w / ts.x)
-			else:
-				ts = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		if float(fs) * z < 9.0:
+		var px := float(lb["fs"]) * z
+		if px < 8.0:
 			continue
-		ts = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		# Entrada suave: o rótulo aparece de 9 a 14 px na tela e some ao afastar (zoom > 2,4x).
-		var fade := clampf((float(fs) * z - 9.0) / 5.0, 0.0, 1.0) * clampf((3.0 - z) / 0.6, 0.0, 1.0)
+		var fade := clampf((px - 8.0) / 4.0, 0.0, 1.0) * zoom_fade
 		if fade <= 0.01:
 			continue
-		var tss0 := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(6, int(round(float(fs) * z))))
-		fade *= edge_fade(Rect2(c.label_pos + Vector2(-tss0.x * 0.5, -tss0.y * 0.7) / z, tss0 / z))
-		if fade <= 0.01:
+		var letters: Array = lb["letters"]
+		var size_w := float(lb["fs"])
+		var rects: Array[Rect2] = []
+		var clash := false
+		for l in letters:
+			var side := maxf(float(l[3]), size_w * 0.6)
+			var r := Rect2(l[1] - Vector2(side, side) * 0.5, Vector2(side, side))
+			for other in _country_label_rects:
+				if other.intersects(r):
+					clash = true
+					break
+			if clash:
+				break
+			rects.append(r)
+		if clash:
 			continue
-		# Desenhado em pixels de tela (escala inversa do zoom): texto nítido, sem serrilhado de fonte escalada.
-		var fss := maxi(6, int(round(float(fs) * z)))
-		var tss := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fss)
-		var ol := maxi(2, int(fss * 0.12))
-		draw_set_transform(c.label_pos, 0.0, Vector2(1.0 / z, 1.0 / z))
-		var pos := Vector2(-tss.x * 0.5, tss.y * 0.3)
-		draw_string_outline(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fss, ol, Color(0.02, 0.04, 0.07, 0.62 * fade))
-		draw_string(_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fss, Color(1, 1, 1, 0.95 * fade))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		_country_label_rects.append(Rect2(c.label_pos + Vector2(-tss.x * 0.5, -tss.y * 0.7) / z, tss / z))
+		if fade > 0.35:
+			_country_label_rects.append_array(rects)
+		var fss := clampi(int(px * 0.5) * 2, 8, 48)
+		var k := px / float(fss) / z     # escala do glifo em unidades do mapa
+		var ol := maxi(2, int(fss * 0.14))
+		# nomes enormes ficam mais translúcidos para não esconder o mapa
+		var alpha := fade * lerpf(0.96, 0.70, clampf((px - 36.0) / 60.0, 0.0, 1.0))
+		for l in letters:
+			draw_set_transform(l[1], l[2], Vector2(k, k))
+			var half := _font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fss).x * 0.5
+			var pos := Vector2(-half, float(fss) * 0.35)
+			draw_string_outline(_font, pos, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fss, ol, Color(0.02, 0.04, 0.07, 0.65 * alpha))
+			draw_string(_font, pos, l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fss, Color(1, 0.98, 0.93, alpha))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

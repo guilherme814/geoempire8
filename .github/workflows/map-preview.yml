@@ -1,0 +1,45 @@
+name: Fotos do mapa
+
+# Renderiza o mapa num servidor com tela virtual e publica as imagens na branch mapa-fotos.
+on:
+  push:
+    branches: [ mapa-vivo ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Godot
+      uses: chickensoft-games/setup-godot@v2
+      with:
+        version: "4.7.2"
+        use-dotnet: false
+        include-templates: false
+
+    - name: Ferramentas de tela virtual
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+
+    - name: Importar projeto
+      run: godot --headless --path . --import || true
+
+    - name: Fotografar
+      run: |
+        mkdir -p shots
+        timeout 600 xvfb-run -a -s "-screen 0 1600x720x24" godot --path . --audio-driver Dummy --rendering-driver opengl3 --resolution 1600x720 \
+          --script tools/map_shot.gd -- out="$GITHUB_WORKSPACE/shots" 2>&1 | tee shots/log.txt || true
+
+    - name: Publicar na branch mapa-fotos
+      run: |
+        cd shots
+        git init -q -b mapa-fotos
+        git config user.name "github-actions"
+        git config user.email "github-actions@users.noreply.github.com"
+        git add -A
+        git commit -qm "Fotos do mapa de $GITHUB_SHA"
+        git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mapa-fotos

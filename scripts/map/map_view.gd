@@ -102,6 +102,7 @@ func _ready() -> void:
 	var pacer := FramePacer.new()
 	pacer.note.connect(func(m: String): Events.trace.emit("desempenho", m))
 	add_child(pacer)
+	MapShapes.apply(Game.provinces)
 	_build_grid()
 	_build_coast_and_sea()
 	_refresh_all()
@@ -177,7 +178,7 @@ func province_at(world_pos: Vector2) -> int:
 	if not _grid.has(key):
 		return -1
 	for pid in _grid[key]:
-		if Geometry2D.is_point_in_polygon(world_pos, Game.provinces[pid].poly):
+		if Geometry2D.is_point_in_polygon(world_pos, Game.provinces[pid].shape):
 			return pid
 	return -1
 
@@ -186,6 +187,7 @@ func province_at(world_pos: Vector2) -> int:
 # Construção de dados de desenho
 # ---------------------------------------------------------------------------
 func _refresh_all() -> void:
+	MapShapes.apply(Game.provinces)
 	_rebuild_borders()
 	_recolor()
 	queue_redraw()
@@ -254,10 +256,10 @@ func _calc_unrest_sig() -> int:
 func _build_grid() -> void:
 	_grid.clear()
 	for p in Game.provinces:
-		var x0 := int(floor(p.bounds.position.x / GRID_SIZE))
-		var x1 := int(floor(p.bounds.end.x / GRID_SIZE))
-		var y0 := int(floor(p.bounds.position.y / GRID_SIZE))
-		var y1 := int(floor(p.bounds.end.y / GRID_SIZE))
+		var x0 := int(floor((p.bounds.position.x - 3.0) / GRID_SIZE))
+		var x1 := int(floor((p.bounds.end.x + 3.0) / GRID_SIZE))
+		var y0 := int(floor((p.bounds.position.y - 3.0) / GRID_SIZE))
+		var y1 := int(floor((p.bounds.end.y + 3.0) / GRID_SIZE))
 		for gx in range(x0, x1 + 1):
 			for gy in range(y0, y1 + 1):
 				var key := Vector2i(gx, gy)
@@ -285,13 +287,13 @@ func _build_coast_and_sea() -> void:
 	_coast_lines.clear()
 	_sea_lines.clear()
 	for p in Game.provinces:
-		var n := p.poly.size()
-		if p.edges.size() == n:
+		var n := p.shape.size()
+		if p.shape_edges.size() == n:
 			for i in n:
-				if p.edges[i] >= 0:
+				if p.shape_edges[i] >= 0:
 					continue
-				var a := p.poly[i]
-				var b := p.poly[(i + 1) % n]
+				var a := p.shape[i]
+				var b := p.shape[(i + 1) % n]
 				if not _on_map_boundary(a, b):
 					_coast_lines.append(a)
 					_coast_lines.append(b)
@@ -308,15 +310,15 @@ func _rebuild_selection_outline() -> void:
 		return
 	for pid in Game.countries[_sel_owner].province_ids:
 		var p: Province = Game.provinces[int(pid)]
-		var n := p.poly.size()
-		if p.edges.size() != n:
+		var n := p.shape.size()
+		if p.shape_edges.size() != n:
 			continue
 		for i in n:
-			var nb: int = p.edges[i]
+			var nb: int = p.shape_edges[i]
 			if nb >= 0 and Game.provinces[nb].owner_id == _sel_owner:
 				continue
-			_sel_lines.append(p.poly[i])
-			_sel_lines.append(p.poly[(i + 1) % n])
+			_sel_lines.append(p.shape[i])
+			_sel_lines.append(p.shape[(i + 1) % n])
 
 
 func _on_selection_for_outline(pid: int) -> void:
@@ -337,18 +339,18 @@ func _rebuild_borders() -> void:
 	_country_lines.clear()
 	_front_lines.clear()
 	for p in Game.provinces:
-		var n := p.poly.size()
-		if p.edges.size() != n:
+		var n := p.shape.size()
+		if p.shape_edges.size() != n:
 			continue   # polígono substituído pelo casco convexo
 		for i in n:
-			var nb: int = p.edges[i]
+			var nb: int = p.shape_edges[i]
 			if nb < 0:
 				continue
 			# A aresta costuma existir nos dois lados; desenha uma vez só.
-			if nb < p.id and Game.provinces[nb].edges.has(p.id):
+			if nb < p.id and Game.provinces[nb].shape_edges.has(p.id):
 				continue
-			var a := p.poly[i]
-			var b := p.poly[(i + 1) % n]
+			var a := p.shape[i]
+			var b := p.shape[(i + 1) % n]
 			if Game.provinces[nb].owner_id != p.owner_id:
 				_country_lines.append(a)
 				_country_lines.append(b)
@@ -461,10 +463,10 @@ func _rebuild_mesh() -> void:
 	for p in Game.provinces:
 		var base := verts.size()
 		var col := _fills[p.id]
-		verts.append_array(p.poly)
-		for i in p.poly.size():
+		verts.append_array(p.shape)
+		for i in p.shape.size():
 			colors.append(col)
-		for t in p.tris:
+		for t in p.shape_tris:
 			indices.append(base + t)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)

@@ -201,9 +201,9 @@ func _draw() -> void:
 	# Província selecionada
 	if selected_province >= 0 and selected_province < Game.provinces.size():
 		var sp := Game.provinces[selected_province]
-		draw_colored_polygon(sp.poly, Color(1, 1, 1, 0.25))
-		var outline: PackedVector2Array = sp.poly.duplicate()
-		outline.append(sp.poly[0])
+		draw_colored_polygon(sp.shape, Color(1, 1, 1, 0.25))
+		var outline: PackedVector2Array = sp.shape.duplicate()
+		outline.append(sp.shape[0])
 		draw_polyline(outline, Color(1.0, 0.92, 0.35), 3.0 / z)
 
 	# Território conquistado: tom do dono original por baixo e contorno na cor de quem tomou.
@@ -211,9 +211,9 @@ func _draw() -> void:
 		if p.core_owner < 0 or p.owner_id < 0 or p.owner_id == p.core_owner:
 			continue
 		var oc: Color = Game.countries[p.core_owner].color
-		draw_colored_polygon(p.poly, Color(oc.r, oc.g, oc.b, 0.38))
-		var ring: PackedVector2Array = p.poly.duplicate()
-		ring.append(p.poly[0])
+		draw_colored_polygon(p.shape, Color(oc.r, oc.g, oc.b, 0.38))
+		var ring: PackedVector2Array = p.shape.duplicate()
+		ring.append(p.shape[0])
 		var nc: Color = Game.countries[p.owner_id].color.lightened(0.45)
 		draw_polyline(ring, Color(nc.r, nc.g, nc.b, 0.9), (3.0 if p.owner_id == Game.player_country else 1.8) / z)
 

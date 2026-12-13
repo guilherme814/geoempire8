@@ -4085,6 +4085,19 @@ func _centro_economia() -> void:
 
 ## Mapa mais vivo (v0.83.2, v0.85.0): so desenho. O relevo e um shader sobre as cores; o estado nao e tocado.
 func _mapa_vivo() -> void:
+	var ms: GDScript = load("res://scripts/map/map_shapes.gd")
+	var poly_antes: PackedVector2Array = g.provinces[0].poly.duplicate()
+	ms.apply(g.provinces)
+	var sem_contorno := 0
+	var suavizadas := 0
+	for p in g.provinces:
+		if p.shape.size() < 3 or p.shape_edges.size() != p.shape.size() or p.shape_tris.is_empty():
+			sem_contorno += 1
+		if p.shape != p.poly:
+			suavizadas += 1
+	check("mapa: toda provincia tem contorno de desenho valido", sem_contorno == 0)
+	check("mapa: contornos suavizados carregados", suavizadas > 1000, str(suavizadas))
+	check("mapa: suavizar nao mexe na geometria da simulacao", g.provinces[0].poly == poly_antes)
 	var rl: String = FileAccess.get_file_as_string("res://scripts/map/relief_layer.gd")
 	check("mapa: relevo real (textura do Natural Earth) com shader proprio", rl.contains("terrain.png") and rl.contains("relief.gdshader") and ResourceLoader.exists("res://assets/map/terrain.png"))
 	check("mapa: relevo nao escreve no estado", not rl.contains("Game.") and not rl.contains("submit_command"))

@@ -59,8 +59,10 @@ shade = ndi.map_coordinates(s, [rr, cc], order=1, mode="nearest")
 SS = 2
 mask = Image.new("L", (W * SS, H * SS), 0)
 d = ImageDraw.Draw(mask)
-for p in world["provinces"]:
-    pts = p["poly"]
+shapes = os.path.join(ROOT, "data", "map_shapes.json")
+rings = ([o["p"] for o in json.load(open(shapes, encoding="utf-8"))] if os.path.exists(shapes)
+         else [p["poly"] for p in world["provinces"]])
+for pts in rings:
     d.polygon([(pts[i] * TEX * SS, pts[i + 1] * TEX * SS) for i in range(0, len(pts), 2)], fill=255, outline=255)
 land = np.asarray(mask.resize((W, H), Image.BOX), dtype=np.float32) / 255.0
 solid = land > 0.5

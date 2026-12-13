@@ -87,9 +87,9 @@ func _paint() -> void:
 		elif tier == 3:
 			col = Color(1.0, 0.16, 0.10, 0.55 + 0.45 * t)
 			w = 3.0
-		if tier >= 2 and p.poly.size() > 2:
-			var ring: PackedVector2Array = p.poly.duplicate()
-			ring.append(p.poly[0])
+		if tier >= 2 and p.shape.size() > 2:
+			var ring: PackedVector2Array = p.shape.duplicate()
+			ring.append(p.shape[0])
 			draw_polyline(ring, col, w / z)
 		var r := (5.0 + 3.0 * t * float(tier - 1)) / z
 		var c := p.center

@@ -241,6 +241,11 @@ var center: Vector2 = Vector2.ZERO   # ponto garantidamente dentro da província
 var label_pos: Vector2 = Vector2.ZERO  # polo de inacessibilidade: onde o nome e o ícone cabem melhor (só apresentação)
 var label_w: float = 0.0               # largura horizontal livre em label_pos, em unidades do mapa (só apresentação)
 var bounds: Rect2 = Rect2()
+# Contorno só para desenho e toque (MapShapes); começa igual ao da simulação.
+var shape: PackedVector2Array = PackedVector2Array()
+var shape_edges: PackedInt32Array = PackedInt32Array()
+var shape_tris: PackedInt32Array = PackedInt32Array()
+var shape_ready: bool = false
 
 
 static func from_dict(d: Dictionary) -> Province:
@@ -294,6 +299,9 @@ static func from_dict(d: Dictionary) -> Province:
 		tr = Geometry2D.triangulate_polygon(pts)
 	p.poly = pts
 	p.tris = tr
+	p.shape = pts
+	p.shape_tris = tr
+	p.shape_edges = p.edges
 
 	var mn: Vector2 = pts[0]
 	var mx: Vector2 = pts[0]

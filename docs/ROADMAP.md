@@ -321,4 +321,5 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - `tools/data_gen/bake_map_layers.py` gera `assets/map/terrain.png` (relevo, distância à costa, terra) e `data/rivers.json` a partir do Natural Earth (domínio público).
 - Camadas novas: `ocean_layer.gd` (shader animado), `relief_layer.gd` (relevo real), `water_layer.gd` (rios/lagos), `border_band.gd`, `country_labels.gd` (nomes curvos) e `front_fx.gd` (frente pulsante). Só desenho: sem mudança em simulação, hash ou save.
 - Fotos do mapa e teste de aceitação sem publicar APK: `.github/workflows/map-preview.yml` (push na branch `mapa-vivo`); as fotos vão para a branch `mapa-fotos`.
-- Pendente: suavizar o serrilhado de costas e fronteiras (vem da geometria de `world.json`); medir FPS e memória no aparelho.
+- Contornos sem serrilhado: `tools/data_gen/smooth_shapes.py` gera `data/map_shapes.json` (usado só para desenho e toque, via `scripts/map/map_shapes.gd`; `Province.poly` continua sendo o da simulação).
+- Pendente: medir FPS e memória no aparelho.

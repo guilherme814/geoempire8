@@ -19,13 +19,13 @@ func rebuild(enabled: bool) -> void:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	for p in Game.provinces:
-		var n := p.poly.size()
-		if p.owner_id < 0 or p.owner_id >= Game.countries.size() or p.edges.size() != n:
+		var n := p.shape.size()
+		if p.owner_id < 0 or p.owner_id >= Game.countries.size() or p.shape_edges.size() != n:
 			continue
 		var border: Array[bool] = []
 		var any := false
 		for i in n:
-			var nb: int = p.edges[i]
+			var nb: int = p.shape_edges[i]
 			var b := nb >= 0 and Game.provinces[nb].owner_id != p.owner_id
 			border.append(b)
 			any = any or b
@@ -34,11 +34,11 @@ func rebuild(enabled: bool) -> void:
 		# normal para dentro de cada aresta, pelo sentido do polígono
 		var area2 := 0.0
 		for i in n:
-			area2 += p.poly[i].cross(p.poly[(i + 1) % n])
+			area2 += p.shape[i].cross(p.shape[(i + 1) % n])
 		var side := 1.0 if area2 > 0.0 else -1.0
 		var normals: Array[Vector2] = []
 		for i in n:
-			var d := (p.poly[(i + 1) % n] - p.poly[i]).normalized()
+			var d := (p.shape[(i + 1) % n] - p.shape[i]).normalized()
 			normals.append(Vector2(-d.y, d.x) * side)
 		# não deixa a faixa engolir províncias pequenas
 		var width := minf(WIDTH, maxf(1.2, minf(p.bounds.size.x, p.bounds.size.y) * 0.3))
@@ -51,10 +51,10 @@ func rebuild(enabled: bool) -> void:
 			var na := _miter(normals[i], normals[(i - 1 + n) % n], border[(i - 1 + n) % n])
 			var nb2 := _miter(normals[i], normals[j], border[j])
 			var base := verts.size()
-			verts.append(p.poly[i])
-			verts.append(p.poly[j])
-			verts.append(p.poly[j] + nb2 * width)
-			verts.append(p.poly[i] + na * width)
+			verts.append(p.shape[i])
+			verts.append(p.shape[j])
+			verts.append(p.shape[j] + nb2 * width)
+			verts.append(p.shape[i] + na * width)
 			colors.append(Color(col, 0.92))
 			colors.append(Color(col, 0.92))
 			colors.append(Color(col, 0.0))

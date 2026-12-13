@@ -28,6 +28,9 @@ func _run() -> void:
 		g.load_world()
 	var view: Node2D = load("res://scripts/map/map_view.gd").new()
 	root.add_child(view)
+	var overlay: Node2D = load("res://scripts/map/map_overlay.gd").new()
+	overlay.name = "MapOverlay"
+	view.add_child(overlay)
 	var cam := Camera2D.new()
 	root.add_child(cam)
 	cam.make_current()
@@ -45,7 +48,98 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out.path_join("%s.png" % s[0]))
 		print("SHOT ", s[0])
+	await _war_shots(g, view, overlay, cam, out)
 	quit()
+
+
+func _save(out: String, name: String) -> void:
+	for i in 20:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join("%s.png" % name))
+	print("SHOT ", name)
+
+
+## Ocupação, batalha, modo de suprimentos, raio-X, tratado e painel de desenvolvimento.
+func _war_shots(g: Node, view: Node2D, overlay: Node2D, cam: Camera2D, out: String) -> void:
+	var events := root.get_node("Events")
+	g.load_world()
+	var att := -1
+	var def := -1
+	var pid := -1
+	for p in g.provinces:
+		if p.owner_id < 0 or p.lon < 2.0 or p.lon > 20.0 or p.lat < 45.0 or p.lat > 55.0:
+			continue
+		for nb in p.neighbors:
+			var o: int = g.provinces[int(nb)].owner_id
+			if o >= 0 and o != p.owner_id and g.countries[o].province_ids.size() >= 4:
+				att = p.owner_id
+				def = o
+				pid = int(nb)
+				break
+		if pid >= 0:
+			break
+	g.player_country = att
+	g._start_war(att, def)
+	var taken: Array = [pid]
+	for q in g.provinces[pid].neighbors:
+		if g.provinces[int(q)].owner_id == def and taken.size() < 3:
+			taken.append(int(q))
+	for i in taken.size():
+		g.apply_command({"type": "dev", "op": "occupy", "a": att, "province": taken[i], "issuer": att})
+		g.provinces[taken[i]].occ = 40 + i * 30
+	g._add_regiments(pid, att, 14)
+	g._add_regiments(pid, def, 9)
+	g._add_regiments(taken.back(), att, 6, 2)
+	g._advance_war()
+	view.set_zoom_level(3.6)
+	overlay.set_zoom_level(view.zoom_level)
+	cam.position = g.provinces[pid].center
+	cam.zoom = Vector2.ONE * 3.6
+	view._refresh_all()
+	events.state_loaded.emit()
+	overlay.queue_redraw()
+	await _save(out, "7_ocupacao_batalha")
+
+	var xray: Node2D = load("res://scripts/map/xray_layer.gd").new()
+	view.add_child(xray)
+	xray.zoom_level = view.zoom_level
+	xray.queue_redraw()
+	await _save(out, "8_raio_x")
+	xray.queue_free()
+
+	view.set_mode(view.Mode.SUPPLY)
+	view.set_zoom_level(2.2)
+	overlay.set_zoom_level(view.zoom_level)
+	cam.zoom = Vector2.ONE * 2.2
+	await _save(out, "9_suprimentos")
+	view.set_mode(view.Mode.POLITICAL)
+
+	g.wars[g._war_index(att, def)]["days"] = 200
+	var treaty: CanvasLayer = load("res://scripts/ui/war/treaty_panel.gd").new()
+	treaty.enemy = def
+	root.add_child(treaty)
+	await _save(out, "10_tratado")
+	treaty.queue_free()
+
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var panel := PanelContainer.new()
+	panel.theme = load("res://scripts/ui/ui_kit.gd").make_theme()
+	panel.position = Vector2(400, 20)
+	panel.size = Vector2(640, 680)
+	layer.add_child(panel)
+	var sc := ScrollContainer.new()
+	panel.add_child(sc)
+	var dev: VBoxContainer = load("res://scripts/ui/dev/dev_panel.gd").new()
+	dev.custom_minimum_size = Vector2(610, 0)
+	dev.map_view = view
+	dev.overlay = overlay
+	sc.add_child(dev)
+	await process_frame
+	dev._show_battles()
+	await _save(out, "11_ferramentas")
+	layer.queue_free()
 
 
 ## Primeiro par de vizinhos europeus, só para mostrar a linha de frente.

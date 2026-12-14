@@ -83,6 +83,8 @@ const MANPOWER_REGEN_PCT := 10   # % do máximo recuperado por mês
 # Guerra
 const WAR_MIN_DAYS := 30         # dias de guerra antes de poder pedir paz
 const SIEGE_DAYS := 10           # dias de ocupação até a província mudar de dono
+const SCORE_CAP_PROVINCES := 35
+const SCORE_GOAL_HELD := 10
 const MOB_UPKEEP := 6           # custo mensal por regimento mobilizado
 const BATTLE_LOSS_PCT := 25      # % do exército inimigo (arredondado p/ cima) perdido por dia de batalha
 
@@ -1632,7 +1634,9 @@ func can_annex_vassal(issuer: int, v: int) -> bool:
 
 ## Pontuação de guerra de x contra y (0-100): % das províncias de y tomadas + bônus pela capital.
 @warning_ignore("integer_division")
-func war_score(x: int, y: int) -> int:
+## Placar limitado (cessão, indenização): impérios contam como no máximo SCORE_CAP_PROVINCES,
+## senão ocupar 4 províncias da Rússia não valia nada. `full` usa o país inteiro (vassalar/anexar).
+func war_score(x: int, y: int, full: bool = false) -> int:
 	var i := _war_index(x, y)
 	if i < 0:
 		return 0
@@ -1640,7 +1644,10 @@ func war_score(x: int, y: int) -> int:
 	var xa := x == int(w["a"])
 	var gained: int = int(w.get("ga" if xa else "gb", 0))
 	var base_n: int = maxi(1, int(w.get("nb" if xa else "na", 1)))
-	var s: int = gained * 100 / base_n
+	var s: int = gained * 100 / (base_n if full else mini(base_n, SCORE_CAP_PROVINCES))
+	var goal: int = int(w.get("goal", -1))
+	if int(w.get("att", -1)) == x and goal >= 0 and provinces[goal].ctrl >= 0 and WarRules.friendly(self, provinces[goal].ctrl, x):
+		s += SCORE_GOAL_HELD
 	if bool(w.get("capa" if xa else "capb", false)):
 		s += CAPITAL_SCORE
 	if int(w.get("att", -1)) == x:
@@ -1656,7 +1663,8 @@ func peace_options(issuer: int, target: int) -> Array:
 		["cede", "Anexar territórios", 1],
 		["vassal", "Vassalizar", SCORE_VASSAL], ["annex", "Anexar o país", SCORE_ANNEX]]
 	for d in defs:
-		out.append({"id": d[0], "label": d[1], "need": d[2], "ok": can_peace_term(issuer, target, str(d[0])), "score": sc})
+		var shown: int = war_score(issuer, target, true) if d[0] == "vassal" or d[0] == "annex" else sc
+		out.append({"id": d[0], "label": d[1], "need": d[2], "ok": can_peace_term(issuer, target, str(d[0])), "score": shown})
 	return out
 
 
@@ -1667,7 +1675,7 @@ func can_peace_term(issuer: int, target: int, term: String) -> bool:
 		return not is_civil_war(issuer, target) and not WarRules.cede_auto(self, issuer, target).is_empty()
 	if is_civil_war(issuer, target) and term != "annex":
 		return false                      # guerra civil: sem paz branca, indenização ou vassalagem
-	var sc := war_score(issuer, target)
+	var sc := war_score(issuer, target, term == "vassal" or term == "annex")
 	match term:
 		"white":
 			return true
@@ -3238,6 +3246,8 @@ func _advance_armies() -> void:
 		var from_id: int = a.province_id
 		a.province_id = a.path.pop_front()
 		a.dug = 0
+		a.osc = mini(9, a.osc + 1) if a.province_id == a.prev else maxi(0, a.osc - 1)
+		a.prev = from_id
 		var here: int = provinces[a.province_id].holder()
 		if here >= 0 and at_war(a.owner_id, here) and not provinces[from_id].neighbors.has(a.province_id):
 			a.morale = maxi(0, a.morale - 25)     # desembarque em praia inimiga
@@ -6522,6 +6532,7 @@ func state_hash() -> int:
 		h = _mix(h, a.supply)
 		h = _mix(h, a.morale * 1000000 + a.posture * 100000 + a.dug * 1000 + a.bdays)
 		h = _mix(h, a.cav * 10000 + a.art)
+		h = _mix(h, (a.prev + 1) * 10 + a.osc)
 		h = _mix(h, a.owner_id)
 		h = _mix(h, a.province_id)
 		h = _mix(h, a.regiments)

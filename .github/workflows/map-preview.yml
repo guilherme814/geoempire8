@@ -33,7 +33,7 @@ jobs:
 
     - name: Simulador de campanhas (IA sozinha)
       run: |
-        timeout 900 godot --headless --path . --script tools/war_sim.gd -- days=1095 seeds=2 2>&1 | tee sim.log
+        timeout 900 godot --headless --path . --script tools/war_sim.gd -- days=1095 seeds=5 2>&1 | tee sim.log
         if grep -E "SCRIPT ERROR|Parse Error|SIM ERRO" sim.log || ! grep -q "^CSV;1001" sim.log; then exit 1; fi
 
     - name: Smoke test da cena principal

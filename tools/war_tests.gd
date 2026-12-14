@@ -213,6 +213,50 @@ static func run(t: SceneTree, g: Node) -> void:
 		WarRules.war_day(g)
 	t.check("guerra: exaustao cresce com o tempo", WarRules.exhaustion(g, pair[0], pair[1]) > 0)
 
+	# potência grande: poucas províncias já rendem paz parcial
+	g.load_world()
+	var big := 0
+	for c in g.countries:
+		if c.province_ids.size() > g.countries[big].province_ids.size():
+			big = c.id
+	var small: int = 0 if big != 0 else 1
+	g.truces.clear()
+	g._start_war(small, big)
+	var got: Array = []
+	for pid in g.countries[big].province_ids:
+		if got.size() < 4 and int(pid) != g.countries[big].capital:
+			got.append(int(pid))
+	for pid in got:
+		g.apply_command(Cmd.dev("occupy", {"a": small, "province": pid}))
+	g.wars[g._war_index(small, big)]["days"] = g.WAR_MIN_DAYS + 1
+	t.check("imperio: 4 provincias ja pontuam", g.war_score(small, big) >= 10, "%d (%d provincias)" % [g.war_score(small, big), g.countries[big].province_ids.size()])
+	t.check("imperio: da para assinar paz parcial com as ocupadas", WarRules.cede_auto(g, small, big).size() >= 3)
+	t.check("imperio: anexar o pais inteiro continua exigindo o placar cheio", not g.can_peace_term(small, big, "annex"))
+
+	# vai-e-vem: depois de voltar uma vez, a IA não volta de novo sem recuo
+	g.load_world()
+	pair = t.neighbors_pair()
+	var w_own: int = pair[0]
+	_clear_armies(g, w_own)
+	var home := -1
+	var next := -1
+	for pid in g.countries[w_own].province_ids:
+		for q in g.provinces[int(pid)].neighbors:
+			if g.provinces[int(q)].owner_id == w_own:
+				home = int(pid)
+				next = int(q)
+				break
+		if home >= 0:
+			break
+	if home >= 0:
+		var walker = _army(g, home, w_own, 3)
+		walker.prev = next
+		walker.osc = 1
+		AiWar._go(g, walker, next, "avançando")
+		t.check("ia: nao repete o vai-e-vem", not walker.is_moving())
+		AiWar._go(g, walker, next, "Recuando: inimigo superior")
+		t.check("ia: recuo continua permitido", walker.is_moving())
+
 	# sandbox e replay determinístico
 	g.load_world()
 	g.lockstep = false

@@ -587,7 +587,7 @@ func run_all() -> void:
 	g._record_conquest(a, b, cap_b)   # mesma ordem do cerco: registra antes de transferir
 	g.transfer_province(cap_b, a)
 	var sc1: int = g.war_score(a, b)
-	check("capital capturada soma 30 (+ 1 provincia)", sc1 == sc0 + g.CAPITAL_SCORE + 100 / n_b, "%d -> %d" % [sc0, sc1])
+	check("capital capturada soma 30 (+ 1 provincia)", sc1 == sc0 + g.CAPITAL_SCORE + 100 / mini(n_b, g.SCORE_CAP_PROVINCES), "%d -> %d" % [sc0, sc1])
 	# outra província
 	var other := -1
 	for pid in g.countries[b].province_ids:

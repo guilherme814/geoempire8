@@ -5,6 +5,8 @@ extends SceneTree
 
 var g: Node
 
+const AI_BUDGET_MS_MONTH := 80
+
 
 func _initialize() -> void:
 	g = root.get_node("Game")
@@ -81,6 +83,10 @@ func _initialize() -> void:
 		if orphan > 0:
 			print("SIM ERRO: ocupacao sem guerra (seed %d)" % (1000 + s))
 			serious += 1
+		# orçamento de CPU da IA: ela roda a cada 5 dias (6 vezes por mês de jogo)
+		var ai: Dictionary = PerfMonitor.summary("ai")
+		if float(ai["avg"]) * 6.0 > AI_BUDGET_MS_MONTH:
+			print("::warning::SIM ALERTA CPU: IA gastou %.0f ms/mes (orcamento %d) na seed %d" % [float(ai["avg"]) * 6.0, AI_BUDGET_MS_MONTH, 1000 + s])
 		if loops > 20:
 			print("SIM AVISO: exercitos em vaivem (seed %d): %d" % [1000 + s, loops])
 	quit(1 if serious > 0 else 0)

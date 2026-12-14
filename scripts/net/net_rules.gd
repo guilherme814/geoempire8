@@ -3,7 +3,7 @@ extends RefCounted
 ## Regras PURAS do multijogador (sem autoloads): validação de comandos, limites, nomes, vagas e
 ## classificação de commits. O Net (autoload) só aplica estas regras; assim elas rodam no teste headless.
 
-const PROTOCOL_VERSION := 3   # 3: senha de sala no hello
+const PROTOCOL_VERSION := 4   # 4: guerra v2 (0.86.0) muda o estado; versões antigas não entram
 const MAX_NAME := 20
 const MAX_CMD_KEYS := 24
 const MAX_STR := 96

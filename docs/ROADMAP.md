@@ -332,3 +332,10 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Os campos novos entram no save e no hash do online; saves antigos carregam (moral 100, sem ocupação).
 - Não feito / simplificado: tecnologias de guerra novas (espoleta, mecânica de precisão) além das que já existiam; frotas com escolta de desembarque (só a penalidade); pressão de vassalos como termo separado; alerta automático de tempo de CPU; editor não move fronteiras por desenho, só troca dono/reivindicação/forte.
 - Pendente: testar no aparelho.
+
+### 0.86.0 — correções do relatório de pendências
+- IA não volta duas vezes seguidas para a província anterior (só recuando); `Army.prev`/`osc` no save e no hash.
+- Placar de cessão/indenização conta o inimigo como no máximo 35 províncias, +10 segurando o objetivo; vassalar e anexar seguem o placar cheio.
+- Simulador: 5 campanhas e alerta quando a IA passa de 80 ms por mês (medido no servidor, não no celular).
+- Protocolo online 4: versões antigas não entram na sala.
+- Backlog: tecnologias militares, escolta naval, cláusulas de vassalo, edição de fronteiras; testar APK no aparelho.

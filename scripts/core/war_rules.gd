@@ -106,7 +106,7 @@ static func cede_cost(g: Node, winner: int, loser: int, pid: int) -> int:
 	var p: Province = g.provinces[pid]
 	var n: int = maxi(1, g.countries[loser].province_ids.size())
 	var avg: int = maxi(1, g.population_of(g.countries[loser]) / n)
-	var cost: int = maxi(1, 100 / n)
+	var cost: int = maxi(1, 100 / mini(n, g.SCORE_CAP_PROVINCES))
 	cost = cost * clampi(p.population * 100 / avg, 60, 125) / 100
 	cost = cost * (100 + 5 * int(p.bld.get("railway", 0)) + 5 * int(p.bld.get("depot", 0)) + 5 * p.barracks) / 100
 	if p.core_owner == winner:
@@ -291,6 +291,8 @@ static func after_battles(g: Node, fought: Dictionary, by_prov: Dictionary) -> v
 	for id in ids:
 		var a = g.armies[id]
 		var in_fight: bool = fought.has(a.id)
+		if g.tick % 60 == 0:
+			a.osc = maxi(0, a.osc - 1)
 		a.bdays = a.bdays + 1 if in_fight else 0
 		if not a.is_moving() and not in_fight:
 			a.dug = mini(DUG_MAX, a.dug + 1) if a.posture == P_ENTRENCH else 0

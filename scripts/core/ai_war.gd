@@ -152,6 +152,12 @@ const AI_MAX_HOPS := 30
 static func _go(g: Node, a, dest: int, why: String) -> void:
 	if dest < 0 or dest == a.province_id:
 		return
+	# vai-e-vem: já voltou uma vez para a anterior; só recuando é que volta de novo
+	if a.osc >= 1 and a.prev >= 0 and not why.begins_with("Recuando"):
+		var path: Array = g.find_path(a.province_id, dest)
+		if path.size() > 1 and int(path[1]) == a.prev:
+			g.ai_notes[a.id] = "Mantendo posição (evitando vai-e-vem)"
+			return
 	g._order_move(a, dest, AI_MAX_HOPS)
 	g.ai_notes[a.id] = why
 

@@ -448,7 +448,15 @@ func run_all() -> void:
 	check("coalizao: cauteloso nunca, e so contra agressor forte", not g.ai_coalition_joins("cautious", true, 10, 0, 200, true) and not g.ai_coalition_joins("strategic", true, 10, 0, 120, true))
 	check("alvo proximo vale mais que distante", g.ai_target_score(60, 1, 0) > g.ai_target_score(60, 6, 0))
 	check("alvo guarnecido vale menos", g.ai_target_score(60, 2, 3) < g.ai_target_score(60, 2, 0))
-	check("capital inimiga e mais valiosa", g.ai_province_value(g.countries[1].capital, 0) >= 110)
+	# um país que ainda tenha a própria capital (a simulação anterior pode ter derrubado algum)
+	var cap_owner := 1
+	for cc in g.countries:
+		if cc.id > 0 and cc.is_alive() and cc.capital >= 0 and g.provinces[cc.capital].owner_id == cc.id:
+			cap_owner = cc.id
+			break
+	var cap_v: int = g.ai_province_value(g.countries[cap_owner].capital, 0)
+	print("  info: pais 1 dono da propria capital = ", g.provinces[g.countries[1].capital].owner_id == 1)
+	check("capital inimiga e mais valiosa", cap_v >= 165, str(cap_v))
 	var by_tag := {}
 	for oc2 in g.countries:
 		by_tag[oc2.tag] = oc2.id

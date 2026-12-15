@@ -144,6 +144,9 @@ var _build_open: Dictionary = {}   # kind -> detalhes expandidos
 
 # Exército selecionado
 var _army_panel: PanelContainer
+var _battle_card: BattleCard
+var _battle_dismissed: int = -1     # província cujo cartão o jogador fechou para ver a ficha
+var _btn_army_resupply: Button
 var _army_model: ArmyModel
 var _army_label: Label
 var _btn_army_stop: Button
@@ -201,6 +204,7 @@ func _ready() -> void:
 	_build_side_list()
 	_build_info_panel()
 	_build_army_panel()
+	_build_battle_card()
 	_build_dock()
 	_build_toast()
 	_build_war_legend()
@@ -3348,6 +3352,15 @@ func _build_army_panel() -> void:
 			_btn_army_group.text = "Grupo: sim" if ov.group_order else "Grupo: não")
 	war_row.add_child(_btn_army_group)
 
+	_btn_army_resupply = _make_button("Recuar p/ suprimentos", Vector2(300, 48))
+	_btn_army_resupply.add_theme_font_size_override("font_size", 15)
+	_btn_army_resupply.pressed.connect(func():
+		var a: Army = Game.armies.get(_selected_army)
+		if a != null:
+			Game.submit_command(Cmd.resupply(a.id))
+			_refresh_army())
+	col.add_child(_btn_army_resupply)
+
 	var army_row := HBoxContainer.new()
 	army_row.add_theme_constant_override("separation", 6)
 	col.add_child(army_row)
@@ -3360,6 +3373,45 @@ func _build_army_panel() -> void:
 	var close := _make_button("Fechar", Vector2(90, 44))
 	close.pressed.connect(_on_army_close_pressed)
 	army_row.add_child(close)
+
+
+# ---------------------------------------------------------------------------
+# Cartão de batalha
+# ---------------------------------------------------------------------------
+func _build_battle_card() -> void:
+	_battle_card = BattleCard.new()
+	_battle_card.anchor_top = 1.0
+	_battle_card.anchor_bottom = 1.0
+	_battle_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_battle_card.visible = false
+	_body.add_child(_battle_card)
+	_blockers.append(_battle_card)
+	_battle_card.close_pressed.connect(func():
+		_battle_dismissed = _selected
+		_refresh_info())
+
+
+## Mostra o cartão no lugar da ficha quando a província selecionada tem combate.
+func _refresh_battle() -> bool:
+	if _battle_card == null:
+		return false
+	if _selected < 0 or _selected == _battle_dismissed or _any_window_open() or not _battle_card.show_battle(_selected):
+		_battle_card.visible = false
+		return false
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var left: float = MARGIN if _dock_panel == null or not _dock_panel.visible else _dock_panel.position.x + _dock_panel.size.x + MARGIN
+	var right_limit: float = _body.size.x - (_army_panel.size.x + 2.0 * MARGIN if _army_panel.visible else MARGIN)
+	var w: float = clampf(right_limit - left, 420.0, 560.0)
+	var lift: float = 0.0
+	if left + w > vp.x * 0.5 - minf(340.0, vp.x * 0.46) - _inset.x:
+		lift = UiLayout.dock_button_h(vp.y) + 14.0
+	_battle_card.custom_minimum_size = Vector2(w, 0)
+	_battle_card.offset_left = left
+	_battle_card.offset_right = left + w
+	_battle_card.offset_top = -(MARGIN + lift)
+	_battle_card.offset_bottom = -(MARGIN + lift)
+	_battle_card.size = Vector2(w, 0)
+	return true
 
 
 # ---------------------------------------------------------------------------
@@ -3716,12 +3768,17 @@ func _on_army_row_pressed(aid: int) -> void:
 
 func _refresh_info() -> void:
 	if _selected < 0 or _selected >= Game.provinces.size():
+		if _battle_card != null:
+			_battle_card.visible = false
 		_info_panel.visible = false
 		_refresh_build_panel()
 		return
 	var p := Game.provinces[_selected]
 	var has_owner := p.owner_id >= 0 and p.owner_id < Game.countries.size()
 	var mine := has_owner and p.owner_id == Game.player_country
+	if _refresh_battle():
+		_info_panel.visible = false
+		return
 	_info_panel.visible = not _any_window_open()
 	_info_scene.set_province(p)
 	_fit_info_panel()
@@ -3838,12 +3895,15 @@ func _refresh_army() -> void:
 		return
 	_army_panel.visible = true
 	var mine := a.owner_id == Game.player_country
+	_btn_army_resupply.visible = mine and a.supply < AiWar.SUPPLY_RESUME and not Game.wars_of(a.owner_id).is_empty()
 	var oc := Game.countries[a.owner_id]
 	var txt := "%s\n%d regimento(s)  (%d homens)\nEm: %s" % [
 		oc.name, a.regiments, a.men(), Game.provinces[a.province_id].name,
 	]
 	txt += "\nAbastecimento: %d%% (%s)  ·  Moral: %d%%" % [a.supply, Game.supply_label(a.supply), a.morale]
 	txt += "\nComandante: %s" % WarRules.TRAITS[WarRules.trait_of(a)]
+	if a.cut > 0:
+		txt += "\nCERCADO: o suprimento cai a cada ciclo"
 	if a.art > 0 or a.cav > 0:
 		txt += "\nInfantaria %d · Cavalaria %d · Artilharia %d" % [a.regiments - a.art - a.cav, a.cav, a.art]
 	if a.bdays > 0:
@@ -3886,6 +3946,11 @@ func _on_day_changed(_date: Dictionary) -> void:
 	_date_label.text = Game.clock.format()
 	if _selected_army >= 0:
 		_refresh_army()
+	if _selected >= 0 and _battle_card != null:
+		if _battle_card.visible and not _battle_card.show_battle(_selected):
+			_refresh_info()      # a batalha acabou: volta a ficha da província
+		elif not _battle_card.visible and _selected != _battle_dismissed and not BattleCard.sides_at(Game, _selected).is_empty():
+			_refresh_info()      # a batalha começou na província aberta
 	if _event_uid >= 0:
 		_update_event_timer()   # só o contador: refazer os botões todo dia atrapalharia o toque
 
@@ -3995,6 +4060,7 @@ func _on_speed_changed(s: int) -> void:
 
 func _on_province_selected(pid: int) -> void:
 	_selected = pid
+	_battle_dismissed = -1
 	if pid >= 0 and _paint_kind == "" and _any_window_open():
 		_close_all_windows()
 	if _paint_kind != "" and _build_tab != "" and pid >= 0:

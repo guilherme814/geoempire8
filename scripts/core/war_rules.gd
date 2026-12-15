@@ -23,6 +23,62 @@ const PHASE_NAMES := ["Aproximação e artilharia", "Choque de linha", "Persegui
 const PHASE_DMG := [80, 120, 100]   # média 100: mantém o ritmo das batalhas
 const TERRAIN_DEF := {"plains": 100, "steppe": 100, "desert": 95, "forest": 115, "jungle": 120, "hills": 120, "mountain": 140, "mountains": 140, "tundra": 105, "marsh": 115}
 const RETREAT_MORALE := 25
+# largura de frente: regimentos de cada lado que lutam ao mesmo tempo
+const WIDTH := {"plains": 12, "steppe": 12, "desert": 12, "tundra": 10, "forest": 8, "hills": 7, "jungle": 7, "marsh": 7, "mountain": 5, "mountains": 5}
+const CUT_STEP := 25             # suprimento perdido por ciclo de cerco
+const F_BALANCED := "Equilíbrio Tático"
+const F_ENCIRCLED := "Cerco e Isolamento Logístico"
+const F_STARVED := "Atacante Sem Suprimentos"
+const F_TERRAIN := "Terreno Defensivo Favorável"
+const F_FLANK := "Ataque em Pinça / Flanqueamento"
+
+
+static func width_at(terrain: String) -> int:
+	return int(WIDTH.get(terrain, 12))
+
+
+static func is_defending(g: Node, a) -> bool:
+	var h: int = g.provinces[a.province_id].holder()
+	return h == a.owner_id or friendly(g, a.owner_id, h)
+
+
+## Pinça: quem ataca vindo de 2+ direções ganha bônus. Direções = vizinhas de onde o lado veio ou
+## onde tem tropas paradas. Devolve {id do exército: %} só para as batalhas do dia.
+static func flanks(g: Node, by_prov: Dictionary, pids: Array) -> Dictionary:
+	var out := {}
+	for pid in pids:
+		var list: Array = by_prov[pid]
+		if list.size() < 2:
+			continue
+		var p: Province = g.provinces[int(pid)]
+		for a in list:
+			if is_defending(g, a):
+				continue
+			var dirs := {}
+			for o in list:
+				if friendly(g, a.owner_id, o.owner_id) and o.prev >= 0 and p.neighbors.has(o.prev):
+					dirs[o.prev] = true
+			for q in p.neighbors:
+				for o in by_prov.get(int(q), []):
+					if not o.is_moving() and friendly(g, a.owner_id, o.owner_id):
+						dirs[int(q)] = true
+						break
+			if dirs.size() >= 2:
+				out[a.id] = 30 if dirs.size() >= 3 else 20
+	return out
+
+
+## Por que a batalha pende para um lado (mostrado no cartão de batalha).
+static func decisive_factor(g: Node, atk, defender) -> String:
+	if defender.cut > 0 or atk.cut > 0:
+		return F_ENCIRCLED
+	if atk.supply < 55:
+		return F_STARVED
+	if int(TERRAIN_DEF.get(g.provinces[defender.province_id].terrain, 100)) >= 120:
+		return F_TERRAIN
+	if int(g.flank_now.get(atk.id, 0)) >= 20:
+		return F_FLANK
+	return F_BALANCED
 
 const TRAITS := ["Ofensivo", "Cauteloso", "Mestre de Cerco", "Logístico"]
 
@@ -102,10 +158,15 @@ static func control_step(g: Node, regs: Dictionary) -> void:
 
 # ------------------------------------------------------------------ anexação
 ## Custo (em pontos de guerra) de `winner` anexar a província `pid` de `loser`.
-static func cede_cost(g: Node, winner: int, loser: int, pid: int) -> int:
+static func avg_population(g: Node, cid: int) -> int:
+	return maxi(1, g.population_of(g.countries[cid]) / maxi(1, g.countries[cid].province_ids.size()))
+
+
+static func cede_cost(g: Node, winner: int, loser: int, pid: int, avg: int = 0) -> int:
 	var p: Province = g.provinces[pid]
 	var n: int = maxi(1, g.countries[loser].province_ids.size())
-	var avg: int = maxi(1, g.population_of(g.countries[loser]) / n)
+	if avg <= 0:
+		avg = avg_population(g, loser)
 	var cost: int = maxi(1, 100 / mini(n, g.SCORE_CAP_PROVINCES))
 	cost = cost * clampi(p.population * 100 / avg, 60, 125) / 100
 	cost = cost * (100 + 5 * int(p.bld.get("railway", 0)) + 5 * int(p.bld.get("depot", 0)) + 5 * p.barracks) / 100
@@ -128,10 +189,15 @@ static func cede_budget(g: Node, winner: int, loser: int) -> int:
 ## Escolha automática: ocupadas pelo lado vencedor, reivindicadas primeiro, depois as mais baratas.
 static func cede_auto(g: Node, winner: int, loser: int) -> Array:
 	var cands: Array = []
+	var avg := 0
 	for pid in g.countries[loser].province_ids:
 		var p: Province = g.provinces[int(pid)]
 		if p.ctrl >= 0 and friendly(g, p.ctrl, winner):
-			cands.append([0 if p.core_owner == winner else 1, cede_cost(g, winner, loser, int(pid)), int(pid)])
+			if avg == 0:
+				avg = avg_population(g, loser)
+			cands.append([0 if p.core_owner == winner else 1, cede_cost(g, winner, loser, int(pid), avg), int(pid)])
+	if cands.is_empty():
+		return []
 	cands.sort()
 	var left := cede_budget(g, winner, loser)
 	var out: Array = []
@@ -149,12 +215,13 @@ static func cede_valid(g: Node, winner: int, loser: int, pids: Array) -> bool:
 		return false
 	var total := 0
 	var seen := {}
+	var avg := avg_population(g, loser)
 	for v in pids:
 		var pid := int(v)
 		if pid < 0 or pid >= g.provinces.size() or seen.has(pid) or g.provinces[pid].owner_id != loser:
 			return false
 		seen[pid] = true
-		total += cede_cost(g, winner, loser, pid)
+		total += cede_cost(g, winner, loser, pid, avg)
 	return total <= cede_budget(g, winner, loser)
 
 
@@ -218,14 +285,15 @@ static func breakdown(g: Node, a, foe) -> Dictionary:
 		arms += 10 * (a.cav + a.art) / regs
 	if not defending:
 		arms += 15 * a.art / regs if (foe.posture == P_ENTRENCH and foe.dug > 0) else 0
-	return {"morale": morale, "terrain": terrain, "general": general, "posture": posture, "arms": arms, "phase": phase, "defending": defending}
+	var flank: int = 100 + int(g.flank_now.get(a.id, 0))
+	return {"morale": morale, "terrain": terrain, "general": general, "posture": posture, "arms": arms, "flank": flank, "phase": phase, "defending": defending}
 
 
 ## Fator (%) aplicado às perdas de `x` causadas por `y`.
 static func loss_factor(g: Node, x, y) -> int:
 	var bx := breakdown(g, x, y)
 	var by_ := breakdown(g, y, x)
-	var atk: int = int(by_["morale"]) * int(by_["general"]) / 100 * int(by_["arms"]) / 100
+	var atk: int = int(by_["morale"]) * int(by_["general"]) / 100 * int(by_["arms"]) / 100 * int(by_["flank"]) / 100
 	var deff: int = int(bx["terrain"]) * int(bx["general"]) / 100 * int(bx["posture"]) / 100
 	var f: int = atk * 100 / maxi(1, deff) * int(PHASE_DMG[phase_of(x)]) / 100
 	return clampi(f, 30, 220)
@@ -296,10 +364,14 @@ static func after_battles(g: Node, fought: Dictionary, by_prov: Dictionary) -> v
 		a.bdays = a.bdays + 1 if in_fight else 0
 		if not a.is_moving() and not in_fight:
 			a.dug = mini(DUG_MAX, a.dug + 1) if a.posture == P_ENTRENCH else 0
-		var surrounded: bool = g.tick % CONTROL_DAYS == 0 and not g.wars.is_empty() and encircled(g, a)
+		var check: bool = g.tick % CONTROL_DAYS == 0
+		var surrounded: bool = check and not g.wars.is_empty() and encircled(g, a)
+		if check and not surrounded:
+			a.cut = 0
 		if surrounded:
 			a.morale = maxi(0, a.morale - 10)
-			a.supply = mini(a.supply, 30)
+			a.cut = mini(4, a.cut + 1)
+			a.supply = mini(a.supply, maxi(0, 100 - CUT_STEP * a.cut))
 			if a.morale <= 0:
 				if a.owner_id == g.player_country:
 					_events(g).notice.emit("Exército #%d, cercado, rendeu-se." % a.id)

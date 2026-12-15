@@ -2,8 +2,12 @@ class_name AiWar
 extends RefCounted
 ## Camada OPERACIONAL da IA em guerra (utility AI), subordinada aos TEATROS (AiTheater).
 ## Cada exército pesa, nesta ordem:
-##   1. Autopreservação - recua diante de força superior, de vizinhança esmagadora ou com
-##                        suprimentos críticos (para um aliado forte ou para a retaguarda).
+##   0. Suprimento      - abaixo de 55% recua até uma província abastecida e só volta com 80%.
+##   1. Autopreservação - recua diante de força superior ou de vizinhança esmagadora (para um
+##                        aliado forte ou para a retaguarda).
+##   Apoio              - reforça batalha aliada vizinha.
+##   Ataque             - só com vantagem efetiva >= 115% (tropas, moral, suprimento, terreno e
+##                        trincheira); no máximo 2 exércitos por alvo; capital e ferrovia pesam mais.
 ##   2. Concentração    - exércitos pequenos se juntam a um maior próximo.
 ##   3. Defesa          - expulsa invasores da própria terra quando tem vantagem.
 ##   4. Missão do teatro- ofensiva ao objetivo do teatro, ou defesa do ponto de contenção,
@@ -12,7 +16,11 @@ extends RefCounted
 ## Sem estado próprio e sem rng: determinístico no P2P. O motivo da ordem fica em
 ## Game.ai_notes (só exibição; fora do save e do hash).
 
-const SUPPLY_CRITICAL := 35
+const SUPPLY_RETREAT := 55       # abaixo disto recua para se abastecer
+const SUPPLY_RESUME := 80        # só volta à frente com isto (ou o melhor que o país oferece)
+const MIN_ADVANTAGE := 115       # força efetiva necessária para atacar (%)
+const MAX_PER_TARGET := 2
+const HAVEN_SEARCH := 150        # províncias examinadas procurando abastecimento
 const HOP_COST := 8
 const CONCENTRATE_HOPS := 3
 
@@ -91,7 +99,161 @@ static func province_value(g: Node, p, c) -> int:
 		v += 30
 	if AiBrain.RARE.has(str(p.resource_type)):
 		v += 25
+	if p.owner_id >= 0 and g.countries[p.owner_id].capital == p.id:
+		v = v * 150 / 100
+	elif int(p.bld.get("railway", 0)) > 0:
+		v = v * 125 / 100
 	return v
+
+
+# ------------------------------------------------------------------ força e vantagem
+## Força efetiva: regimentos ponderados por moral e suprimento; quem defende soma terreno e trincheira.
+static func power(g: Node, a, pid: int, defending: bool) -> int:
+	var v: int = a.regiments * (40 + 60 * a.morale / 100) * (50 + a.supply / 2) / 100
+	if defending:
+		v = v * int(WarRules.TERRAIN_DEF.get(g.provinces[pid].terrain, 100)) / 100
+		if a.posture == WarRules.P_ENTRENCH:
+			v = v * (100 + 3 * mini(WarRules.DUG_MAX, a.dug)) / 100
+	return v
+
+
+## Vantagem (%) de `a`, somado aos aliados já lá ou a caminho, contra quem está em `pid`.
+static func advantage(g: Node, a, pid: int, enemies: Array) -> int:
+	var mine := power(g, a, pid, false)
+	var theirs := 0
+	var h: int = g.provinces[pid].holder()
+	for id in g.armies:   # só soma: a ordem não muda o resultado
+		var o = g.armies[id]
+		if o.id == a.id:
+			continue
+		var at: int = o.path.back() if o.is_moving() else o.province_id
+		if enemies.has(o.owner_id):
+			if o.province_id == pid:
+				theirs += power(g, o, pid, h == o.owner_id or WarRules.friendly(g, o.owner_id, h))
+		elif at == pid and WarRules.friendly(g, a.owner_id, o.owner_id):
+			mine += power(g, o, pid, false)
+	if theirs <= 0:
+		return 9999
+	return mini(9999, mine * 100 / theirs)
+
+
+## Exércitos do país parados em `pid` ou marchando para lá.
+static func committed(g: Node, cid: int, pid: int, skip: int) -> int:
+	var n := 0
+	for o in g.armies.values():
+		if o.owner_id == cid and o.id != skip and (o.path.back() if o.is_moving() else o.province_id) == pid:
+			n += 1
+	return n
+
+
+static func can_attack(g: Node, a, pid: int, enemies: Array) -> bool:
+	return committed(g, a.owner_id, pid, a.id) < MAX_PER_TARGET and advantage(g, a, pid, enemies) >= MIN_ADVANTAGE
+
+
+# ------------------------------------------------------------------ suprimento
+## Retrato logístico do país: abastecimento por província, a fonte de cada uma e a demanda atual.
+static func logistics(g: Node, cid: int) -> Dictionary:
+	var src := {}
+	var ratio: Dictionary = g.supply_map(cid, src)
+	var demand := {}
+	for o in g.armies.values():
+		if o.owner_id == cid and src.has(o.province_id):
+			demand[src[o.province_id]] = int(demand.get(src[o.province_id], 0)) + o.regiments
+	return {"ratio": ratio, "src": src, "demand": demand}
+
+
+## Abastecimento que `a` teria em `pid`, já dividindo a capacidade da fonte.
+static func supply_at(g: Node, a, pid: int, lg: Dictionary) -> int:
+	var r: int = int(lg["ratio"].get(pid, 0))
+	if r <= 0:
+		return 0
+	var s: int = int(lg["src"][pid])
+	var dem: int = int(lg["demand"].get(s, 0))
+	if int(lg["src"].get(a.province_id, -1)) != s:
+		dem += a.regiments
+	var cp: int = g._supply_cap_at(s)
+	if dem > cp and dem > 0:
+		r = r * cp / dem
+	if WarRules.trait_of(a) == 3:
+		r = mini(100, r + 15)
+	return r
+
+
+## Província amiga e sem inimigo mais próxima que abastece (>= 80%); senão, a melhor alcançável.
+## Devolve {"pid", "supply"}.
+static func haven(g: Node, a, lg: Dictionary, enemy_regs: Dictionary) -> Dictionary:
+	var best := -1
+	var best_s := 0
+	var queue: Array = [a.province_id]
+	var seen := {a.province_id: true}
+	var i := 0
+	while i < queue.size() and i < HAVEN_SEARCH:
+		var pid: int = queue[i]
+		i += 1
+		var h: int = g.provinces[pid].holder()
+		if h >= 0 and WarRules.friendly(g, a.owner_id, h) and int(enemy_regs.get(pid, 0)) == 0:
+			var s := supply_at(g, a, pid, lg)
+			if s >= SUPPLY_RESUME:
+				return {"pid": pid, "supply": s}
+			if s > best_s:
+				best_s = s
+				best = pid
+		for q in g.provinces[pid].neighbors:
+			if not seen.has(int(q)):
+				seen[int(q)] = true
+				queue.append(int(q))
+	return {"pid": best, "supply": best_s}
+
+
+## Destino do comando "Recuar p/ suprimentos" (-1 se não houver).
+static func resupply_haven(g: Node, a) -> int:
+	var h := haven(g, a, logistics(g, a.owner_id), regs_by_province(g, g.wars_of(a.owner_id)))
+	if int(h["pid"]) >= 0:
+		return int(h["pid"])
+	return int(g.countries[a.owner_id].capital)
+
+
+## Recuo com histerese. Devolve true se o exército está ocupado se abastecendo.
+static func _logistics_step(g: Node, a, c, lg: Dictionary, enemy_regs: Dictionary) -> bool:
+	if a.supply >= SUPPLY_RESUME:
+		a.resupply = false
+	elif a.supply < SUPPLY_RETREAT:
+		a.resupply = true
+	if not a.resupply:
+		return false
+	var h := haven(g, a, lg, enemy_regs)
+	var dest := int(h["pid"])
+	if dest >= 0 and dest != a.province_id and int(h["supply"]) > a.supply:
+		var old: int = int(lg["src"].get(a.province_id, -1))
+		_go(g, a, dest, "Recuando para suprimento (%d%%)" % a.supply)
+		if a.is_moving():
+			if old >= 0:
+				lg["demand"][old] = int(lg["demand"].get(old, 0)) - a.regiments
+			var now: int = int(lg["src"].get(dest, -1))
+			if now >= 0:
+				lg["demand"][now] = int(lg["demand"].get(now, 0)) + a.regiments
+			return true
+	# já no melhor lugar possível: se o país não oferece 80%, aceita o que há e não trava para sempre
+	if a.supply >= SUPPLY_RETREAT and a.supply >= int(h["supply"]) - 5:
+		a.resupply = false
+		return false
+	g.ai_notes[a.id] = "Reabastecendo (%d%%)" % a.supply
+	if a.posture != WarRules.P_ENTRENCH:
+		a.posture = WarRules.P_ENTRENCH
+		a.dug = 0
+	return true
+
+
+## Batalha aliada numa vizinha em que vale a pena entrar.
+static func _battle_to_support(g: Node, a, enemies: Array, enemy_regs: Dictionary, own_regs: Dictionary) -> int:
+	var cands: Array = g.provinces[a.province_id].neighbors.duplicate()
+	cands.sort()
+	for q in cands:
+		var pid := int(q)
+		if int(enemy_regs.get(pid, 0)) > 0 and int(own_regs.get(pid, 0)) > 0 \
+				and committed(g, a.owner_id, pid, a.id) < MAX_PER_TARGET and advantage(g, a, pid, enemies) >= 100:
+			return pid
+	return -1
 
 
 static func regs_by_province(g: Node, owners: Array) -> Dictionary:
@@ -177,11 +339,15 @@ static func think(g: Node, c, force_doc: String = "") -> void:
 			own_regs[o.province_id] = int(own_regs.get(o.province_id, 0)) + o.regiments
 	var theaters: Array = AiTheater.build(g, c, doc, enemy_regs)
 	g.ai_theaters[c.id] = theaters
+	var lg := logistics(g, c.id)
 	for id in ids:
 		if not g.armies.has(id):
 			continue
 		var a = g.armies[id]
 		if a.owner_id != c.id or a.is_moving():
+			continue
+		# 0) suprimento vem antes de tudo, inclusive de um cerco em andamento
+		if _logistics_step(g, a, c, lg, enemy_regs):
 			continue
 		var here = g.provinces[a.province_id]
 		if here.owner_id != c.id and g.sieges.has(here.id) and int(g.sieges[here.id]["by"]) == c.id:
@@ -211,8 +377,14 @@ static func think(g: Node, c, force_doc: String = "") -> void:
 				_go(g, a, join, "Juntando forças")
 				if a.is_moving():
 					continue
+		# apoio a uma batalha aliada vizinha
+		var help := _battle_to_support(g, a, enemies, enemy_regs, own_regs)
+		if help >= 0:
+			_go(g, a, help, "Apoiando a batalha em %s" % g.provinces[help].name)
+			if a.is_moving():
+				continue
 		# 3) defesa: invasor em terra própria
-		var inv := _invader(g, a, c, enemy_regs, mine, doc)
+		var inv := _invader(g, a, c, enemy_regs, enemies)
 		if inv >= 0:
 			_go(g, a, inv, "Expulsando invasor")
 			if a.is_moving():
@@ -241,14 +413,17 @@ static func _execute_mission(g: Node, a, c, th: Dictionary, enemy_regs: Dictiona
 	match str(th["plan"]):
 		"offensive":
 			var obj: int = int(th["objective"])
-			var okay: bool = obj >= 0 and a.supply >= int(doc["supply"]) \
-				and int(enemy_regs.get(obj, 0)) * 100 <= mine * int(doc["garrison"])
+			var okay: bool = obj >= 0 and a.supply >= int(doc["supply"]) and can_attack(g, a, obj, g.wars_of(c.id))
 			if okay:
 				_go(g, a, obj, "%s: avançando sobre %s" % [tag, g.provinces[obj].name])
 				return
 			var alt := best_target(g, a, c, g.wars_of(c.id), enemy_regs, mine, doc)
 			if alt >= 0:
 				_go(g, a, alt, "%s: alvo alternativo %s" % [tag, g.provinces[alt].name])
+				return
+			var rally := _rally_target(g, a, c)
+			if rally >= 0:
+				_go(g, a, rally, "%s: concentrando para atacar" % tag)
 				return
 			g.ai_notes[a.id] = "%s: aguardando reforços" % tag
 		"defensive":
@@ -279,7 +454,23 @@ static func _join_target(g: Node, a, own_regs: Dictionary, enemy_regs: Dictionar
 	return -1
 
 
-static func _invader(g: Node, a, c, enemy_regs: Dictionary, mine: int, doc: Dictionary) -> int:
+## Sem vantagem sozinho: junta-se ao exército próprio mais forte que esteja perto.
+static func _rally_target(g: Node, a, c) -> int:
+	var cands: Array = []
+	for o in g.armies.values():
+		if o.owner_id != c.id or o.id == a.id or o.is_moving() or o.province_id == a.province_id:
+			continue
+		if o.regiments > a.regiments or (o.regiments == a.regiments and o.id < a.id):
+			cands.append([-o.regiments, o.id, o.province_id])
+	cands.sort()
+	for i in mini(cands.size(), 4):
+		var n := path_len(g, a.province_id, int(cands[i][2]))
+		if n > 0 and n <= CONCENTRATE_HOPS:
+			return int(cands[i][2])
+	return -1
+
+
+static func _invader(g: Node, a, c, enemy_regs: Dictionary, enemies: Array) -> int:
 	var origin: Vector2 = g.provinces[a.province_id].center
 	var best := -1
 	var best_d := INF
@@ -289,7 +480,7 @@ static func _invader(g: Node, a, c, enemy_regs: Dictionary, mine: int, doc: Dict
 		var ip = g.provinces[int(pid)]
 		if ip.owner_id != c.id and ip.holder() != c.id:
 			continue
-		if int(enemy_regs[pid]) * 100 > mine * 100 * 100 / int(doc["attack"]):
+		if not can_attack(g, a, int(pid), enemies):
 			continue
 		var d: float = origin.distance_squared_to(g.provinces[int(pid)].center)
 		if d < best_d:
@@ -318,8 +509,14 @@ static func best_target(g: Node, a, c, enemies: Array, enemy_regs: Dictionary, m
 	cands.sort_custom(func(x, y): return x["d"] < y["d"] or (x["d"] == y["d"] and x["id"] < y["id"]))
 	var best := -1
 	var best_s := -1000000
-	for i in mini(cands.size(), 6):
+	var tried := 0
+	for i in cands.size():
+		if tried >= 6 or i >= 24:
+			break
 		var pid: int = int(cands[i]["id"])
+		if not can_attack(g, a, pid, enemies):
+			continue
+		tried += 1
 		var hops := path_len(g, a.province_id, pid)
 		if hops < 0:
 			continue

@@ -339,3 +339,11 @@ Regras de aceite (cada extração): sem regra econômica/populacional/diplomáti
 - Simulador: 5 campanhas e alerta quando a IA passa de 80 ms por mês (medido no servidor, não no celular).
 - Protocolo online 4: versões antigas não entram na sala.
 - Backlog: tecnologias militares, escolta naval, cláusulas de vassalo, edição de fronteiras; testar APK no aparelho.
+
+## v0.87.0 — IA militar e combate tático (PDFs "Evolução da IA Militar" e "Código e Impactos")
+- IA: recuo por suprimento com histerese (55%/80%), vantagem mínima 115%, no máximo 2 exércitos por alvo, apoio a batalhas, capital/ferrovia priorizadas, países pensando em dias alternados.
+- Combate: largura de frente por terreno, cerco -25% por ciclo, bônus de pinça, fator decisivo.
+- Paz entre IAs: custo de anexação sem recálculo O(n²), no máximo 2 tratados por mês; atrito soma exaustão.
+- UX: cartão de batalha, "Recuar p/ suprimentos", alerta em lote (MultiMesh), setas por risco, menos detalhe no zoom distante.
+- Não seguido do PDF: orçamento de CPU em milissegundos (dessincronizaria o online).
+- Próximo: IA diplomática (impasse -> trégua). Testar APK no aparelho.

@@ -195,6 +195,14 @@ static func run(t: SceneTree, g: Node) -> void:
 	_clear_armies(g, own)
 	var trapped = _army(g, pocket, own, 4)
 	t.check("cerco: exercito sem saida e detectado", WarRules.encircled(g, trapped))
+	g.tick = WarRules.CONTROL_DAYS * 40
+	trapped.supply = 100
+	WarRules.after_battles(g, {}, {})
+	var s1: int = trapped.supply
+	trapped.supply = 100
+	g.tick += WarRules.CONTROL_DAYS
+	WarRules.after_battles(g, {}, {})
+	t.check("cerco: suprimento cai 25% por ciclo", s1 == 75 and trapped.supply == 50, "%d %d" % [s1, trapped.supply])
 	trapped.morale = 5
 	g.tick = WarRules.CONTROL_DAYS * 100
 	var tid: int = trapped.id
@@ -256,6 +264,105 @@ static func run(t: SceneTree, g: Node) -> void:
 		t.check("ia: nao repete o vai-e-vem", not walker.is_moving())
 		AiWar._go(g, walker, next, "Recuando: inimigo superior")
 		t.check("ia: recuo continua permitido", walker.is_moving())
+
+	# IA militar 0.87.0: recuo por suprimento com histerese
+	g.load_world()
+	pair = t.neighbors_pair()
+	a = pair[0]
+	b = pair[1]
+	Q = _border(g, a, b)
+	if Q < 0:
+		var sw3 := a
+		a = b
+		b = sw3
+		Q = _border(g, a, b)
+	t._war_only(a, b)
+	_clear_armies(g, a)
+	_clear_armies(g, b)
+	var hungry = _army(g, Q, a, 4)
+	hungry.supply = 20
+	AiWar.think(g, g.countries[a])
+	t.check("ia: sem suprimento recua para area abastecida", hungry.resupply and hungry.is_moving() and g.provinces[hungry.path.back()].holder() == a, str(g.ai_notes.get(hungry.id, "")))
+	var haven_pid: int = hungry.path.back() if hungry.is_moving() else hungry.province_id
+	t.check("ia: destino do recuo abastece", int(g.supply_map(a).get(haven_pid, 0)) >= AiWar.SUPPLY_RESUME)
+	hungry.path.clear()
+	hungry.province_id = haven_pid
+	hungry.supply = 40
+	AiWar.think(g, g.countries[a])
+	t.check("ia: so volta a frente depois de reabastecer", hungry.resupply and not hungry.is_moving(), str(g.ai_notes.get(hungry.id, "")))
+	hungry.supply = 100
+	AiWar.think(g, g.countries[a])
+	t.check("ia: abastecido, volta a operar", not hungry.resupply)
+
+	# comando de recuo do jogador, cancelado por uma ordem manual
+	hungry.path.clear()
+	hungry.province_id = Q
+	hungry.supply = 30
+	var hr: int = g.state_hash()
+	g.apply_command({"type": "resupply", "issuer": a, "army": hungry.id})
+	t.check("comando: recuar para suprimentos", hungry.resupply and hungry.is_moving() and g.state_hash() != hr)
+	var rs_hash: int = g.state_hash()
+	g.load_state(g.serialize_state())
+	hungry = g.armies[hungry.id]
+	t.check("reabastecimento persiste no save", hungry.resupply and g.state_hash() == rs_hash)
+	g.apply_command({"type": "move_army", "issuer": a, "army": hungry.id, "to": Q})
+	t.check("comando: marcha manual cancela o recuo", not hungry.resupply)
+
+	# vantagem mínima e limite por alvo
+	_clear_armies(g, a)
+	_clear_armies(g, b)
+	p = g.provinces[Q]
+	p.terrain = "mountain"
+	var from := -1
+	for q in p.neighbors:
+		if g.provinces[int(q)].owner_id == a:
+			from = int(q)
+			break
+	var weak = _army(g, from, a, 8)
+	_army(g, Q, b, 8)
+	t.check("ia: nao ataca montanha sem vantagem", AiWar.advantage(g, weak, Q, [b]) < AiWar.MIN_ADVANTAGE and not AiWar.can_attack(g, weak, Q, [b]))
+	weak.regiments = 30
+	t.check("ia: ataca com vantagem clara", AiWar.can_attack(g, weak, Q, [b]))
+	for i in AiWar.MAX_PER_TARGET:
+		var extra := Army.new()
+		extra.id = 9000 + i
+		extra.owner_id = a
+		extra.province_id = from
+		extra.regiments = 5
+		extra.path.append(Q)
+		g.armies[extra.id] = extra
+	t.check("ia: no maximo 2 exercitos por alvo", not AiWar.can_attack(g, weak, Q, [b]))
+
+	# largura de frente, fator decisivo, pinça e cerco
+	_clear_armies(g, a)
+	_clear_armies(g, b)
+	t.check("largura: montanha estreita, planicie larga", WarRules.width_at("mountains") == 5 and WarRules.width_at("plains") == 12)
+	var wd = _army(g, Q, b, 100)
+	var wa = _army(g, Q, a, 100)
+	g._advance_war()
+	t.check("largura: so a linha de frente causa baixas", 100 - wd.regiments <= 4 and 100 - wa.regiments <= 4, "%d %d" % [100 - wd.regiments, 100 - wa.regiments])
+	wa.supply = 100
+	g.flank_now = {}
+	wa.cut = 0
+	wd.cut = 0
+	t.check("fator: terreno", WarRules.decisive_factor(g, wa, wd) == WarRules.F_TERRAIN)
+	wa.supply = 30
+	t.check("fator: atacante sem suprimentos", WarRules.decisive_factor(g, wa, wd) == WarRules.F_STARVED)
+	wd.cut = 1
+	t.check("fator: cerco", WarRules.decisive_factor(g, wa, wd) == WarRules.F_ENCIRCLED)
+	var sides: Array = BattleCard.sides_at(g, Q)
+	t.check("cartao de batalha: separa os dois lados", sides.size() == 2 and not sides[0].is_empty() and not sides[1].is_empty())
+	wa.prev = from
+	var side_ids := [wa, wd]
+	var other := -1
+	for q in p.neighbors:
+		if int(q) != from:
+			other = int(q)
+			break
+	if other >= 0:
+		var wing = _army(g, other, a, 3)
+		var by_prov := {Q: side_ids, other: [wing]}
+		t.check("pinca: duas direcoes dao bonus", int(WarRules.flanks(g, by_prov, [Q]).get(wa.id, 0)) >= 20)
 
 	# sandbox e replay determinístico
 	g.load_world()

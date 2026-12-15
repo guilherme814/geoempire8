@@ -14,10 +14,14 @@ var zoom_level: float = 1.0
 var group_order := false     # marchar leva junto os exércitos vizinhos (planejador de frente)
 
 var _font: Font
+var _supply_icons: MultiMeshInstance2D   # alertas de suprimento num único lote de desenho
+const LOW_SUPPLY := 55
+const FAR_ZOOM := 1.2     # abaixo disto somem setas secundárias e enfeites dos exércitos alheios
 
 
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
+	_build_supply_icons()
 	Events.province_selected.connect(set_selected_province)
 	Events.army_selected.connect(set_selected_army)
 	Events.fleet_selected.connect(set_selected_fleet)
@@ -137,6 +141,54 @@ func _draw_ship_icon(r: Rect2, col: Color, z: float) -> void:
 		draw_colored_polygon(PackedVector2Array([base + Vector2(mx - 0.5 * u, -7.0 * u - mh + 1.0 * u), base + Vector2(mx - 5.5 * u, -9.0 * u), base + Vector2(mx - 0.5 * u, -9.0 * u)]), Color(0.96, 0.93, 0.82))
 		draw_colored_polygon(PackedVector2Array([base + Vector2(mx + 0.5 * u, -7.0 * u - mh + 1.0 * u), base + Vector2(mx + 5.5 * u, -9.0 * u), base + Vector2(mx + 0.5 * u, -9.0 * u)]), Color(0.9, 0.87, 0.76))
 	draw_colored_polygon(PackedVector2Array([base + Vector2(0, -22) * u, base + Vector2(6, -21) * u, base + Vector2(0, -19.5) * u]), col.lightened(0.2))     # galhardete
+
+
+## Triângulo amarelo com "!" gerado em código.
+func _build_supply_icons() -> void:
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var half := float(y - 2) * 0.55
+			if y < 2 or y > 30 or absf(float(x) - 15.5) > half + 0.5:
+				continue
+			var edge := y > 27 or absf(float(x) - 15.5) > half - 2.5
+			var mark := absf(float(x) - 15.5) < 2.0 and ((y >= 11 and y <= 20) or (y >= 23 and y <= 26))
+			img.set_pixel(x, y, Color(0.12, 0.08, 0.02) if edge or mark else Color(1.0, 0.78, 0.12))
+	var quad := QuadMesh.new()
+	quad.size = Vector2(15, 15)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.mesh = quad
+	_supply_icons = MultiMeshInstance2D.new()
+	_supply_icons.multimesh = mm
+	_supply_icons.texture = ImageTexture.create_from_image(img)
+	add_child(_supply_icons)
+
+
+func _update_supply_icons(spots: Array, z: float) -> void:
+	var mm := _supply_icons.multimesh
+	if mm.instance_count < spots.size():
+		mm.instance_count = spots.size() + 16
+	mm.visible_instance_count = spots.size()
+	for i in spots.size():
+		# o quad tem Y para cima: escala negativa em Y deixa a textura em pé
+		mm.set_instance_transform_2d(i, Transform2D(Vector2(1.0 / z, 0), Vector2(0, -1.0 / z), spots[i]))
+
+
+## Cor da ordem de marcha: verde com vantagem, amarelo equilibrado, vermelho arriscado ou sem suprimento.
+func _order_color(a: Army) -> Color:
+	var dest: int = a.path.back()
+	var enemies: Array = Game.wars_of(a.owner_id)
+	if a.supply < LOW_SUPPLY:
+		return Color(0.92, 0.22, 0.20, 0.92)
+	var adv := AiWar.advantage(Game, a, dest, enemies)
+	if adv >= 9999:
+		return Color(0.98, 0.80, 0.25, 0.85)   # sem resistência no destino
+	if adv >= 120:
+		return Color(0.18, 0.78, 0.42, 0.92)
+	if adv >= 90:
+		return Color(0.95, 0.70, 0.14, 0.92)
+	return Color(0.92, 0.22, 0.20, 0.92)
 
 
 ## Soldados e bandeira sobre o marcador do exército (F6): 1 a 3 silhuetas conforme o tamanho.
@@ -307,7 +359,7 @@ func _draw() -> void:
 		draw_string(_font, fpos, feta, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, int(13.0 / z)), Color(0.85, 0.95, 1))
 
 	# Planejador de frente: setas de avanço dos seus outros exércitos em guerra
-	if not Game.wars_of(Game.player_country).is_empty():
+	if z >= FAR_ZOOM and not Game.wars_of(Game.player_country).is_empty():
 		for a2 in Game.armies.values():
 			if a2.owner_id != Game.player_country or not a2.is_moving() or a2.id == selected_army:
 				continue
@@ -315,7 +367,7 @@ func _draw() -> void:
 			var to2: Vector2 = Game.provinces[a2.path.back()].center
 			var d2 := (to2 - from2).normalized()
 			var n2 := Vector2(-d2.y, d2.x) * 6.0 / z
-			var col2 := Color(0.98, 0.80, 0.25, 0.75)
+			var col2 := _order_color(a2)
 			draw_line(from2, to2 - d2 * 8.0 / z, col2, 3.0 / z, true)
 			draw_colored_polygon(PackedVector2Array([to2, to2 - d2 * 12.0 / z + n2, to2 - d2 * 12.0 / z - n2]), col2)
 
@@ -325,7 +377,7 @@ func _draw() -> void:
 		pts.append(Game.provinces[sel.province_id].center)
 		for pid in sel.path:
 			pts.append(Game.provinces[pid].center)
-		var rc := Color(0.55, 0.12, 0.08, 0.95)
+		var rc := _order_color(sel) if sel.owner_id == Game.player_country else Color(0.55, 0.12, 0.08, 0.95)
 		for i in range(pts.size() - 1):
 			draw_dashed_line(pts[i], pts[i + 1], rc, 2.5 / z, 7.0 / z)
 		var tip: Vector2 = pts[pts.size() - 1]
@@ -338,19 +390,26 @@ func _draw() -> void:
 		draw_string(_font, tip + Vector2(sz * 0.8, -sz), eta, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, int(13.0 / z)), Color(1, 0.95, 0.7))
 
 	# Marcadores
+	var hungry: Array = []
 	for m in _layout():
 		var a: Army = Game.armies[int(m["id"])]
 		var r: Rect2 = m["rect"]
 		var col := Color(0.5, 0.5, 0.5)
 		if a.owner_id >= 0 and a.owner_id < Game.countries.size():
 			col = Game.countries[a.owner_id].color
-		_draw_army_flair(r, col, a.regiments, z)
+		var is_sel := a.id == selected_army
+		var near_view := z >= FAR_ZOOM or a.owner_id == Game.player_country or is_sel
+		if near_view:
+			_draw_army_flair(r, col, a.regiments, z)
 		draw_rect(r.grow(1.5 / z), Color(0.96, 0.93, 0.82))
 		Flag.draw(self, r, Game.countries[a.owner_id].tag if a.owner_id >= 0 and a.owner_id < Game.countries.size() else "", col)
-		var is_sel := a.id == selected_army
 		draw_rect(r, Color(1, 1, 0.3) if is_sel else Color(0, 0, 0, 0.85), false, (2.5 if is_sel else 1.2) / z)
-		_draw_screen_text(r.get_center(), str(a.regiments), 15, Color.WHITE, z)
+		if near_view:
+			_draw_screen_text(r.get_center(), str(a.regiments), 15, Color.WHITE, z)
 		_draw_war_badge(a, r, z)
+		if a.supply < LOW_SUPPLY and not Game.wars_of(a.owner_id).is_empty():
+			hungry.append(Vector2(r.position.x - 6.0 / z, r.position.y))
+	_update_supply_icons(hungry, z)
 
 	# Frotas
 	for m in _fleet_layout():

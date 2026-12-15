@@ -86,6 +86,7 @@ const SIEGE_DAYS := 10           # dias de ocupação até a província mudar de
 const SCORE_CAP_PROVINCES := 35
 const SCORE_GOAL_HELD := 10
 const MOB_UPKEEP := 6           # custo mensal por regimento mobilizado
+const AI_PEACE_PER_MONTH := 2
 const BATTLE_LOSS_PCT := 25      # % do exército inimigo (arredondado p/ cima) perdido por dia de batalha
 
 # Alfabetização inicial (% por país em 1836, aproximada); o padrão é 10%
@@ -287,6 +288,8 @@ var frame: int = 0    # passos executados (inclui frames com o jogo pausado)
 var speed: int = 1
 var player_country: int = 0
 ## Motivo da última ordem da IA por exército (só exibição; fora do save e do hash).
+## Bônus de flanco do dia (%), por id de exército. Recalculado antes das batalhas; fora do save.
+var flank_now: Dictionary = {}
 var ai_notes: Dictionary = {}
 ## Teatros de guerra calculados pela IA por país (só exibição; fora do save e do hash).
 var ai_theaters: Dictionary = {}
@@ -1243,6 +1246,7 @@ func apply_command(cmd: Dictionary) -> void:
 		var dest: int = int(cmd.get("to", -1))
 		if a == null or a.owner_id != issuer or dest < 0 or dest >= provinces.size():
 			return
+		a.resupply = false
 		_order_move(a, dest)
 
 	elif t == Cmd.STOP_ARMY:
@@ -1517,6 +1521,16 @@ func apply_command(cmd: Dictionary) -> void:
 			pa.posture = pv
 			pa.dug = 0
 			Events.army_changed.emit(pa.id)
+
+	elif t == Cmd.RESUPPLY:
+		var ra: Army = armies.get(int(cmd.get("army", -1)))
+		if ra == null or ra.owner_id != issuer:
+			return
+		var haven: int = AiWar.resupply_haven(self, ra)
+		ra.resupply = true
+		if haven >= 0 and haven != ra.province_id:
+			_order_move(ra, haven)
+		Events.army_changed.emit(ra.id)
 
 	elif t == Cmd.MOBILIZE:
 		if issuer < 0 or issuer >= countries.size():
@@ -3272,7 +3286,6 @@ func is_human(cid: int) -> bool:
 @warning_ignore("integer_division")
 @warning_ignore("integer_division")
 func _advance_ai() -> void:
-	var war_day: bool = tick % 5 == 0
 	if tick % 30 == 0:
 		ai_heg = AiBrain.hegemon(self)
 	# Planejamento da IA espalhado em 30 fatias DIÁRIAS: cada país planeja uma vez a cada 30
@@ -3282,6 +3295,9 @@ func _advance_ai() -> void:
 	for c in countries:
 		if not c.is_alive():
 			continue
+		# Guerra a cada 5 dias, mas espalhada: cada país pensa num dia diferente do ciclo, para não
+		# somar o custo de todos os beligerantes no mesmo quadro (determinístico no P2P).
+		var war_day: bool = (tick + c.id) % 5 == 0
 		if is_human(c.id):
 			# Frente automática: exércitos parados do jogador marcham sozinhos em guerra.
 			if war_day and c.auto_front and not wars_of(c.id).is_empty():
@@ -3370,7 +3386,11 @@ func _ai_recruit(c: Country, plan: Dictionary) -> void:
 ## Fim das guerras entre IAs: o vencedor dita os termos conforme a pontuação; empate longo vira paz
 ## branca. IAs suseranas anexam vassalos quando podem pagar.
 func _ai_peace() -> void:
+	var t0 := PerfMonitor.begin()
+	var signed := 0
 	for w in wars.duplicate():
+		if signed >= AI_PEACE_PER_MONTH:
+			break
 		var x: int = int(w["a"])
 		var y: int = int(w["b"])
 		if not at_war(x, y) or is_human(x) or is_human(y):
@@ -3402,6 +3422,7 @@ func _ai_peace() -> void:
 			continue
 		if can_peace_term(win, lose, term):
 			_apply_peace(win, lose, term)
+			signed += 1
 	for c in countries:
 		if is_human(c.id) or not c.is_alive():
 			continue
@@ -3410,6 +3431,7 @@ func _ai_peace() -> void:
 				c.treasury -= annex_cost(int(v))
 				_annex_country(c.id, int(v))
 				break
+	PerfMonitor.record("ai_peace", t0)
 
 
 ## Propostas de paz da IA aos jogadores: expiram em OFFER_DAYS; guerras acabadas as cancelam.
@@ -3608,6 +3630,7 @@ func _advance_war() -> void:
 
 	# batalhas: um round por dia por par de exércitos inimigos
 	var fought := {}
+	flank_now = WarRules.flanks(self, by_prov, pids)
 	for pid in pids:
 		var list: Array = by_prov[pid]
 		for i in list.size():
@@ -3622,8 +3645,10 @@ func _advance_war() -> void:
 				var mod_y: int = clampi((100 + int(fx_x["atk"]) - int(fx_y["def"]) + (100 - y.supply) * 35 / 100) * (100 - DRILL_LOSS_PCT * countries[y.owner_id].drill) / 100, 40, 250)
 				var fac_x: int = WarRules.loss_factor(self, x, y)
 				var fac_y: int = WarRules.loss_factor(self, y, x)
-				var loss_x := (y.regiments * BATTLE_LOSS_PCT * mod_x * fac_x + 999999) / 1000000
-				var loss_y := (x.regiments * BATTLE_LOSS_PCT * mod_y * fac_y + 999999) / 1000000
+				# largura de frente: só os regimentos que cabem no terreno causam baixas no dia
+				var width: int = WarRules.width_at(provinces[pid].terrain)
+				var loss_x := (mini(y.regiments, width) * BATTLE_LOSS_PCT * mod_x * fac_x + 999999) / 1000000
+				var loss_y := (mini(x.regiments, width) * BATTLE_LOSS_PCT * mod_y * fac_y + 999999) / 1000000
 				if x.regiments == y.regiments and loss_x == loss_y:
 					# empate: o sorteio decide quem sofre o round
 					if rng.randi_range(0, 1) == 0:
@@ -5877,7 +5902,7 @@ func _supply_route(start: int, owner: int, srcs: Dictionary) -> Array:
 
 ## Mapa logístico de um país (só para a tela): província -> abastecimento 0..100 que um exército
 ## teria ali, sem contar a disputa pela capacidade das fontes.
-func supply_map(owner: int) -> Dictionary:
+func supply_map(owner: int, src_out: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = {}
 	if owner < 0 or owner >= countries.size():
 		return out
@@ -5900,6 +5925,7 @@ func supply_map(owner: int) -> Dictionary:
 			var r: int = _supply_ratio(cd, int(srcs[s]))
 			if r > 0 and r > int(out.get(cur, 0)):
 				out[cur] = r
+				src_out[cur] = int(s)
 			for links in [[provinces[cur].neighbors, 1], [provinces[cur].sea_links, 2]]:
 				for qi in links[0]:
 					var q: int = int(qi)
@@ -5969,8 +5995,10 @@ func _supply_attrition() -> void:
 			continue
 		attrition_lost += mini(loss, a.regiments)
 		a.regiments = maxi(0, a.regiments - loss)
+		WarRules.clamp_arms(a)
+		add_exhaustion(a.owner_id, loss)
 		if a.owner_id == player_country:
-			Events.notice.emit("Exército #%d sem suprimentos (%d%%): perdeu %d regimento(s)." % [a.id, a.supply, loss])
+			Events.notice.emit("Exército #%d sem suprimentos (%d%%): perdeu %d regimento(s). Toque nele e use \"Recuar p/ suprimentos\"." % [a.id, a.supply, loss])
 		if a.regiments <= 0:
 			armies.erase(id)
 			Events.army_removed.emit(id)
@@ -6538,6 +6566,7 @@ func state_hash() -> int:
 		h = _mix(h, a.morale * 1000000 + a.posture * 100000 + a.dug * 1000 + a.bdays)
 		h = _mix(h, a.cav * 10000 + a.art)
 		h = _mix(h, (a.prev + 1) * 10 + a.osc)
+		h = _mix(h, a.cut * 2 + int(a.resupply))
 		h = _mix(h, a.owner_id)
 		h = _mix(h, a.province_id)
 		h = _mix(h, a.regiments)

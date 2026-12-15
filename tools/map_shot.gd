@@ -163,6 +163,15 @@ func _hud_shots(g: Node, view: Node2D, out: String) -> void:
 	if not occ.is_empty():
 		events.province_selected.emit(int(occ[0]))
 	await _save(out, "12_painel_exercito")
+	# cartão de batalha e alerta de suprimento
+	var card: GDScript = load("res://scripts/ui/war/battle_card.gd")
+	for a in g.armies.values():
+		if a.owner_id == g.player_country and not card.sides_at(g, a.province_id).is_empty():
+			a.supply = 30
+			events.army_selected.emit(a.id)
+			events.province_selected.emit(a.province_id)
+			await _save(out, "15_cartao_de_batalha")
+			break
 	events.army_selected.emit(-1)
 	hud._toggle_window("war")
 	hud._war_hub._tabs.current = 1

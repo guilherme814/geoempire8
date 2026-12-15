@@ -35,6 +35,7 @@ const DECLARE_WAR := "declare_war"
 const MAKE_PEACE := "make_peace"
 const SET_POSTURE := "set_posture"
 const MOBILIZE := "mobilize"
+const RESUPPLY := "resupply"
 const DEV := "dev"
 const RELEASE_VASSAL := "release_vassal"
 const ANNEX_VASSAL := "annex_vassal"
@@ -242,6 +243,11 @@ static func cede_peace(target: int, pids: Array) -> Dictionary:
 
 static func set_posture(army: int, posture: int) -> Dictionary:
 	return {"type": SET_POSTURE, "army": army, "posture": posture}
+
+
+## Recuar o exército até a província abastecida mais próxima.
+static func resupply(army: int) -> Dictionary:
+	return {"type": RESUPPLY, "army": army}
 
 
 static func mobilize(on: bool) -> Dictionary:

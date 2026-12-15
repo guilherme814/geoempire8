@@ -80,7 +80,7 @@ func _initialize() -> void:
 						t = [a.province_id]
 				trail[id] = t
 		print("CSV;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%.1f;%.1f;%.1f;%d;%.1f;%.1f" % [1000 + s, days, seen_wars.size(), occupations, changed, liberated, died, starved, loops, orphan,
-			PerfMonitor.summary("war")["p95"], PerfMonitor.summary("ai")["p95"], PerfMonitor.summary("supply")["p95"], g.attrition_lost, PerfMonitor.summary("m_aipeace")["p95"], PerfMonitor.summary("m_aipeace")["max"]])
+			PerfMonitor.summary("war")["p95"], PerfMonitor.summary("ai")["p95"], PerfMonitor.summary("supply")["p95"], g.attrition_lost, PerfMonitor.summary("ai_peace")["p95"], PerfMonitor.summary("ai_peace")["max"]])
 		if orphan > 0:
 			print("SIM ERRO: ocupacao sem guerra (seed %d)" % (1000 + s))
 			serious += 1

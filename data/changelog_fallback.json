@@ -1,8 +1,13 @@
 {
- "version": "0.86.0",
- "title": "Guerra de verdade: ocupação, tratado de paz e IA coordenada",
- "body": "Conquistar na guerra agora é ocupar: a província mantém o dono legal, ganha hachura na cor do ocupante e só muda de dono no tratado de paz, onde você escolhe os territórios. Novidades: moral, fases de batalha, posturas, comandantes, cavalaria e artilharia, cercos, objetivo e exaustão de guerra, mobilização, IA que coordena aliados, modo de mapa Teatros e Suprimentos e ferramentas de desenvolvimento no menu.",
+ "version": "0.87.0",
+ "title": "IA militar que se abastece e combate com tática",
+ "body": "A IA recua quando o suprimento cai abaixo de 55% e só volta com 80%, ataca apenas com vantagem, apoia batalhas aliadas e não amontoa exércitos no mesmo alvo. No combate, o terreno limita quantos regimentos lutam ao mesmo tempo, o cerco corta suprimento a cada ciclo e o ataque em pinça dá bônus. Novo cartão de batalha com fator decisivo, retirada e reforço; botão Recuar p/ suprimentos, alerta no mapa e setas coloridas pelo risco.",
  "history": [
+  {
+   "version": "0.86.0",
+   "title": "Guerra de verdade: ocupação, tratado de paz e IA coordenada",
+   "body": "Conquistar na guerra agora é ocupar: a província mantém o dono legal, ganha hachura na cor do ocupante e só muda de dono no tratado de paz, onde você escolhe os territórios. Novidades: moral, fases de batalha, posturas, comandantes, cavalaria e artilharia, cercos, objetivo e exaustão de guerra, mobilização, IA que coordena aliados, modo de mapa Teatros e Suprimentos e ferramentas de desenvolvimento no menu."
+  },
   {
    "version": "0.85.0",
    "title": "Mapa vivo: relevo real, oceano animado e nomes curvos",

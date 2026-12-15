@@ -5976,6 +5976,8 @@ func _update_supply() -> void:
 
 ## Regimentos perdidos por desgaste nesta sessão (métrica do simulador; fora do save e do hash).
 var attrition_lost: int = 0
+## Só preenchido quando o simulador liga attrition_why (chave "causa" -> regimentos).
+var attrition_why: Variant = null
 
 
 ## Desgaste mensal por falta de suprimentos: abaixo de 75% o exército perde regimentos.
@@ -5994,6 +5996,11 @@ func _supply_attrition() -> void:
 		if loss <= 0:
 			continue
 		attrition_lost += mini(loss, a.regiments)
+		if attrition_why != null:
+			var route: Array = _supply_route(a.province_id, a.owner_id, _supply_sources(a.owner_id))
+			var cause: String = "lotacao" if int(route[0]) >= 75 else ("longe_em_casa" if provinces[a.province_id].holder() == a.owner_id else "longe_fora")
+			var key: String = ("guerra_" if not wars_of(a.owner_id).is_empty() else "paz_") + cause
+			attrition_why[key] = int(attrition_why.get(key, 0)) + mini(loss, a.regiments)
 		a.regiments = maxi(0, a.regiments - loss)
 		WarRules.clamp_arms(a)
 		add_exhaustion(a.owner_id, loss)

@@ -24,6 +24,7 @@ func _initialize() -> void:
 		g.rng.seed = 1000 + s
 		PerfMonitor.clear()
 		g.attrition_lost = 0
+		g.attrition_why = {}
 		var seen_wars := {}
 		var prev_occ := {}
 		var owners: Array = []
@@ -81,6 +82,7 @@ func _initialize() -> void:
 				trail[id] = t
 		print("CSV;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%.1f;%.1f;%.1f;%d;%.1f;%.1f" % [1000 + s, days, seen_wars.size(), occupations, changed, liberated, died, starved, loops, orphan,
 			PerfMonitor.summary("war")["p95"], PerfMonitor.summary("ai")["p95"], PerfMonitor.summary("supply")["p95"], g.attrition_lost, PerfMonitor.summary("ai_peace")["p95"], PerfMonitor.summary("ai_peace")["max"]])
+		print("ATR;%d;%s" % [1000 + s, str(g.attrition_why)])
 		if orphan > 0:
 			print("SIM ERRO: ocupacao sem guerra (seed %d)" % (1000 + s))
 			serious += 1

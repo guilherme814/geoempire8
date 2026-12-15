@@ -5948,6 +5948,10 @@ func _update_supply() -> void:
 			Events.army_changed.emit(ar.id)
 
 
+## Regimentos perdidos por desgaste nesta sessão (métrica do simulador; fora do save e do hash).
+var attrition_lost: int = 0
+
+
 ## Desgaste mensal por falta de suprimentos: abaixo de 75% o exército perde regimentos.
 @warning_ignore("integer_division")
 func _supply_attrition() -> void:
@@ -5963,6 +5967,7 @@ func _supply_attrition() -> void:
 			loss += 1
 		if loss <= 0:
 			continue
+		attrition_lost += mini(loss, a.regiments)
 		a.regiments = maxi(0, a.regiments - loss)
 		if a.owner_id == player_country:
 			Events.notice.emit("Exército #%d sem suprimentos (%d%%): perdeu %d regimento(s)." % [a.id, a.supply, loss])

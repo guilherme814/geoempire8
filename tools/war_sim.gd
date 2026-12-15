@@ -18,11 +18,12 @@ func _initialize() -> void:
 		elif arg.begins_with("seeds="):
 			seeds = int(arg.substr(6))
 	var serious := 0
-	print("CSV;seed;dias;guerras;ocupacoes;anexadas;libertadas;rendidos_ou_mortos;sem_suprimento;vaivem;orfas;war_p95_ms;ai_p95_ms;supply_p95_ms")
+	print("CSV;seed;dias;guerras;ocupacoes;anexadas;libertadas;rendidos_ou_mortos;sem_suprimento;vaivem;orfas;war_p95_ms;ai_p95_ms;supply_p95_ms;atrito_reg;aipeace_p95_ms;aipeace_max_ms")
 	for s in seeds:
 		g.load_world()
 		g.rng.seed = 1000 + s
 		PerfMonitor.clear()
+		g.attrition_lost = 0
 		var seen_wars := {}
 		var prev_occ := {}
 		var owners: Array = []
@@ -78,8 +79,8 @@ func _initialize() -> void:
 						loops += 1
 						t = [a.province_id]
 				trail[id] = t
-		print("CSV;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%.1f;%.1f;%.1f" % [1000 + s, days, seen_wars.size(), occupations, changed, liberated, died, starved, loops, orphan,
-			PerfMonitor.summary("war")["p95"], PerfMonitor.summary("ai")["p95"], PerfMonitor.summary("supply")["p95"]])
+		print("CSV;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%.1f;%.1f;%.1f;%d;%.1f;%.1f" % [1000 + s, days, seen_wars.size(), occupations, changed, liberated, died, starved, loops, orphan,
+			PerfMonitor.summary("war")["p95"], PerfMonitor.summary("ai")["p95"], PerfMonitor.summary("supply")["p95"], g.attrition_lost, PerfMonitor.summary("m_aipeace")["p95"], PerfMonitor.summary("m_aipeace")["max"]])
 		if orphan > 0:
 			print("SIM ERRO: ocupacao sem guerra (seed %d)" % (1000 + s))
 			serious += 1

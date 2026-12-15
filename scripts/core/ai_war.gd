@@ -159,8 +159,9 @@ static func logistics(g: Node, cid: int) -> Dictionary:
 	var ratio: Dictionary = g.supply_map(cid, src)
 	var demand := {}
 	for o in g.armies.values():
-		if o.owner_id == cid and src.has(o.province_id):
-			demand[src[o.province_id]] = int(demand.get(src[o.province_id], 0)) + o.regiments
+		var at: int = o.path.back() if o.is_moving() else o.province_id
+		if o.owner_id == cid and src.has(at):
+			demand[src[at]] = int(demand.get(src[at], 0)) + o.regiments
 	return {"ratio": ratio, "src": src, "demand": demand}
 
 
@@ -230,14 +231,8 @@ static func _logistics_step(g: Node, a, c, lg: Dictionary, enemy_regs: Dictionar
 	var h := haven(g, a, lg, enemy_regs)
 	var dest := int(h["pid"])
 	if dest >= 0 and dest != a.province_id and int(h["supply"]) > a.supply:
-		var old: int = int(lg["src"].get(a.province_id, -1))
-		_go(g, a, dest, "Recuando para suprimento (%d%%)" % a.supply)
+		_go(g, a, dest, "Recuando para suprimento (%d%%)" % a.supply, lg)
 		if a.is_moving():
-			if old >= 0:
-				lg["demand"][old] = int(lg["demand"].get(old, 0)) - a.regiments
-			var now: int = int(lg["src"].get(dest, -1))
-			if now >= 0:
-				lg["demand"][now] = int(lg["demand"].get(now, 0)) + a.regiments
 			return true
 	# já no melhor lugar possível: se o país não oferece 80%, aceita o que há e não trava para sempre
 	if a.supply >= SUPPLY_RETREAT and a.supply >= int(h["supply"]) - 5:
@@ -333,6 +328,13 @@ static func _go(g: Node, a, dest: int, why: String, lg: Dictionary = {}) -> void
 	# recuo não tem limite de distância: melhor uma marcha longa do que definhar parado
 	g._order_move(a, dest, 0 if retreating else AI_MAX_HOPS)
 	g.ai_notes[a.id] = why
+	if a.is_moving() and not lg.is_empty():
+		var old: int = int(lg["src"].get(a.province_id, -1))
+		var now: int = int(lg["src"].get(dest, -1))
+		if old >= 0:
+			lg["demand"][old] = int(lg["demand"].get(old, 0)) - a.regiments
+		if now >= 0:
+			lg["demand"][now] = int(lg["demand"].get(now, 0)) + a.regiments
 
 
 ## Decide as ordens de todos os exércitos parados de `c` (ids crescentes).
@@ -376,7 +378,7 @@ static func think(g: Node, c, force_doc: String = "") -> void:
 		if should_retreat(mine, eh, ring, a.supply, doc):
 			var fb := _fallback(g, a, c, own_regs, enemy_regs)
 			if fb >= 0:
-				_go(g, a, fb, "Recuando: suprimentos críticos" if a.supply < int(doc["supply"]) else "Recuando: inimigo superior")
+				_go(g, a, fb, "Recuando: suprimentos críticos" if a.supply < int(doc["supply"]) else "Recuando: inimigo superior", lg)
 				if a.is_moving():
 					continue
 		if eh > 0 and eh * 100 >= mine * int(doc["retreat"]):
@@ -416,7 +418,7 @@ static func _withdraw_to_supply(g: Node, a, lg: Dictionary, enemy_regs: Dictiona
 	var dest := int(h["pid"])
 	if dest < 0 or dest == a.province_id or int(h["supply"]) < a.supply + 10:
 		return
-	_go(g, a, dest, "Recuando para suprimento (%d%%)" % a.supply)
+	_go(g, a, dest, "Recuando para suprimento (%d%%)" % a.supply, lg)
 	if a.is_moving():
 		a.resupply = true
 

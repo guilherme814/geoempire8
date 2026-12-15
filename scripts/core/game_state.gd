@@ -3314,6 +3314,8 @@ func _advance_ai() -> void:
 			_ai_treaties(c)
 			_ai_invest(c)
 			_ai_declare_war(c, plan)
+			if wars_of(c.id).is_empty():
+				AiWar.peace_supply(self, c)
 		if war_day and not wars_of(c.id).is_empty():
 			_ai_war(c)
 			_auto_fleets(c)

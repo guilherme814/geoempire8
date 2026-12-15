@@ -18,6 +18,8 @@ extends RefCounted
 
 const SUPPLY_RETREAT := 55       # abaixo disto recua para se abastecer
 const SUPPLY_RESUME := 80        # só volta à frente com isto (ou o melhor que o país oferece)
+const SUPPLY_ADVANCE := 65       # não avança para onde o suprimento cai abaixo disto
+const SUPPLY_COMFORT := 75       # linha do desgaste: exército ocioso abaixo disto volta para abastecer
 const MIN_ADVANTAGE := 115       # força efetiva necessária para atacar (%)
 const MAX_PER_TARGET := 2
 const HAVEN_SEARCH := 150        # províncias examinadas procurando abastecimento
@@ -202,6 +204,10 @@ static func haven(g: Node, a, lg: Dictionary, enemy_regs: Dictionary) -> Diction
 			if not seen.has(int(q)):
 				seen[int(q)] = true
 				queue.append(int(q))
+	# nada bom por perto (fundo em território alheio): a capital, se abastecer melhor
+	var cap: int = g.countries[a.owner_id].capital
+	if best_s < SUPPLY_RETREAT and cap >= 0 and g.provinces[cap].holder() == a.owner_id and supply_at(g, a, cap, lg) > best_s:
+		return {"pid": cap, "supply": supply_at(g, a, cap, lg)}
 	return {"pid": best, "supply": best_s}
 
 
@@ -311,8 +317,12 @@ static func _fallback(g: Node, a, c, own_regs: Dictionary, enemy_regs: Dictionar
 const AI_MAX_HOPS := 30
 
 
-static func _go(g: Node, a, dest: int, why: String) -> void:
+static func _go(g: Node, a, dest: int, why: String, lg: Dictionary = {}) -> void:
 	if dest < 0 or dest == a.province_id:
+		return
+	var retreating := why.begins_with("Recuando")
+	if not retreating and not lg.is_empty() and supply_at(g, a, dest, lg) < SUPPLY_ADVANCE:
+		g.ai_notes[a.id] = "Sem linha de suprimento até %s" % g.provinces[dest].name
 		return
 	# vai-e-vem: já voltou uma vez para a anterior; só recuando é que volta de novo
 	if a.osc >= 1 and a.prev >= 0 and not why.begins_with("Recuando"):
@@ -320,7 +330,8 @@ static func _go(g: Node, a, dest: int, why: String) -> void:
 		if path.size() > 1 and int(path[1]) == a.prev:
 			g.ai_notes[a.id] = "Mantendo posição (evitando vai-e-vem)"
 			return
-	g._order_move(a, dest, AI_MAX_HOPS)
+	# recuo não tem limite de distância: melhor uma marcha longa do que definhar parado
+	g._order_move(a, dest, 0 if retreating else AI_MAX_HOPS)
 	g.ai_notes[a.id] = why
 
 
@@ -374,19 +385,19 @@ static func think(g: Node, c, force_doc: String = "") -> void:
 		if mine < int(doc["below"]) and ring == 0 and eh == 0:
 			var join := _join_target(g, a, own_regs, enemy_regs)
 			if join >= 0:
-				_go(g, a, join, "Juntando forças")
+				_go(g, a, join, "Juntando forças", lg)
 				if a.is_moving():
 					continue
 		# apoio a uma batalha aliada vizinha
 		var help := _battle_to_support(g, a, enemies, enemy_regs, own_regs)
 		if help >= 0:
-			_go(g, a, help, "Apoiando a batalha em %s" % g.provinces[help].name)
+			_go(g, a, help, "Apoiando a batalha em %s" % g.provinces[help].name, lg)
 			if a.is_moving():
 				continue
 		# 3) defesa: invasor em terra própria
 		var inv := _invader(g, a, c, enemy_regs, enemies)
 		if inv >= 0:
-			_go(g, a, inv, "Expulsando invasor")
+			_go(g, a, inv, "Expulsando invasor", lg)
 			if a.is_moving():
 				continue
 		# 4) missão do teatro
@@ -394,7 +405,36 @@ static func think(g: Node, c, force_doc: String = "") -> void:
 		if th.is_empty():
 			g.ai_notes[a.id] = "Sem teatro de operações"
 			continue
-		_execute_mission(g, a, c, th, enemy_regs, mine, doc)
+		_execute_mission(g, a, c, th, enemy_regs, mine, doc, lg)
+		# ocioso em zona de desgaste: volta para onde se abastece
+		if not a.is_moving() and a.supply < SUPPLY_COMFORT and eh == 0:
+			_withdraw_to_supply(g, a, lg, enemy_regs)
+
+
+static func _withdraw_to_supply(g: Node, a, lg: Dictionary, enemy_regs: Dictionary) -> void:
+	var h := haven(g, a, lg, enemy_regs)
+	var dest := int(h["pid"])
+	if dest < 0 or dest == a.province_id or int(h["supply"]) < a.supply + 10:
+		return
+	_go(g, a, dest, "Recuando para suprimento (%d%%)" % a.supply)
+	if a.is_moving():
+		a.resupply = true
+
+
+## Em paz, exércitos longe demais da capital ou de um depósito também voltam para casa.
+static func peace_supply(g: Node, c) -> void:
+	var hungry: Array = []
+	var ids: Array = g.armies.keys()
+	ids.sort()
+	for id in ids:
+		var a = g.armies[id]
+		if a.owner_id == c.id and not a.is_moving() and a.supply < SUPPLY_COMFORT:
+			hungry.append(a)
+	if hungry.is_empty():
+		return
+	var lg := logistics(g, c.id)
+	for a in hungry:
+		_withdraw_to_supply(g, a, lg, {})
 
 
 static func choose_posture(g: Node, a, c, mine: int, eh: int, ring: int) -> int:
@@ -408,28 +448,29 @@ static func choose_posture(g: Node, a, c, mine: int, eh: int, ring: int) -> int:
 	return WarRules.P_NORMAL
 
 
-static func _execute_mission(g: Node, a, c, th: Dictionary, enemy_regs: Dictionary, mine: int, doc: Dictionary) -> void:
+static func _execute_mission(g: Node, a, c, th: Dictionary, enemy_regs: Dictionary, mine: int, doc: Dictionary, lg: Dictionary) -> void:
 	var tag: String = "Teatro %s [%s]" % [g.countries[int(th["enemy"])].name, str(th["plan"])]
 	match str(th["plan"]):
 		"offensive":
 			var obj: int = int(th["objective"])
-			var okay: bool = obj >= 0 and a.supply >= int(doc["supply"]) and can_attack(g, a, obj, g.wars_of(c.id))
+			var okay: bool = obj >= 0 and a.supply >= int(doc["supply"]) and can_attack(g, a, obj, g.wars_of(c.id)) \
+				and supply_at(g, a, obj, lg) >= SUPPLY_ADVANCE
 			if okay:
-				_go(g, a, obj, "%s: avançando sobre %s" % [tag, g.provinces[obj].name])
+				_go(g, a, obj, "%s: avançando sobre %s" % [tag, g.provinces[obj].name], lg)
 				return
-			var alt := best_target(g, a, c, g.wars_of(c.id), enemy_regs, mine, doc)
+			var alt := best_target(g, a, c, g.wars_of(c.id), enemy_regs, mine, doc, lg)
 			if alt >= 0:
-				_go(g, a, alt, "%s: alvo alternativo %s" % [tag, g.provinces[alt].name])
+				_go(g, a, alt, "%s: alvo alternativo %s" % [tag, g.provinces[alt].name], lg)
 				return
 			var rally := _rally_target(g, a, c)
 			if rally >= 0:
-				_go(g, a, rally, "%s: concentrando para atacar" % tag)
+				_go(g, a, rally, "%s: concentrando para atacar" % tag, lg)
 				return
 			g.ai_notes[a.id] = "%s: aguardando reforços" % tag
 		"defensive":
 			var hold: int = int(th["hold"])
 			if hold >= 0 and hold != a.province_id:
-				_go(g, a, hold, "%s: defendendo %s" % [tag, g.provinces[hold].name])
+				_go(g, a, hold, "%s: defendendo %s" % [tag, g.provinces[hold].name], lg)
 			else:
 				g.ai_notes[a.id] = "%s: mantendo a linha" % tag
 		_:
@@ -497,7 +538,7 @@ static func _invader(g: Node, a, c, enemy_regs: Dictionary, enemies: Array) -> i
 	return best
 
 
-static func best_target(g: Node, a, c, enemies: Array, enemy_regs: Dictionary, mine: int, doc: Dictionary) -> int:
+static func best_target(g: Node, a, c, enemies: Array, enemy_regs: Dictionary, mine: int, doc: Dictionary, lg: Dictionary = {}) -> int:
 	var origin: Vector2 = g.provinces[a.province_id].center
 	var cands: Array = []
 	for p in g.provinces:
@@ -511,10 +552,10 @@ static func best_target(g: Node, a, c, enemies: Array, enemy_regs: Dictionary, m
 	var best_s := -1000000
 	var tried := 0
 	for i in cands.size():
-		if tried >= 6 or i >= 24:
+		if tried >= 6 or i >= 40:
 			break
 		var pid: int = int(cands[i]["id"])
-		if not can_attack(g, a, pid, enemies):
+		if (not lg.is_empty() and supply_at(g, a, pid, lg) < SUPPLY_ADVANCE) or not can_attack(g, a, pid, enemies):
 			continue
 		tried += 1
 		var hops := path_len(g, a.province_id, pid)

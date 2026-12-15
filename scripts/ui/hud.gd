@@ -3896,6 +3896,8 @@ func _refresh_army() -> void:
 	_army_panel.visible = true
 	var mine := a.owner_id == Game.player_country
 	_btn_army_resupply.visible = mine and a.supply < AiWar.SUPPLY_RESUME and not Game.wars_of(a.owner_id).is_empty()
+	# em tela baixa o desenho dos soldados dá lugar ao botão de recuo, para o painel não passar do topo
+	_army_model.visible = not (_btn_army_resupply.visible and UiLayout.is_short(get_viewport().get_visible_rect().size.y))
 	var oc := Game.countries[a.owner_id]
 	var txt := "%s\n%d regimento(s)  (%d homens)\nEm: %s" % [
 		oc.name, a.regiments, a.men(), Game.provinces[a.province_id].name,

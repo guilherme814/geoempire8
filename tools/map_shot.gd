@@ -166,6 +166,7 @@ func _hud_shots(g: Node, view: Node2D, out: String) -> void:
 	# cartão de batalha e alerta de suprimento
 	var card: GDScript = load("res://scripts/ui/war/battle_card.gd")
 	var foes: Array = g.wars_of(g.player_country)
+	g.speed = 0      # pausado: a batalha montada não pode andar enquanto a tela desenha
 	for a in g.armies.values():
 		if a.owner_id == g.player_country and not foes.is_empty():
 			g._add_regiments(a.province_id, int(foes[0]), 7)

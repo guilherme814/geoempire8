@@ -6001,7 +6001,8 @@ func _supply_attrition() -> void:
 		if attrition_why != null:
 			var route: Array = _supply_route(a.province_id, a.owner_id, _supply_sources(a.owner_id))
 			var cause: String = "lotacao" if int(route[0]) >= 75 else ("longe_em_casa" if provinces[a.province_id].holder() == a.owner_id else "longe_fora")
-			var key: String = ("guerra_" if not wars_of(a.owner_id).is_empty() else "paz_") + cause
+			var who: String = "jogador_parado_" if a.owner_id == player_country else ""
+			var key: String = who + ("guerra_" if not wars_of(a.owner_id).is_empty() else "paz_") + cause
 			attrition_why[key] = int(attrition_why.get(key, 0)) + mini(loss, a.regiments)
 		a.regiments = maxi(0, a.regiments - loss)
 		WarRules.clamp_arms(a)

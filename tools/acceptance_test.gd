@@ -34,6 +34,8 @@ func _initialize() -> void:
 		g.load_world()
 	run_all()
 	g.load_world()
+	_extended_strategy_integrity()
+	g.load_world()
 	load("res://tools/war_tests.gd").run(self, g)
 	print("RESULT: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -4274,3 +4276,43 @@ func _boot_dados() -> void:
 	check("mapa: nomes desaparecem com fade antes de serem cortados na borda", mv.contains("func edge_fade") and mv.contains("edge_fade(rect)"))
 	var mn: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	check("boot: o BootCheck roda antes de montar o mapa e mostra progresso", mn.contains("BootCheck.run(Game)") and mn.contains("Verificando arquivos e dados"))
+
+
+
+## Regressões adicionais: validação das filas de construção e propostas diplomáticas.
+func _extended_strategy_integrity() -> void:
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var before: int = g.state_hash()
+	var bad_work: Dictionary = snap.duplicate(true)
+	bad_work["works"][0].append([g.provinces.size() + 10, 0, 1, 0, 20, 100])
+	check("save: rejeita obra com província fora do mapa", not g.load_state(bad_work))
+	check("save: obra inválida não altera a campanha ativa", g.state_hash() == before)
+	var bad_material: Dictionary = snap.duplicate(true)
+	bad_material["mat"][0][0] = -1
+	check("save: rejeita estoque de materiais negativo", not g.load_state(bad_material))
+	var bad_offer: Dictionary = snap.duplicate(true)
+	bad_offer["peace_offers"].append({"from": 0, "to": 0, "winner": 0, "term": "annex", "tick": 0})
+	check("save: rejeita proposta de paz com países iguais", not g.load_state(bad_offer))
+	check("save: snapshot válido continua carregando", g.load_state(snap) and g.state_hash() == before)
+
+	var c: Country = g.countries[g.player_country]
+	var saved_works: Array = c.works.duplicate(true)
+	c.works = [[g.provinces.size() + 5, 0, 1, 0, 20, 100]]
+	g._works_step(c)
+	check("construção: fila corrompida é descartada sem acessar província inválida", c.works.is_empty())
+	c.works = saved_works
+
+	var mine := Province.new()
+	mine.resource_type = "gold"
+	mine.population = 100000
+	var grain := Province.new()
+	grain.resource_type = "grain"
+	grain.population = 100000
+	check("IA construção: mina prioriza província aurífera", AiEconomy.site_score(mine, "mine", false, false) > AiEconomy.site_score(grain, "mine", false, false))
+	check("IA construção: fazenda prioriza província agrícola", AiEconomy.site_score(grain, "farm", false, false) > AiEconomy.site_score(mine, "farm", false, false))
+	var commitments: Array = [
+		[0, 0, 1, 25, 100, 400],
+		[0, 0, 1, 0, 100, 900, 1]
+	]
+	check("IA construção: reserva custo restante das obras públicas", AiEconomy.available_construction_budget(2000, 400, commitments) == 1300)
+	check("IA construção: obras privadas não consomem orçamento público", AiEconomy.available_construction_budget(2000, 400, [commitments[1]]) == 1600)

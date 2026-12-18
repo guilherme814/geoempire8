@@ -7082,11 +7082,30 @@ func _validate_snapshot(d: Dictionary) -> bool:
 			Events.trace.emit("load", "Snapshot inválido: capital fora do mapa para o país %d" % i)
 			return false
 	for army in d.get("armies", []):
-		if typeof(army) != TYPE_DICTIONARY:
+		if typeof(army) != TYPE_DICTIONARY or typeof(army.get("path", [])) != TYPE_ARRAY:
 			Events.trace.emit("load", "Snapshot inválido: registro de exército malformado")
 			return false
-		if int(army.get("id", -1)) < 0 or int(army.get("owner", -1)) < 0 or int(army.get("owner", -1)) >= nc or int(army.get("prov", -1)) < 0 or int(army.get("prov", -1)) >= np:
+		if int(army.get("id", -1)) < 0 or int(army.get("owner", -1)) < 0 or int(army.get("owner", -1)) >= nc or int(army.get("prov", -1)) < 0 or int(army.get("prov", -1)) >= np or int(army.get("regs", -1)) < 0:
 			Events.trace.emit("load", "Snapshot inválido: referência de exército fora do limite")
+			return false
+		for hop in army.get("path", []):
+			if int(hop) < 0 or int(hop) >= np:
+				Events.trace.emit("load", "Snapshot inválido: rota militar fora do mapa")
+				return false
+	for fleet in d.get("fleets", []):
+		if typeof(fleet) != TYPE_DICTIONARY or typeof(fleet.get("path", [])) != TYPE_ARRAY:
+			Events.trace.emit("load", "Snapshot inválido: registro de frota malformado")
+			return false
+		if int(fleet.get("id", -1)) < 0 or int(fleet.get("owner", -1)) < 0 or int(fleet.get("owner", -1)) >= nc or not is_sea_cell(int(fleet.get("cell", -1))):
+			Events.trace.emit("load", "Snapshot inválido: posição de frota fora do mapa marítimo")
+			return false
+		for hop in fleet.get("path", []):
+			if not is_sea_cell(int(hop)):
+				Events.trace.emit("load", "Snapshot inválido: rota naval fora do mapa marítimo")
+				return false
+	for training in d.get("training", []):
+		if typeof(training) != TYPE_DICTIONARY or int(training.get("province", -1)) < 0 or int(training.get("province", -1)) >= np or int(training.get("owner", -1)) < 0 or int(training.get("owner", -1)) >= nc:
+			Events.trace.emit("load", "Snapshot inválido: fila de treinamento contém referência inválida")
 			return false
 	for war in d.get("wars", []):
 		if typeof(war) != TYPE_DICTIONARY or int(war.get("a", -1)) < 0 or int(war.get("a", -1)) >= nc or int(war.get("b", -1)) < 0 or int(war.get("b", -1)) >= nc or int(war.get("a", -1)) == int(war.get("b", -1)):

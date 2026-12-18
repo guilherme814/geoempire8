@@ -7077,7 +7077,7 @@ func _validate_snapshot(d: Dictionary) -> bool:
 		if typeof(army) != TYPE_DICTIONARY:
 			Events.trace.emit("load", "Snapshot inválido: registro de exército malformado")
 			return false
-		if int(army.get("id", -1)) < 0 or int(army.get("owner", -1)) < 0 or int(army.get("owner", -1)) >= nc or int(army.get("province", -1)) < 0 or int(army.get("province", -1)) >= np:
+		if int(army.get("id", -1)) < 0 or int(army.get("owner", -1)) < 0 or int(army.get("owner", -1)) >= nc or int(army.get("prov", -1)) < 0 or int(army.get("prov", -1)) >= np:
 			Events.trace.emit("load", "Snapshot inválido: referência de exército fora do limite")
 			return false
 	for war in d.get("wars", []):
@@ -7523,8 +7523,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 			DirAccess.rename_absolute(backup_abs, final_abs)
 		Events.trace.emit("save", "FALHA ao promover save temporário (erro %d)" % promote_err)
 		return false
-	if had_previous and FileAccess.file_exists(backup):
-		DirAccess.remove_absolute(backup_abs)
+	# Mantém a geração anterior como recuperação caso o novo arquivo seja danificado.
 	Events.trace.emit("save", "Gravado %s: %d KB em %.0f ms" % [path, text.length() / 1024, float(Time.get_ticks_usec() - t0) / 1000.0])
 	return true
 

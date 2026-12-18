@@ -215,6 +215,10 @@ func run_all() -> void:
 	check("IA diplomática reconhece serviço elevado da dívida", AiDiplomacy.fiscal_pressure(120000, 30, 1000, 0) >= 15)
 	check("IA diplomática reconhece inflação de guerra", AiDiplomacy.fiscal_pressure(1000, 5, 10000, 90) >= 10)
 	check("pressão fiscal da IA tem limite", AiDiplomacy.fiscal_pressure(999999999, 100, 1, 999) <= 25)
+	check("IA militar mantém doutrina saudável sem penalidade", AiWar.constrain_doctrine(AiWar.doctrine("strategic"), 1000, 100, 80, 0, 70)["offense"] == AiWar.doctrine("strategic")["offense"])
+	var stressed_doctrine: Dictionary = AiWar.constrain_doctrine(AiWar.doctrine("strategic"), -100, 100, 160, 5000, 20)
+	check("IA militar reduz ofensividade sob crise fiscal", int(stressed_doctrine["offense"]) > int(AiWar.doctrine("strategic")["offense"]))
+	check("IA militar preserva tropas sob crise interna", int(stressed_doctrine["retreat"]) < int(AiWar.doctrine("strategic")["retreat"]))
 
 	# --- salvar / carregar -----------------------------------------------
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))

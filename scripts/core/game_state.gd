@@ -7534,7 +7534,8 @@ func save_game(path: String = SAVE_PATH) -> bool:
 	var backup := path + ".bak"
 	var backup_abs := ProjectSettings.globalize_path(backup)
 	var had_previous := FileAccess.file_exists(path)
-	if FileAccess.file_exists(backup):
+	# Se o arquivo principal sumiu após uma interrupção, não descarte o backup recuperável.
+	if had_previous and FileAccess.file_exists(backup):
 		DirAccess.remove_absolute(backup_abs)
 	if had_previous:
 		var backup_err := DirAccess.rename_absolute(final_abs, backup_abs)

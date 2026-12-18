@@ -7532,7 +7532,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 func latest_save_path() -> String:
 	var best := ""
 	var best_t := -1
-	for p in [SAVE_PATH, AUTOSAVE_PATH, AUTOSAVE_PREV]:
+	for p in [SAVE_PATH, SAVE_PATH + ".bak", AUTOSAVE_PATH, AUTOSAVE_PATH + ".bak", AUTOSAVE_PREV]:
 		if FileAccess.file_exists(p):
 			var mt: int = int(FileAccess.get_modified_time(p))
 			if mt > best_t:
@@ -7616,19 +7616,23 @@ func _autosave_done(ok: bool, kb: int) -> void:
 func load_game(path: String = SAVE_PATH) -> bool:
 	wait_autosave()
 	var t0 := Time.get_ticks_usec()
-	if not FileAccess.file_exists(path):
-		Events.trace.emit("load", "Save inexistente: %s" % path)
-		return false
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		Events.trace.emit("load", "FALHA ao abrir %s (erro %d)" % [path, FileAccess.get_open_error()])
-		return false
-	var raw := file.get_as_text()
-	var data: Variant = JSON.parse_string(raw)
-	if typeof(data) != TYPE_DICTIONARY:
-		Events.trace.emit("load", "FALHA: save corrompido ou não é JSON (%d KB)" % [raw.length() / 1024])
-		return false
-	var dict: Dictionary = data
-	var ok := load_state(dict)
-	Events.trace.emit("load", "%s: %d KB em %.0f ms" % ["Carregado" if ok else "FALHA em load_state", raw.length() / 1024, float(Time.get_ticks_usec() - t0) / 1000.0])
-	return ok
+	# Tenta a geração atual e, se estiver ausente/corrompida/incompatível, a última
+	# geração íntegra preservada pelo save atômico.
+	for candidate in [path, path + ".bak"]:
+		if not FileAccess.file_exists(candidate):
+			continue
+		var file := FileAccess.open(candidate, FileAccess.READ)
+		if file == null:
+			Events.trace.emit("load", "FALHA ao abrir %s (erro %d)" % [candidate, FileAccess.get_open_error()])
+			continue
+		var raw := file.get_as_text()
+		file.close()
+		var data: Variant = JSON.parse_string(raw)
+		if typeof(data) != TYPE_DICTIONARY:
+			Events.trace.emit("load", "Save inválido: %s (%d KB)" % [candidate, raw.length() / 1024])
+			continue
+		if load_state(data):
+			Events.trace.emit("load", "Carregado %s: %d KB em %.0f ms" % [candidate, raw.length() / 1024, float(Time.get_ticks_usec() - t0) / 1000.0])
+			return true
+	Events.trace.emit("load", "Nenhuma geração válida encontrada para %s" % path)
+	return false

@@ -6569,7 +6569,9 @@ func state_hash() -> int:
 		h = _mix(h, c.treasury)
 		h = _mix(h, c.tax_pct)
 		h = _mix(h, c.mob)
-	for id in armies.keys():
+	var army_ids: Array = armies.keys()
+	army_ids.sort()
+	for id in army_ids:
 		var a: Army = armies[id]
 		h = _mix(h, a.id)
 		h = _mix(h, a.supply)
@@ -6582,6 +6584,8 @@ func state_hash() -> int:
 		h = _mix(h, a.regiments)
 		h = _mix(h, a.move_left)
 		h = _mix(h, a.path.size())
+		for step_province in a.path:
+			h = _mix(h, int(step_province))
 	h = _mix(h, next_fleet_id)
 	var fids: Array = fleets.keys()
 	fids.sort()
@@ -6592,6 +6596,8 @@ func state_hash() -> int:
 		h = _mix(h, fl.ships)
 		h = _mix(h, fl.cell)
 		h = _mix(h, fl.path.size())
+		for step_cell in fl.path:
+			h = _mix(h, int(step_cell))
 	for w in wars:
 		h = _mix(h, int(w["a"]) * 1000 + int(w["b"]))
 		h = _mix(h, int(w["days"]))
@@ -6889,7 +6895,9 @@ func serialize_state() -> Dictionary:
 		taxes.append(c.tax_pct)
 		capitals.append(c.capital)
 	var army_list: Array = []
-	for id in armies.keys():
+	var army_ids: Array = armies.keys()
+	army_ids.sort()
+	for id in army_ids:
 		var a: Army = armies[id]
 		army_list.append(a.to_dict())
 	return {

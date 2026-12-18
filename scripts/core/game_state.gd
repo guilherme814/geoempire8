@@ -2794,6 +2794,8 @@ func material_report(c: Country, pid: int, kind: String, level: int) -> Array:
 
 ## Ouro já pago por uma obra da fila (proporcional ao progresso, igual ao cobrado em _works_step).
 func work_paid(w: Array) -> int:
+	if not _valid_work_row(w):
+		return 0
 	var total: int = maxi(1, int(w[4]))
 	return int(w[5]) * int(w[3]) / total
 
@@ -2809,10 +2811,14 @@ func work_refund(w: Array) -> int:
 func work_eta_months(c: Country, index: int) -> int:
 	if index < 0 or index >= c.works.size():
 		return 0
+	if not _valid_work_row(c.works[index]):
+		return -1
 	var cap0: int = work_capacity(c)
 	var left: Array = []     # [índice original, feito, total]
 	for i in c.works.size():
 		var w: Array = c.works[i]
+		if not _valid_work_row(w):
+			continue
 		var kind: String = work_kind(int(w[1]))
 		var p := provinces[int(w[0])]
 		if kind == "" or p.owner_id != c.id or p.building_level(kind) >= int(w[2]):
@@ -2847,6 +2853,27 @@ func work_kind(i: int) -> String:
 	return str(ks[i]) if i >= 0 and i < ks.size() else ""
 
 
+## Valida o formato canônico de uma obra antes de indexar seus campos ou o mapa.
+func _valid_work_row(w: Variant) -> bool:
+	if typeof(w) != TYPE_ARRAY or w.size() < 6 or w.size() > 7:
+		return false
+	var pid: int = int(w[0])
+	var kind_index: int = int(w[1])
+	var level: int = int(w[2])
+	var done: int = int(w[3])
+	var total: int = int(w[4])
+	var cost: int = int(w[5])
+	if pid < 0 or pid >= provinces.size():
+		return false
+	if kind_index < 0 or kind_index >= Province.BUILDINGS.size():
+		return false
+	if level < 1 or level > Province.MAX_BUILDING or done < 0 or total <= 0 or done > total or cost < 0:
+		return false
+	if w.size() == 7 and int(w[6]) != 0 and int(w[6]) != 1:
+		return false
+	return true
+
+
 func work_capacity(c: Country) -> int:
 	return WORK_BASE + c.province_ids.size() * WORK_PER_PROV + WORK_PER_SITE * bld_total(c, "worksite")
 
@@ -2860,6 +2887,8 @@ func work_index(c: Country, pid: int, kind: String) -> int:
 	var ki: int = Province.BUILDINGS.keys().find(kind)
 	for i in c.works.size():
 		var w: Array = c.works[i]
+		if not _valid_work_row(w):
+			continue
 		if int(w[0]) == pid and int(w[1]) == ki:
 			return i
 	return -1
@@ -2875,6 +2904,8 @@ func enqueue_work(c: Country, pid: int, kind: String) -> void:
 func work_demand(c: Country) -> int:
 	var n := 0
 	for w in c.works:
+		if not _valid_work_row(w):
+			continue
 		n += mini(maxi(4, int(w[4]) / WORK_MIN_MONTHS), int(w[4]) - int(w[3]))
 	return n
 
@@ -2886,6 +2917,9 @@ func _works_step(c: Country) -> void:
 	var cap: int = work_capacity(c)
 	var keep: Array = []
 	for w in c.works:
+		if not _valid_work_row(w):
+			push_warning("GeoEmpire: obra inválida removida da fila do país %d." % c.id)
+			continue
 		var pid: int = int(w[0])
 		var kind: String = work_kind(int(w[1]))
 		var p := provinces[pid]
@@ -3322,20 +3356,18 @@ func _advance_ai() -> void:
 
 
 const AI_BUILD_ORDER := ["farm", "mine", "logging", "school", "market", "worksite", "hospital", "dock", "textile", "carpentry", "university",
-	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "warehouse", "housing", "city_hall", "station", "chemical"]
+	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "warehouse", "housing", "city_hall", "station", "chemical",
+	"workshop", "smithy", "steel", "arsenal", "barracks", "shipyard"]
 const AI_INVEST_RESERVE_MONTHS := 8
-const AI_MAX_METHOD := 1          # a IA só chega à Manufatura (a Mecanizada fica de vantagem do jogador)
+const AI_MAX_METHOD := 2          # IA e jogador usam todos os métodos liberados pela tecnologia
 
 
-## Investimento da IA: com folga de caixa (acima de ~8 meses de despesa) constrói edifícios
-## produtivos e de governo, espalhando por nível (primeiro nível 0, depois 1...). Sem isso os
-## tesouros das potências cresciam sem uso e ninguém criava empregos. Determinístico:
-## percorre províncias e tipos em ordem fixa, sem rng.
+## Investimento da IA: reserva fiscal, orçamento comprometido e escolha regional de canteiros.
+## Toda decisão é determinística: ordenação por adequação e desempate por ID da província.
 @warning_ignore("integer_division")
 func _ai_invest(c: Country) -> void:
 	var at_war: bool = not wars_of(c.id).is_empty()
 	var reserve: int = AiEconomy.investment_reserve(int(c.last_income), int(c.last_expense), int(c.debt), int(c.interest), int(c.inflation), int(c.stability), at_war, AI_INVEST_RESERVE_MONTHS)
-	# Pesquisa só recebe verba quando há folga real e o país não está em guerra.
 	if not at_war and c.treasury > reserve * 2:
 		c.research_pct = 15 if c.treasury > reserve * 6 else 10
 	else:
@@ -3344,27 +3376,39 @@ func _ai_invest(c: Country) -> void:
 	if spare < 150:
 		return
 	_ai_modernize(c, spare)
-	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)   # potências ricas investem mais por ciclo
+	var available: int = AiEconomy.available_construction_budget(c.treasury, reserve, c.works)
+	if available < 150:
+		return
+	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)
 	var order: Array = AiEconomy.build_order(AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war, c.tag)
 	var max_depot: int = 2 if at_war else 1
 	for level in 3:
 		for kind in order:
-			for pid in c.province_ids:
-				if budget <= 0:
-					return
-				var p := provinces[int(pid)]
-				if p.building_level(kind) != level or not can_build(int(pid), c.id, kind):
+			var candidates: Array = []
+			for raw_pid in c.province_ids:
+				var pid: int = int(raw_pid)
+				var p: Province = provinces[pid]
+				if p.building_level(str(kind)) != level or not can_build(pid, c.id, str(kind)):
 					continue
-				if kind == "depot" and (level >= max_depot or not _is_border(p)):
-					continue   # depósitos só na fronteira (até 2 níveis em guerra)
-				var cost: int = build_total_cost(p, kind)
-				if c.treasury - cost < reserve:
+				if str(kind) == "depot" and (level >= max_depot or not _is_border(p)):
 					continue
-				if c.works.size() >= WORK_AI_QUEUE + c.province_ids.size() / 6:
+				var score: int = AiEconomy.site_score(p, str(kind), at_war, pid == c.capital)
+				candidates.append({"pid": pid, "score": score})
+			candidates.sort_custom(func(a, b):
+				return int(a["score"]) > int(b["score"]) or (int(a["score"]) == int(b["score"]) and int(a["pid"]) < int(b["pid"])))
+			)
+			for candidate in candidates:
+				if budget <= 0 or c.works.size() >= WORK_AI_QUEUE + c.province_ids.size() / 6:
 					return
-				enqueue_work(c, int(pid), kind)
+				var pid: int = int(candidate["pid"])
+				var p: Province = provinces[pid]
+				var cost: int = build_total_cost(p, str(kind))
+				if cost > available:
+					continue
+				enqueue_work(c, pid, str(kind))
+				available -= cost
 				budget -= 1
-				Events.province_updated.emit(int(pid))
+				Events.province_updated.emit(pid)
 
 
 @warning_ignore("integer_division")
@@ -4026,7 +4070,7 @@ func private_work_count(c: Country) -> int:
 func private_committed(c: Country) -> int:
 	var tot := 0
 	for w in c.works:
-		if is_private_work(w):
+		if is_private_work(w) and _valid_work_row(w):
 			var total: int = maxi(1, int(w[4]))
 			tot += int(w[5]) - int(w[5]) * int(w[3]) / total
 	return tot
@@ -6771,6 +6815,8 @@ func _country_works() -> Array:
 	for c in countries:
 		var rows: Array = []
 		for w in c.works:
+			if not _valid_work_row(w):
+				continue
 			var row: Array = [int(w[0]), int(w[1]), int(w[2]), int(w[3]), int(w[4]), int(w[5])]
 			if is_private_work(w):
 				row.append(1)   # marca de obra financiada pelo capital privado
@@ -7060,6 +7106,45 @@ func _validate_snapshot(d: Dictionary) -> bool:
 	if d.has("market") and typeof(d["market"]) != TYPE_DICTIONARY:
 		Events.trace.emit("load", "Snapshot inválido: mercado malformado")
 		return false
+	if d.has("works"):
+		if typeof(d["works"]) != TYPE_ARRAY or (d["works"] as Array).size() != nc:
+			Events.trace.emit("load", "Snapshot inválido: filas de construção incompatíveis com os países")
+			return false
+		for country_works in d["works"]:
+			if typeof(country_works) != TYPE_ARRAY:
+				Events.trace.emit("load", "Snapshot inválido: fila de construção malformada")
+				return false
+			for work in country_works:
+				if not _valid_work_row(work):
+					Events.trace.emit("load", "Snapshot inválido: obra contém província, tipo ou progresso fora do limite")
+					return false
+	if d.has("mat"):
+		if typeof(d["mat"]) != TYPE_ARRAY or (d["mat"] as Array).size() != nc:
+			Events.trace.emit("load", "Snapshot inválido: estoques de materiais incompatíveis com os países")
+			return false
+		for stock in d["mat"]:
+			if typeof(stock) != TYPE_ARRAY or (stock as Array).size() != BUILD_GOODS.size():
+				Events.trace.emit("load", "Snapshot inválido: estoque de materiais malformado")
+				return false
+			for amount in stock:
+				if int(amount) < 0:
+					Events.trace.emit("load", "Snapshot inválido: estoque de materiais negativo")
+					return false
+	if d.has("peace_offers"):
+		if typeof(d["peace_offers"]) != TYPE_ARRAY:
+			Events.trace.emit("load", "Snapshot inválido: propostas de paz malformadas")
+			return false
+		for offer in d["peace_offers"]:
+			if typeof(offer) != TYPE_DICTIONARY:
+				Events.trace.emit("load", "Snapshot inválido: proposta diplomática malformada")
+				return false
+			var oa: int = int(offer.get("from", -1))
+			var ob: int = int(offer.get("to", -1))
+			var ow: int = int(offer.get("winner", -1))
+			var term: String = str(offer.get("term", ""))
+			if oa < 0 or oa >= nc or ob < 0 or ob >= nc or oa == ob or (ow != oa and ow != ob) or not ["white", "cede", "indemnity", "vassal", "annex"].has(term) or int(offer.get("tick", -1)) < 0:
+				Events.trace.emit("load", "Snapshot inválido: proposta de paz contém referências ou termos inválidos")
+				return false
 	var owners: Array = d["owners"]
 	var pops: Array = d["pops"]
 	var manpower: Array = d["manpower"]

@@ -19,7 +19,7 @@ const PRIORITY := {
 	"opportunist": ["market", "bank", "dock"],
 	"strategic": ["school", "university", "library"],
 }
-const WAR_FIRST := ["depot", "farm", "mine", "logging"]
+const WAR_FIRST := ["depot", "arsenal", "barracks", "farm", "mine", "logging", "shipyard"]
 const TRADE_FIRST := ["market", "dock", "bank"]
 
 
@@ -85,6 +85,67 @@ static func build_order(base: Array, pers: String, at_war: bool, tag: String) ->
 		if not out.has(k):
 			out.append(k)
 	return out
+
+
+## Pontuação determinística de local: favorece especialização produtiva e concentração urbana.
+## Não altera o estado e usa apenas dados já carregados.
+static func site_score(p, kind: String, at_war: bool, is_capital: bool) -> int:
+	var score := 0
+	var pop: int = maxi(0, int(p.population))
+	score += mini(80, pop / 50000)
+	var resource: String = str(p.resource_type)
+	if kind == "farm" or kind == "mine" or kind == "logging":
+		if str(p.primary_extractor()) == kind:
+			score += 180
+		if kind == "mine" and resource == "gold":
+			score += 45
+	elif kind == "workshop":
+		score += int(Province.RESOURCE_PRICE.get(resource, 0)) * 2
+	elif Province.FACTORIES.has(kind):
+		var recipe: Dictionary = Province.FACTORIES[kind]
+		var inputs: Dictionary = recipe.get("inputs", {})
+		if inputs.has(resource):
+			score += 75
+		score += mini(60, pop / 60000)
+	elif kind == "railway":
+		score += int(p.extractor_level()) * 35
+		score += int(Province.RESOURCE_PRICE.get(resource, 0))
+	elif kind in ["school", "university", "hospital", "sanitation", "housing", "library", "lab"]:
+		score += mini(100, pop / 30000)
+	elif kind in ["market", "bank", "city_hall", "telegraph"]:
+		score += mini(70, pop / 45000)
+		if is_capital:
+			score += 45
+	elif kind in ["dock", "shipyard"]:
+		if int(p.port) >= 0:
+			score += 180
+	elif kind in ["barracks", "arsenal", "academy"]:
+		score += 100 if at_war else 25
+		score += mini(50, pop / 70000)
+	elif kind == "depot":
+		score += 100 if at_war else 10
+	elif kind == "worksite":
+		score += 35
+	elif kind == "warehouse":
+		score += 25
+	return score
+
+
+## Caixa livre após reservar o custo ainda não pago das obras públicas.
+## Obras privadas usam capital privado e não comprometem o tesouro nacional.
+@warning_ignore("integer_division")
+static func available_construction_budget(treasury: int, reserve: int, works: Array) -> int:
+	var available: int = maxi(0, treasury - reserve)
+	for w in works:
+		if not (w is Array) or w.size() < 6 or w.size() > 7:
+			continue
+		if w.size() > 6 and int(w[6]) == 1:
+			continue
+		var total: int = maxi(1, int(w[4]))
+		var done: int = clampi(int(w[3]), 0, total)
+		var cost: int = maxi(0, int(w[5]))
+		available -= maxi(0, cost - cost * done / total)
+	return maxi(0, available)
 
 
 ## Revisão mensal: ajusta a alíquota do país (IA).

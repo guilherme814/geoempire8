@@ -35,6 +35,7 @@ func _initialize() -> void:
 	run_all()
 	g.load_world()
 	_extended_strategy_integrity()
+	_ai_theater_safety()
 	g.load_world()
 	load("res://tools/war_tests.gd").run(self, g)
 	print("RESULT: %d checks, %d failed" % [checks, fails])
@@ -4318,3 +4319,25 @@ func _extended_strategy_integrity() -> void:
 	]
 	check("IA construção: reserva custo restante das obras públicas", AiEconomy.available_construction_budget(2000, 400, commitments) == 1300)
 	check("IA construção: obras privadas não consomem orçamento público", AiEconomy.available_construction_budget(2000, 400, [commitments[1]]) == 1600)
+
+
+
+## IA militar: teatros sem alvo válido não podem indexar a província -1 nem receber tropas.
+func _ai_theater_safety() -> void:
+	g.load_world()
+	var c: Country = g.countries[g.player_country]
+	var pid: int = int(c.province_ids[0])
+	var a := Army.new()
+	a.id = 987321
+	a.owner_id = c.id
+	a.province_id = pid
+	a.regiments = 4
+	g.armies[a.id] = a
+	var invalid_theater: Array = [{
+		"enemy": -1, "hold": -1, "objective": -1, "assigned": 0, "needed_def": 4,
+		"priority": 10, "armies": [], "supply": 100, "needed_off": 4, "threat": 0,
+		"capital_exposed": false
+	}]
+	AiTheater._assign(g, c, invalid_theater, AiWar.doctrine("strategic"))
+	check("IA militar: teatro sem alvo válido não recebe exército", (invalid_theater[0]["armies"] as Array).is_empty())
+	g.armies.erase(a.id)

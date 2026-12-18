@@ -218,6 +218,22 @@ func run_all() -> void:
 	check("save_game grava", g.save_game(path))
 	check("load_game le", g.load_game(path))
 	check("arquivo salvo preserva o hash", g.state_hash() == before)
+	# Snapshot inválido deve ser rejeitado antes de qualquer mutação da campanha.
+	var invalid_snapshot: Dictionary = blob.duplicate(true)
+	invalid_snapshot["owners"] = []
+	check("save incompatível rejeitado sem mutar estado", not g.load_state(invalid_snapshot) and g.state_hash() == before)
+	invalid_snapshot = blob.duplicate(true)
+	var invalid_owners: Array = invalid_snapshot["owners"].duplicate()
+	invalid_owners[0] = g.countries.size() + 10
+	invalid_snapshot["owners"] = invalid_owners
+	check("save com proprietário fora do mapa rejeitado", not g.load_state(invalid_snapshot) and g.state_hash() == before)
+	# Segunda gravação preserva uma geração anterior; arquivo atual corrompido deve recuperar backup.
+	check("segunda gravação mantém backup anterior", g.save_game(path) and FileAccess.file_exists(path + ".bak"))
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	if broken != null:
+		broken.store_string("{save-corrompido")
+		broken.close()
+	check("recuperação automática do backup", g.load_game(path) and g.state_hash() == before)
 
 	# --- pesquisa tecnológica ---------------------------------------------
 	var rc = g.countries[g.player_country]

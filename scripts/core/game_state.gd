@@ -7025,7 +7025,71 @@ func _province_cores() -> Array:
 	return out
 
 
+## Valida o snapshot inteiro antes de tocar no estado ativo. Um save inválido nunca pode
+## deixar a campanha parcialmente carregada.
+func _validate_snapshot(d: Dictionary) -> bool:
+	var np := provinces.size()
+	var nc := countries.size()
+	var required_province := ["owners", "pops", "manpower", "workshops", "barracks"]
+	var required_country := ["treasury", "taxes", "capitals"]
+	for key in required_province:
+		if typeof(d.get(key, null)) != TYPE_ARRAY or (d[key] as Array).size() != np:
+			Events.trace.emit("load", "Snapshot inválido: array '%s' incompatível com o mapa" % key)
+			return false
+	for key in required_country:
+		if typeof(d.get(key, null)) != TYPE_ARRAY or (d[key] as Array).size() != nc:
+			Events.trace.emit("load", "Snapshot inválido: array '%s' incompatível com os países" % key)
+			return false
+	var version := int(d.get("version", 1))
+	if version < 1 or version > 2:
+		Events.trace.emit("load", "Versão de save não suportada: %d" % version)
+		return false
+	for key in ["cores", "factory", "factory_lvl", "factory_method", "res_method", "bld", "armies", "training", "fleets", "wars", "sieges", "occupation", "events", "fired", "net_humans"]:
+		if d.has(key) and typeof(d[key]) != TYPE_ARRAY:
+			Events.trace.emit("load", "Snapshot inválido: '%s' não é uma lista" % key)
+			return false
+	if d.has("cores") and (d["cores"] as Array).size() != np:
+		Events.trace.emit("load", "Snapshot inválido: quantidade de núcleos incompatível")
+		return false
+	if d.has("market") and typeof(d["market"]) != TYPE_DICTIONARY:
+		Events.trace.emit("load", "Snapshot inválido: mercado malformado")
+		return false
+	var owners: Array = d["owners"]
+	var pops: Array = d["pops"]
+	var manpower: Array = d["manpower"]
+	for i in np:
+		var owner := int(owners[i])
+		if owner < -1 or owner >= nc or int(pops[i]) < 0 or int(manpower[i]) < 0:
+			Events.trace.emit("load", "Snapshot inválido: dados fora do limite na província %d" % i)
+			return false
+	if d.has("cores"):
+		for value in d["cores"]:
+			if int(value) < -1 or int(value) >= nc:
+				Events.trace.emit("load", "Snapshot inválido: proprietário de núcleo fora do limite")
+				return false
+	var capitals: Array = d["capitals"]
+	for i in nc:
+		var cap := int(capitals[i])
+		if cap < -1 or cap >= np:
+			Events.trace.emit("load", "Snapshot inválido: capital fora do mapa para o país %d" % i)
+			return false
+	for army in d.get("armies", []):
+		if typeof(army) != TYPE_DICTIONARY:
+			Events.trace.emit("load", "Snapshot inválido: registro de exército malformado")
+			return false
+		if int(army.get("id", -1)) < 0 or int(army.get("owner", -1)) < 0 or int(army.get("owner", -1)) >= nc or int(army.get("province", -1)) < 0 or int(army.get("province", -1)) >= np:
+			Events.trace.emit("load", "Snapshot inválido: referência de exército fora do limite")
+			return false
+	for war in d.get("wars", []):
+		if typeof(war) != TYPE_DICTIONARY or int(war.get("a", -1)) < 0 or int(war.get("a", -1)) >= nc or int(war.get("b", -1)) < 0 or int(war.get("b", -1)) >= nc or int(war.get("a", -1)) == int(war.get("b", -1)):
+			Events.trace.emit("load", "Snapshot inválido: guerra com países inválidos")
+			return false
+	return true
+
+
 func load_state(d: Dictionary) -> bool:
+	if not _validate_snapshot(d):
+		return false
 	_month_stage = -1
 	_semester_closing = false
 	_month_running = false
@@ -7431,21 +7495,36 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		return false
 	var text := JSON.stringify(serialize_state())
 	file.store_string(text)
-	var werr := file.get_error()
 	file.flush()
+	var werr := file.get_error()
 	file.close()
 	if werr != OK:
 		Events.trace.emit("save", "FALHA ao gravar %s (erro %d)" % [tmp, werr])
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 		return false
-	var rerr := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
-	if rerr != OK:
-		# alguns sistemas não sobrescrevem no rename: remove o antigo e tenta de novo
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-		rerr = DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
-		if rerr != OK:
-			Events.trace.emit("save", "FALHA ao trocar %s (erro %d)" % [path, rerr])
+	# Não apagar o save anterior para contornar rename sem sobrescrita. Primeiro
+	# preserva-o como backup; se a promoção do temporário falhar, restaura o original.
+	var final_abs := ProjectSettings.globalize_path(path)
+	var tmp_abs := ProjectSettings.globalize_path(tmp)
+	var backup := path + ".bak"
+	var backup_abs := ProjectSettings.globalize_path(backup)
+	var had_previous := FileAccess.file_exists(path)
+	if FileAccess.file_exists(backup):
+		DirAccess.remove_absolute(backup_abs)
+	if had_previous:
+		var backup_err := DirAccess.rename_absolute(final_abs, backup_abs)
+		if backup_err != OK:
+			Events.trace.emit("save", "FALHA ao preservar save anterior (erro %d)" % backup_err)
+			DirAccess.remove_absolute(tmp_abs)
 			return false
+	var promote_err := DirAccess.rename_absolute(tmp_abs, final_abs)
+	if promote_err != OK:
+		if had_previous:
+			DirAccess.rename_absolute(backup_abs, final_abs)
+		Events.trace.emit("save", "FALHA ao promover save temporário (erro %d)" % promote_err)
+		return false
+	if had_previous and FileAccess.file_exists(backup):
+		DirAccess.remove_absolute(backup_abs)
 	Events.trace.emit("save", "Gravado %s: %d KB em %.0f ms" % [path, text.length() / 1024, float(Time.get_ticks_usec() - t0) / 1000.0])
 	return true
 

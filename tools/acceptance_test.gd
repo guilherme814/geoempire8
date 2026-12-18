@@ -214,6 +214,19 @@ func run_all() -> void:
 	var before: int = g.state_hash()
 	check("load_state do JSON", g.load_state(blob))
 	check("salvar/carregar preserva o hash", g.state_hash() == before, "%d x %d" % [before, g.state_hash()])
+	# O hash de lockstep precisa refletir o caminho exato, não apenas o tamanho da rota.
+	var hash_army_ids: Array = g.armies.keys()
+	hash_army_ids.sort()
+	if not hash_army_ids.is_empty():
+		var hash_army: Army = g.armies[int(hash_army_ids[0])]
+		var saved_path: Array[int] = hash_army.path.duplicate()
+		if hash_army.path.is_empty():
+			hash_army.path.append((hash_army.province_id + 1) % g.provinces.size())
+		else:
+			hash_army.path[0] = (hash_army.path[0] + 1) % g.provinces.size()
+		var route_hash: int = g.state_hash()
+		hash_army.path = saved_path
+		check("hash militar inclui destinos da rota", route_hash != before)
 	var path := "user://acc_save.json"
 	check("save_game grava", g.save_game(path))
 	check("load_game le", g.load_game(path))

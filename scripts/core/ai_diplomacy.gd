@@ -149,8 +149,10 @@ static func review(g: Node, ai) -> void:
 		if winner == ai.id and not g.can_peace_term(ai.id, f, term):
 			continue
 		g.peace_offers.append({"from": ai.id, "to": f, "winner": winner, "term": term, "tick": int(g.tick)})
-		Events.notice.emit("%s propõe a paz: veja a proposta." % ai.name)
-		Events.war_changed.emit()
+		var ev := _events(g)
+		if ev != null:
+			ev.notice.emit("%s propõe a paz: veja a proposta." % ai.name)
+			ev.war_changed.emit()
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +188,9 @@ static func _join(g: Node, o: int, enemy: int, other_side: int, why: String) -> 
 	g.wars.append(g._new_war(o, enemy))
 	g.relations[g._pair(o, enemy)] = mini(g.opinion(o, enemy), -60)
 	if g.is_human(enemy) or g.is_human(other_side):
-		Events.notice.emit("%s entra na guerra %s." % [g.countries[o].name, why])
+		var ev := _events(g)
+		if ev != null:
+			ev.notice.emit("%s entra na guerra %s." % [g.countries[o].name, why])
 
 
 ## Aliados do atacante e coalizões contra um agressor. Determinístico: países em ordem de id.
@@ -215,3 +219,10 @@ static func rally(g: Node, attacker: int, target: int) -> void:
 			if coalition_joins(pers, bal, g.opinion(o.id, target), g.opinion(o.id, attacker), ratio, ready):
 				_join(g, o.id, attacker, target, "para conter %s" % g.countries[attacker].name)
 				on_def += 1
+
+
+## Acesso opcional ao autoload para manter os testes headless (--script) compiláveis.
+static func _events(g: Node) -> Node:
+	if g == null or g.get_parent() == null:
+		return null
+	return g.get_parent().get_node_or_null("Events")

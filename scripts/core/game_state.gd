@@ -3333,20 +3333,18 @@ const AI_MAX_METHOD := 1          # a IA só chega à Manufatura (a Mecanizada f
 ## percorre províncias e tipos em ordem fixa, sem rng.
 @warning_ignore("integer_division")
 func _ai_invest(c: Country) -> void:
-	var reserve: int = maxi(400, c.last_expense * AI_INVEST_RESERVE_MONTHS)
-	# pesquisa: só com folga de caixa e fora de guerra
-	if wars_of(c.id).is_empty() and c.treasury > reserve * 2:
+	var at_war: bool = not wars_of(c.id).is_empty()
+	var reserve: int = AiEconomy.investment_reserve(int(c.last_income), int(c.last_expense), int(c.debt), int(c.interest), int(c.inflation), int(c.stability), at_war, AI_INVEST_RESERVE_MONTHS)
+	# Pesquisa só recebe verba quando há folga real e o país não está em guerra.
+	if not at_war and c.treasury > reserve * 2:
 		c.research_pct = 15 if c.treasury > reserve * 6 else 10
 	else:
 		c.research_pct = 0
-	if not wars_of(c.id).is_empty():
-		reserve *= 2
 	var spare: int = c.treasury - reserve
 	if spare < 150:
 		return
 	_ai_modernize(c, spare)
 	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)   # potências ricas investem mais por ciclo
-	var at_war: bool = not wars_of(c.id).is_empty()
 	var order: Array = AiEconomy.build_order(AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war, c.tag)
 	var max_depot: int = 2 if at_war else 1
 	for level in 3:

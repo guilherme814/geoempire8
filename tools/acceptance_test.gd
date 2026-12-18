@@ -261,6 +261,13 @@ func run_all() -> void:
 		broken.store_string("{save-corrompido")
 		broken.close()
 	check("recuperação automática do backup", g.load_game(path) and g.state_hash() == before)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	check("gravação sem principal preserva backup recuperável", g.save_game(path) and FileAccess.file_exists(path + ".bak"))
+	broken = FileAccess.open(path, FileAccess.WRITE)
+	if broken != null:
+		broken.store_string("{save-corrompido-de-novo")
+		broken.close()
+	check("backup sobrevive à ausência do save principal", g.load_game(path) and g.state_hash() == before)
 
 	# --- pesquisa tecnológica ---------------------------------------------
 	var rc = g.countries[g.player_country]

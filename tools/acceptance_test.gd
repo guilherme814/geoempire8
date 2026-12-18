@@ -209,6 +209,13 @@ func run_all() -> void:
 	var h2: int = g.state_hash()
 	check("determinismo (mesmo estado -> mesmo hash)", h1 == h2, "%d x %d" % [h1, h2])
 
+	# A pressão fiscal da IA deve aumentar com serviço da dívida e inflação,
+	# sem penalizar países sem dívida.
+	check("IA diplomática ignora dívida inexistente", AiDiplomacy.fiscal_pressure(0, 10, 1000, 100) == 0)
+	check("IA diplomática reconhece serviço elevado da dívida", AiDiplomacy.fiscal_pressure(120000, 30, 1000, 0) >= 15)
+	check("IA diplomática reconhece inflação de guerra", AiDiplomacy.fiscal_pressure(1000, 5, 10000, 90) >= 10)
+	check("pressão fiscal da IA tem limite", AiDiplomacy.fiscal_pressure(999999999, 100, 1, 999) <= 25)
+
 	# --- salvar / carregar -----------------------------------------------
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	var before: int = g.state_hash()

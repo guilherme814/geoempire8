@@ -51,6 +51,24 @@ static func tax_step(tax: int, net: int, treasury: int, expense: int, stability:
 	return clampi(want, TAX_MIN, TAX_MAX)
 
 
+## Reserva prudencial antes de investir: aumenta o caixa protegido durante guerra,
+## déficit, serviço da dívida, inflação alta e instabilidade. Cálculo inteiro/determinístico.
+@warning_ignore("integer_division")
+static func investment_reserve(income: int, expense: int, debt: int, interest_pct: int, inflation: int, stability: int, at_war: bool, base_months: int = 8) -> int:
+	var monthly_expense: int = maxi(1, expense)
+	var months: int = maxi(4, base_months) + (4 if at_war else 0)
+	if stability < 35:
+		months += 2
+	if inflation >= 50:
+		months += 2
+	var reserve: int = maxi(400, monthly_expense * months)
+	var deficit: int = maxi(0, expense - income)
+	reserve += deficit * 2
+	var debt_service: int = maxi(0, debt) * clampi(interest_pct, 0, 100) / 1200
+	reserve += debt_service * 6
+	return reserve
+
+
 ## Ordem de construção: kinds preferidos primeiro (só os que já estão na ordem base).
 static func build_order(base: Array, pers: String, at_war: bool, tag: String) -> Array:
 	var front: Array = []

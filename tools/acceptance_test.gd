@@ -1239,6 +1239,8 @@ func _diplomacy_moves() -> void:
 	var inf0: int = g.countries[me].infamy
 	g._start_war(me, other)
 	check("guerra com casus belli nao gera infamia", g.countries[me].infamy == inf0 and not g.cb.has(me * 1000 + other))
+	check("diplomacia IA: paz rejeita província fora do mapa", not AiDiplomacy.accepts(g, other, me, "cede", [g.provinces.size() + 1]))
+	check("diplomacia IA: paz rejeita país que não está em guerra", not AiDiplomacy.accepts(g, other, me, "white"))
 	g._end_war(me, other)
 	g.truces.erase(g._pair(me, other))
 	# tratados

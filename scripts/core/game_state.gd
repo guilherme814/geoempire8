@@ -2816,7 +2816,7 @@ func work_eta_months(c: Country, index: int) -> int:
 	var cap0: int = work_capacity(c)
 	var left: Array = []     # [índice original, feito, total]
 	for i in c.works.size():
-		var w: Array = c.works[i]
+		var w: Variant = c.works[i]
 		if not _valid_work_row(w):
 			continue
 		var kind: String = work_kind(int(w[1]))
@@ -2886,7 +2886,7 @@ func work_points(p: Province, kind: String) -> int:
 func work_index(c: Country, pid: int, kind: String) -> int:
 	var ki: int = Province.BUILDINGS.keys().find(kind)
 	for i in c.works.size():
-		var w: Array = c.works[i]
+		var w: Variant = c.works[i]
 		if not _valid_work_row(w):
 			continue
 		if int(w[0]) == pid and int(w[1]) == ki:

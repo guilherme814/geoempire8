@@ -11,10 +11,9 @@ const SEEK_PEACE_W := 35        # cansaço mínimo para a IA buscar a paz
 const NEED_W := {"white": 15, "cede": 40, "indemnity": 30, "vassal": 55, "annex": 70}
 
 
-## Cansaço de guerra de `ai` contra `foe`: quanto maior, mais disposta a ceder/negociar.
-@warning_ignore("integer_division")
-static ## Pressão fiscal de sustentar uma guerra: serviço da dívida e inflação reduzem a
+## Pressão fiscal de sustentar uma guerra: serviço da dívida e inflação reduzem a
 ## tolerância da IA a conflitos longos. Entradas em unidades inteiras e resultado limitado.
+@warning_ignore("integer_division")
 static func fiscal_pressure(debt: int, interest_pct: int, income: int, inflation: int) -> int:
 	if debt <= 0:
 		return 0
@@ -37,7 +36,9 @@ static func fiscal_pressure(debt: int, interest_pct: int, income: int, inflation
 	return mini(25, score)
 
 
-func weariness(g: Node, ai: int, foe: int) -> int:
+## Cansaço de guerra de `ai` contra `foe`: quanto maior, mais disposta a ceder/negociar.
+@warning_ignore("integer_division")
+static func weariness(g: Node, ai: int, foe: int) -> int:
 	var c = g.countries[ai]
 	var s_ai: int = g.war_score(ai, foe)
 	var s_foe: int = g.war_score(foe, ai)

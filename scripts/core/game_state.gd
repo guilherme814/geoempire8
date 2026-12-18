@@ -3394,9 +3394,7 @@ func _ai_invest(c: Country) -> void:
 					continue
 				var score: int = AiEconomy.site_score(p, str(kind), at_war, pid == c.capital)
 				candidates.append({"pid": pid, "score": score})
-			candidates.sort_custom(func(a, b):
-				return int(a["score"]) > int(b["score"]) or (int(a["score"]) == int(b["score"]) and int(a["pid"]) < int(b["pid"])))
-			)
+			candidates.sort_custom(func(a, b): return int(a["score"]) > int(b["score"]) or (int(a["score"]) == int(b["score"]) and int(a["pid"]) < int(b["pid"])))
 			for candidate in candidates:
 				if budget <= 0 or c.works.size() >= WORK_AI_QUEUE + c.province_ids.size() / 6:
 					return

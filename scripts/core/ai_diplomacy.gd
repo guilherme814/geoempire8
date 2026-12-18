@@ -91,11 +91,20 @@ static func willingness(g: Node, ai: int, foe: int) -> String:
 ## A IA (perdedora) aceita os termos que o vencedor `winner` propôs?
 ## Ceder o que já está ocupado é só reconhecer o fato: basta não estar vencendo. O resto pesa.
 static func accepts(g: Node, ai: int, winner: int, term: String, pids: Array = []) -> bool:
+	if ai < 0 or winner < 0 or ai >= g.countries.size() or winner >= g.countries.size() or ai == winner:
+		return false
+	if not g.at_war(ai, winner):
+		return false
 	if term == "cede":
 		var list: Array = pids if not pids.is_empty() else WarRules.cede_auto(g, winner, ai)
 		var held := not list.is_empty()
-		for pid in list:
-			var p: Province = g.provinces[int(pid)]
+		for raw_pid in list:
+			if typeof(raw_pid) != TYPE_INT and typeof(raw_pid) != TYPE_FLOAT:
+				return false
+			var pid: int = int(raw_pid)
+			if pid < 0 or pid >= g.provinces.size():
+				return false
+			var p: Province = g.provinces[pid]
 			if p.ctrl < 0 or not WarRules.friendly(g, p.ctrl, winner):
 				held = false
 		if held and g.war_score(winner, ai) >= g.war_score(ai, winner):
@@ -105,7 +114,11 @@ static func accepts(g: Node, ai: int, winner: int, term: String, pids: Array = [
 
 static func has_offer(g: Node, a: int, b: int) -> bool:
 	for o in g.peace_offers:
-		if (int(o["from"]) == a and int(o["to"]) == b) or (int(o["from"]) == b and int(o["to"]) == a):
+		if typeof(o) != TYPE_DICTIONARY:
+			continue
+		var from_id: int = int(o.get("from", -1))
+		var to_id: int = int(o.get("to", -1))
+		if (from_id == a and to_id == b) or (from_id == b and to_id == a):
 			return true
 	return false
 

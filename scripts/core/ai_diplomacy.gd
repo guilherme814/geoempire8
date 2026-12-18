@@ -13,7 +13,31 @@ const NEED_W := {"white": 15, "cede": 40, "indemnity": 30, "vassal": 55, "annex"
 
 ## Cansaço de guerra de `ai` contra `foe`: quanto maior, mais disposta a ceder/negociar.
 @warning_ignore("integer_division")
-static func weariness(g: Node, ai: int, foe: int) -> int:
+static ## Pressão fiscal de sustentar uma guerra: serviço da dívida e inflação reduzem a
+## tolerância da IA a conflitos longos. Entradas em unidades inteiras e resultado limitado.
+static func fiscal_pressure(debt: int, interest_pct: int, income: int, inflation: int) -> int:
+	if debt <= 0:
+		return 0
+	var score := 0
+	var monthly_service: int = debt * clampi(interest_pct, 0, 100) / 1200
+	if income <= 0:
+		score += 15
+	else:
+		var burden: int = monthly_service * 100 / income
+		if burden >= 30:
+			score += 15
+		elif burden >= 15:
+			score += 8
+		elif burden >= 8:
+			score += 4
+	if inflation >= 80:
+		score += 10
+	elif inflation >= 50:
+		score += 5
+	return mini(25, score)
+
+
+func weariness(g: Node, ai: int, foe: int) -> int:
 	var c = g.countries[ai]
 	var s_ai: int = g.war_score(ai, foe)
 	var s_foe: int = g.war_score(foe, ai)
@@ -29,6 +53,7 @@ static func weariness(g: Node, ai: int, foe: int) -> int:
 	elif ra > rf * 2:
 		w -= 10
 	var net: int = int(c.last_income) - int(c.last_expense)
+	w += fiscal_pressure(int(c.debt), int(c.interest), int(c.last_income), int(c.inflation))
 	if int(c.treasury) < 0:
 		w += 20
 	elif net < 0 and int(c.treasury) < -net * 4:

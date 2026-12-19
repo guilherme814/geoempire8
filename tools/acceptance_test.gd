@@ -456,9 +456,9 @@ func run_all() -> void:
 	ai_budget_test.last_expense = 100
 	EconomicRules.review_budget(ai_budget_test, 2, false)
 	check("IA em crise corta gasto militar em paz e preserva assistencia/admin", Government.level(ai_budget_test.budget_code, 1) == 0 and Government.level(ai_budget_test.budget_code, 3) >= 1 and Government.level(ai_budget_test.budget_code, 2) >= 1)
-	ai_budget_test.budget_code = Government.with_level(ai_budget_test.budget_code, 1, 1)
+	ai_budget_test.budget_code = Government.with_level(ai_budget_test.budget_code, 1, 0)
 	EconomicRules.review_budget(ai_budget_test, 2, true)
-	check("IA nao corta ministerio militar durante guerra", Government.level(ai_budget_test.budget_code, 1) >= 1)
+	check("IA restaura nivel militar minimo durante guerra", Government.level(ai_budget_test.budget_code, 1) >= 1)
 	ai_budget_test.budget_code = ai_budget_old
 	ai_budget_test.poverty = ai_poverty_old
 	ai_budget_test.stability = ai_stability_old

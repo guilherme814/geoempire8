@@ -266,7 +266,7 @@ func _growth_probe(year: int) -> void:
 func _occupation_market_probe() -> void:
 	var chosen: Province = null
 	for p in g.provinces:
-		if p.owner_id >= 0 and p.resource_type != "" and p.units() > 0 and p.production() > 0 and g.countries.size() > 1:
+		if p.owner_id >= 0 and p.ctrl < 0 and p.integ > 50 and p.resource_type != "" and p.units() > 0 and p.production() > 0 and g.countries.size() > 1:
 			chosen = p
 			break
 	if chosen == null:
@@ -285,4 +285,10 @@ func _occupation_market_probe() -> void:
 	chosen.ctrl = previous_ctrl
 	assert(int(after_report["gdp_nominal"]) < int(before_report["gdp_nominal"]), "Ocupação não reduziu o PIB atribuído ao proprietário.")
 	assert(after_supply < before_supply, "Ocupação não retirou a oferta da província do mercado nacional.")
-	print("OCCUPATION-PROBE PASS | provincia %d | PIB %d -> %d | oferta %d -> %d" % [chosen.id, before_report["gdp_nominal"], after_report["gdp_nominal"], before_supply, after_supply])
+	var full_supply: int = int(g.market_tables()[0][owner].get(good, 0))
+	var previous_integration: int = chosen.integ
+	chosen.integ = 50
+	var partial_supply: int = int(g.market_tables()[0][owner].get(good, 0))
+	chosen.integ = previous_integration
+	assert(partial_supply < full_supply, "Integração territorial não reduziu a oferta produtiva nacional.")
+	print("OCCUPATION-PROBE PASS | provincia %d | PIB %d -> %d | oferta ocupada %d -> %d | oferta integrada %d -> %d" % [chosen.id, before_report["gdp_nominal"], after_report["gdp_nominal"], before_supply, after_supply, full_supply, partial_supply])

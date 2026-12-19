@@ -88,14 +88,19 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 
 	for pid in c.province_ids:
 		var p: Province = game.provinces[int(pid)]
-		primary_output += int(p.production())
-		if p.resource_type != "":
-			goods_output[p.resource_type] = int(goods_output.get(p.resource_type, 0)) + int(p.units())
-		if p.side_timber() > 0:
-			goods_output["timber"] = int(goods_output.get("timber", 0)) + int(p.side_timber())
 		primary_count += 1
+		# Território ocupado não gera produção, empregos nem renda para o proprietário.
+		# Mantém a mesma regra fiscal de Game._estimate_monthly_calc.
+		if p.ctrl >= 0:
+			continue
+		var integration_pct: int = 50 + int(p.integ) / 2
+		primary_output += int(p.production()) * integration_pct / 100
+		if p.resource_type != "":
+			goods_output[p.resource_type] = int(goods_output.get(p.resource_type, 0)) + int(p.units()) * integration_pct / 100
+		if p.side_timber() > 0:
+			goods_output["timber"] = int(goods_output.get("timber", 0)) + int(p.side_timber()) * integration_pct / 100
 
-		# E2: vagas = as mesmas que a simulacao usa em Game.unemployment_pct (total_jobs).
+		# E2: vagas disponíveis ao país; províncias ocupadas não entram no mercado de trabalho.
 		estimated_jobs += p.total_jobs()
 
 		if p.factory != "" and p.factory_level > 0:

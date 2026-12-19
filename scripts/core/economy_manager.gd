@@ -133,8 +133,10 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 	var cpi: int = _weighted_price_index(game, country_id, market_tables)
 	var gdp_deflator: int = EconomicRules.gdp_deflator(gdp_nominal, gdp_real)
 	var gdp_per_capita_x100: int = 0
+	var gdp_real_per_capita_x100: int = 0
 	if population > 0:
 		gdp_per_capita_x100 = gdp_nominal * 10000 / population
+		gdp_real_per_capita_x100 = gdp_real * 10000 / population
 
 	# E2: definicao unica em LaborRules (mesma da simulacao em Game.unemployment_pct).
 	var labor_force: int = LaborRules.labor_force(population)
@@ -176,6 +178,7 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 		"gdp_nominal": gdp_nominal,
 		"gdp_real": gdp_real,
 		"gdp_per_capita_x100": gdp_per_capita_x100,
+		"gdp_real_per_capita_x100": gdp_real_per_capita_x100,
 		"price_index": cpi,
 		"gdp_deflator": gdp_deflator,
 		"inflation_pct": 0,

@@ -3346,7 +3346,8 @@ func _ai_invest(c: Country) -> void:
 	var spare: int = c.treasury - reserve
 	if crisis >= 3 or spare < 150:
 		return
-	_ai_modernize(c, spare)
+	if crisis < 2:
+		_ai_modernize(c, spare)
 	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)
 	if crisis >= 2:
 		budget = maxi(0, budget / 2)

@@ -349,7 +349,7 @@ static func court_allies(g: Node, c, tid: int, announce: bool) -> void:
 			g.alliances.append(g._pair(c.id, o.id))
 			if announce:
 				# O motor pode rodar em testes/headless sem o autoload visual de eventos.
-				var event_bus: Node = g.get_node_or_null("/root/Events")
+				var event_bus = g.get_node_or_null("/root/Events")
 				if event_bus != null:
 					event_bus.notice.emit("%s e %s formam uma aliança." % [c.name, o.name])
 			return

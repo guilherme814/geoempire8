@@ -3347,7 +3347,7 @@ func _ai_invest(c: Country) -> void:
 	_ai_modernize(c, spare)
 	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)   # potências ricas investem mais por ciclo
 	var at_war: bool = not wars_of(c.id).is_empty()
-	var order: Array = AiEconomy.build_order(AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war, c.tag)
+	var order: Array = AiEconomy.build_order_for_country(self, c, AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war)
 	var max_depot: int = 2 if at_war else 1
 	for level in 3:
 		for kind in order:

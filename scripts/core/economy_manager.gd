@@ -199,7 +199,6 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 func _weighted_price_index(game: Node, country_id: int, market_tables: Array) -> int:
 	if country_id >= game.local_price.size():
 		return 100
-	var supply: Dictionary = market_tables[0][country_id]
 	var demand: Dictionary = market_tables[1][country_id]
 	var prices: Dictionary = game.local_price[country_id]
 	var weighted_sum := 0

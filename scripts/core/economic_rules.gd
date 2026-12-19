@@ -16,9 +16,9 @@ static func crisis_level(treasury: int, income: int, expense: int, debt: int, in
 		return 3
 	if treasury < 0 and (income <= 0 or debt_service * 2 >= maxi(1, income) or inflation >= 65):
 		return 3
-	if treasury < 0 or runway < 1 or inflation >= 65:
+	if treasury < 0 or runway < 1 or inflation >= 65 or debt_service * 2 >= maxi(1, income):
 		return 2
-	if runway < 4 or (income < expense and debt_service * 4 >= maxi(1, income)) or inflation >= 40:
+	if runway < 4 or debt_service * 4 >= maxi(1, income) or inflation >= 40:
 		return 1
 	return 0
 

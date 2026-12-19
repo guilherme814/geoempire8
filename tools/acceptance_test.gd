@@ -3540,6 +3540,11 @@ func _economy_accounting() -> void:
 	g.trade_exp[me] = {"coal": 300, "tools": 400}
 	var em_node: Node = root.get_node("EconomyManager")
 	var report: Dictionary = em_node.country_report(g, me)
+	var old_grain_price: int = int(g.local_price[me].get("grain", 100))
+	g.local_price[me]["grain"] = 150
+	var output_deflator: int = em_node._weighted_output_price_index(g, me, {"grain": 100})
+	check("economia: deflator do PIB usa preco da producao, nao IPC", output_deflator == 150)
+	g.local_price[me]["grain"] = old_grain_price
 	check("economia: balanca comercial fecha com exportacoes e importacoes",
 		int(report["trade_balance"]) == int(report["exports_value"]) - int(report["imports_value"]))
 	check("economia: exportacoes/importacoes nao nulas no cenario de teste",

@@ -159,8 +159,8 @@ static func market_site_adjustment(p, kind: String, supply: Dictionary, demand: 
 			var input_demand: int = maxi(0, int(demand.get(good, 0)))
 			if input_supply > input_demand:
 				score += 12
-		elif input_demand > 0:
-			score -= 18
+			elif input_demand > 0:
+				score -= 18
 	return clampi(score, -220, 220)
 
 

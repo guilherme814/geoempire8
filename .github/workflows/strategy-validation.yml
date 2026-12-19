@@ -1,0 +1,62 @@
+name: GeoEmpire Strategy Validation
+
+on:
+  push:
+    branches:
+      - feat/grand-strategy-evolution-090
+  pull_request:
+    branches:
+      - mapa-vivo
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: "4.7.2"
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Script and scene smoke test
+        run: |
+          timeout 120 godot --headless --path . --quit-after 60 2>&1 | tee smoke.log
+          if grep -E "Parse Error|Failed to load script|Failed to create an autoload|SCRIPT ERROR" smoke.log; then
+            echo "::error::Godot smoke test failed"
+            exit 1
+          fi
+
+      - name: Acceptance tests
+        run: |
+          timeout 540 godot --headless --path . --script tools/acceptance_test.gd 2>&1 | tee acceptance.log
+          if grep -E "^FAIL|SCRIPT ERROR|Parse Error" acceptance.log || ! grep -q "^RESULT:" acceptance.log; then
+            echo "::error::Acceptance tests failed"
+            exit 1
+          fi
+
+      - name: Economy and monthly simulation audit
+        run: |
+          timeout 540 godot --headless --path . --script tools/economy_audit.gd 2>&1 | tee economy.log
+          if grep -E "SCRIPT ERROR|Parse Error" economy.log; then
+            echo "::error::Economy audit crashed"
+            exit 1
+          fi
+
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geoempire-strategy-validation
+          path: |
+            smoke.log
+            acceptance.log
+            economy.log
+          if-no-files-found: warn

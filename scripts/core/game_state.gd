@@ -2794,6 +2794,8 @@ func material_report(c: Country, pid: int, kind: String, level: int) -> Array:
 
 ## Ouro já pago por uma obra da fila (proporcional ao progresso, igual ao cobrado em _works_step).
 func work_paid(w: Array) -> int:
+	if not _valid_work_row(w):
+		return 0
 	var total: int = maxi(1, int(w[4]))
 	return int(w[5]) * int(w[3]) / total
 
@@ -2809,10 +2811,14 @@ func work_refund(w: Array) -> int:
 func work_eta_months(c: Country, index: int) -> int:
 	if index < 0 or index >= c.works.size():
 		return 0
+	if not _valid_work_row(c.works[index]):
+		return -1
 	var cap0: int = work_capacity(c)
 	var left: Array = []     # [índice original, feito, total]
 	for i in c.works.size():
-		var w: Array = c.works[i]
+		var w: Variant = c.works[i]
+		if not _valid_work_row(w):
+			continue
 		var kind: String = work_kind(int(w[1]))
 		var p := provinces[int(w[0])]
 		if kind == "" or p.owner_id != c.id or p.building_level(kind) >= int(w[2]):
@@ -2847,6 +2853,27 @@ func work_kind(i: int) -> String:
 	return str(ks[i]) if i >= 0 and i < ks.size() else ""
 
 
+## Valida o formato canônico de uma obra antes de indexar seus campos ou o mapa.
+func _valid_work_row(w: Variant) -> bool:
+	if typeof(w) != TYPE_ARRAY or w.size() < 6 or w.size() > 7:
+		return false
+	var pid: int = int(w[0])
+	var kind_index: int = int(w[1])
+	var level: int = int(w[2])
+	var done: int = int(w[3])
+	var total: int = int(w[4])
+	var cost: int = int(w[5])
+	if pid < 0 or pid >= provinces.size():
+		return false
+	if kind_index < 0 or kind_index >= Province.BUILDINGS.size():
+		return false
+	if level < 1 or level > Province.MAX_BUILDING or done < 0 or total <= 0 or done > total or cost < 0:
+		return false
+	if w.size() == 7 and int(w[6]) != 0 and int(w[6]) != 1:
+		return false
+	return true
+
+
 func work_capacity(c: Country) -> int:
 	return WORK_BASE + c.province_ids.size() * WORK_PER_PROV + WORK_PER_SITE * bld_total(c, "worksite")
 
@@ -2859,7 +2886,9 @@ func work_points(p: Province, kind: String) -> int:
 func work_index(c: Country, pid: int, kind: String) -> int:
 	var ki: int = Province.BUILDINGS.keys().find(kind)
 	for i in c.works.size():
-		var w: Array = c.works[i]
+		var w: Variant = c.works[i]
+		if not _valid_work_row(w):
+			continue
 		if int(w[0]) == pid and int(w[1]) == ki:
 			return i
 	return -1
@@ -2875,6 +2904,8 @@ func enqueue_work(c: Country, pid: int, kind: String) -> void:
 func work_demand(c: Country) -> int:
 	var n := 0
 	for w in c.works:
+		if not _valid_work_row(w):
+			continue
 		n += mini(maxi(4, int(w[4]) / WORK_MIN_MONTHS), int(w[4]) - int(w[3]))
 	return n
 
@@ -2886,6 +2917,9 @@ func _works_step(c: Country) -> void:
 	var cap: int = work_capacity(c)
 	var keep: Array = []
 	for w in c.works:
+		if not _valid_work_row(w):
+			push_warning("GeoEmpire: obra inválida removida da fila do país %d." % c.id)
+			continue
 		var pid: int = int(w[0])
 		var kind: String = work_kind(int(w[1]))
 		var p := provinces[pid]
@@ -3322,51 +3356,62 @@ func _advance_ai() -> void:
 
 
 const AI_BUILD_ORDER := ["farm", "mine", "logging", "school", "market", "worksite", "hospital", "dock", "textile", "carpentry", "university",
-	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "warehouse", "housing", "city_hall", "station", "chemical"]
+	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "warehouse", "housing", "city_hall", "station", "chemical",
+	"workshop", "smithy", "steel", "arsenal", "barracks", "shipyard"]
 const AI_INVEST_RESERVE_MONTHS := 8
-const AI_MAX_METHOD := 1          # a IA só chega à Manufatura (a Mecanizada fica de vantagem do jogador)
+const AI_MAX_METHOD := 2          # IA e jogador usam todos os métodos liberados pela tecnologia
 
 
-## Investimento da IA: com folga de caixa (acima de ~8 meses de despesa) constrói edifícios
-## produtivos e de governo, espalhando por nível (primeiro nível 0, depois 1...). Sem isso os
-## tesouros das potências cresciam sem uso e ninguém criava empregos. Determinístico:
-## percorre províncias e tipos em ordem fixa, sem rng.
+## Investimento da IA: reserva fiscal, orçamento comprometido e escolha regional de canteiros.
+## Toda decisão é determinística: ordenação por adequação e desempate por ID da província.
 @warning_ignore("integer_division")
 func _ai_invest(c: Country) -> void:
-	var reserve: int = maxi(400, c.last_expense * AI_INVEST_RESERVE_MONTHS)
-	# pesquisa: só com folga de caixa e fora de guerra
-	if wars_of(c.id).is_empty() and c.treasury > reserve * 2:
+	var at_war: bool = not wars_of(c.id).is_empty()
+	var reserve: int = AiEconomy.investment_reserve(int(c.last_income), int(c.last_expense), int(c.debt), int(c.interest), int(c.inflation), int(c.stability), at_war, AI_INVEST_RESERVE_MONTHS)
+	if not at_war and c.treasury > reserve * 2:
 		c.research_pct = 15 if c.treasury > reserve * 6 else 10
 	else:
 		c.research_pct = 0
-	if not wars_of(c.id).is_empty():
-		reserve *= 2
 	var spare: int = c.treasury - reserve
 	if spare < 150:
 		return
 	_ai_modernize(c, spare)
-	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)   # potências ricas investem mais por ciclo
-	var at_war: bool = not wars_of(c.id).is_empty()
+	var available: int = AiEconomy.available_construction_budget(c.treasury, reserve, c.works)
+	if available < 150:
+		return
+	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)
 	var order: Array = AiEconomy.build_order(AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war, c.tag)
+	# Uma única leitura do mercado por país/ciclo; a pontuação abaixo é pura e determinística.
+	var market: Array = market_tables_cached()
+	var market_supply: Dictionary = market[0][c.id] if c.id >= 0 and c.id < market[0].size() else {}
+	var market_demand: Dictionary = market[1][c.id] if c.id >= 0 and c.id < market[1].size() else {}
 	var max_depot: int = 2 if at_war else 1
 	for level in 3:
 		for kind in order:
-			for pid in c.province_ids:
-				if budget <= 0:
-					return
-				var p := provinces[int(pid)]
-				if p.building_level(kind) != level or not can_build(int(pid), c.id, kind):
+			var candidates: Array = []
+			for raw_pid in c.province_ids:
+				var pid: int = int(raw_pid)
+				var p: Province = provinces[pid]
+				if p.building_level(str(kind)) != level or not can_build(pid, c.id, str(kind)):
 					continue
-				if kind == "depot" and (level >= max_depot or not _is_border(p)):
-					continue   # depósitos só na fronteira (até 2 níveis em guerra)
-				var cost: int = build_total_cost(p, kind)
-				if c.treasury - cost < reserve:
+				if str(kind) == "depot" and (level >= max_depot or not _is_border(p)):
 					continue
-				if c.works.size() >= WORK_AI_QUEUE + c.province_ids.size() / 6:
+				var score: int = AiEconomy.site_score(p, str(kind), at_war, pid == c.capital)
+				score += AiEconomy.market_site_adjustment(p, str(kind), market_supply, market_demand)
+				candidates.append({"pid": pid, "score": score})
+			candidates.sort_custom(func(a, b): return int(a["score"]) > int(b["score"]) or (int(a["score"]) == int(b["score"]) and int(a["pid"]) < int(b["pid"])))
+			for candidate in candidates:
+				if budget <= 0 or c.works.size() >= WORK_AI_QUEUE + c.province_ids.size() / 6:
 					return
-				enqueue_work(c, int(pid), kind)
+				var pid: int = int(candidate["pid"])
+				var p: Province = provinces[pid]
+				var cost: int = build_total_cost(p, str(kind))
+				if cost > available:
+					continue
+				enqueue_work(c, pid, str(kind))
+				available -= cost
 				budget -= 1
-				Events.province_updated.emit(int(pid))
+				Events.province_updated.emit(pid)
 
 
 @warning_ignore("integer_division")
@@ -4028,7 +4073,7 @@ func private_work_count(c: Country) -> int:
 func private_committed(c: Country) -> int:
 	var tot := 0
 	for w in c.works:
-		if is_private_work(w):
+		if is_private_work(w) and _valid_work_row(w):
 			var total: int = maxi(1, int(w[4]))
 			tot += int(w[5]) - int(w[5]) * int(w[3]) / total
 	return tot
@@ -6569,7 +6614,9 @@ func state_hash() -> int:
 		h = _mix(h, c.treasury)
 		h = _mix(h, c.tax_pct)
 		h = _mix(h, c.mob)
-	for id in armies.keys():
+	var army_ids: Array = armies.keys()
+	army_ids.sort()
+	for id in army_ids:
 		var a: Army = armies[id]
 		h = _mix(h, a.id)
 		h = _mix(h, a.supply)
@@ -6582,6 +6629,8 @@ func state_hash() -> int:
 		h = _mix(h, a.regiments)
 		h = _mix(h, a.move_left)
 		h = _mix(h, a.path.size())
+		for step_province in a.path:
+			h = _mix(h, int(step_province))
 	h = _mix(h, next_fleet_id)
 	var fids: Array = fleets.keys()
 	fids.sort()
@@ -6592,6 +6641,8 @@ func state_hash() -> int:
 		h = _mix(h, fl.ships)
 		h = _mix(h, fl.cell)
 		h = _mix(h, fl.path.size())
+		for step_cell in fl.path:
+			h = _mix(h, int(step_cell))
 	for w in wars:
 		h = _mix(h, int(w["a"]) * 1000 + int(w["b"]))
 		h = _mix(h, int(w["days"]))
@@ -6767,6 +6818,8 @@ func _country_works() -> Array:
 	for c in countries:
 		var rows: Array = []
 		for w in c.works:
+			if not _valid_work_row(w):
+				continue
 			var row: Array = [int(w[0]), int(w[1]), int(w[2]), int(w[3]), int(w[4]), int(w[5])]
 			if is_private_work(w):
 				row.append(1)   # marca de obra financiada pelo capital privado
@@ -6889,7 +6942,9 @@ func serialize_state() -> Dictionary:
 		taxes.append(c.tax_pct)
 		capitals.append(c.capital)
 	var army_list: Array = []
-	for id in armies.keys():
+	var army_ids: Array = armies.keys()
+	army_ids.sort()
+	for id in army_ids:
 		var a: Army = armies[id]
 		army_list.append(a.to_dict())
 	return {
@@ -7025,7 +7080,129 @@ func _province_cores() -> Array:
 	return out
 
 
+## Valida o snapshot inteiro antes de tocar no estado ativo. Um save inválido nunca pode
+## deixar a campanha parcialmente carregada.
+func _validate_snapshot(d: Dictionary) -> bool:
+	var np := provinces.size()
+	var nc := countries.size()
+	var required_province := ["owners", "pops", "manpower", "workshops", "barracks"]
+	var required_country := ["treasury", "taxes", "capitals"]
+	for key in required_province:
+		if typeof(d.get(key, null)) != TYPE_ARRAY or (d[key] as Array).size() != np:
+			Events.trace.emit("load", "Snapshot inválido: array '%s' incompatível com o mapa" % key)
+			return false
+	for key in required_country:
+		if typeof(d.get(key, null)) != TYPE_ARRAY or (d[key] as Array).size() != nc:
+			Events.trace.emit("load", "Snapshot inválido: array '%s' incompatível com os países" % key)
+			return false
+	var version := int(d.get("version", 1))
+	if version < 1 or version > 2:
+		Events.trace.emit("load", "Versão de save não suportada: %d" % version)
+		return false
+	for key in ["cores", "factory", "factory_lvl", "factory_method", "res_method", "bld", "armies", "training", "fleets", "wars", "sieges", "occupation", "events", "fired", "net_humans"]:
+		if d.has(key) and typeof(d[key]) != TYPE_ARRAY:
+			Events.trace.emit("load", "Snapshot inválido: '%s' não é uma lista" % key)
+			return false
+	if d.has("cores") and (d["cores"] as Array).size() != np:
+		Events.trace.emit("load", "Snapshot inválido: quantidade de núcleos incompatível")
+		return false
+	if d.has("market") and typeof(d["market"]) != TYPE_DICTIONARY:
+		Events.trace.emit("load", "Snapshot inválido: mercado malformado")
+		return false
+	if d.has("works"):
+		if typeof(d["works"]) != TYPE_ARRAY or (d["works"] as Array).size() != nc:
+			Events.trace.emit("load", "Snapshot inválido: filas de construção incompatíveis com os países")
+			return false
+		for country_works in d["works"]:
+			if typeof(country_works) != TYPE_ARRAY:
+				Events.trace.emit("load", "Snapshot inválido: fila de construção malformada")
+				return false
+			for work in country_works:
+				if not _valid_work_row(work):
+					Events.trace.emit("load", "Snapshot inválido: obra contém província, tipo ou progresso fora do limite")
+					return false
+	if d.has("mat"):
+		if typeof(d["mat"]) != TYPE_ARRAY or (d["mat"] as Array).size() != nc:
+			Events.trace.emit("load", "Snapshot inválido: estoques de materiais incompatíveis com os países")
+			return false
+		for stock in d["mat"]:
+			if typeof(stock) != TYPE_ARRAY or (stock as Array).size() != BUILD_GOODS.size():
+				Events.trace.emit("load", "Snapshot inválido: estoque de materiais malformado")
+				return false
+			for amount in stock:
+				if int(amount) < 0:
+					Events.trace.emit("load", "Snapshot inválido: estoque de materiais negativo")
+					return false
+	if d.has("peace_offers"):
+		if typeof(d["peace_offers"]) != TYPE_ARRAY:
+			Events.trace.emit("load", "Snapshot inválido: propostas de paz malformadas")
+			return false
+		for offer in d["peace_offers"]:
+			if typeof(offer) != TYPE_DICTIONARY:
+				Events.trace.emit("load", "Snapshot inválido: proposta diplomática malformada")
+				return false
+			var oa: int = int(offer.get("from", -1))
+			var ob: int = int(offer.get("to", -1))
+			var ow: int = int(offer.get("winner", -1))
+			var term: String = str(offer.get("term", ""))
+			if oa < 0 or oa >= nc or ob < 0 or ob >= nc or oa == ob or (ow != oa and ow != ob) or not ["white", "cede", "indemnity", "vassal", "annex"].has(term) or int(offer.get("tick", -1)) < 0:
+				Events.trace.emit("load", "Snapshot inválido: proposta de paz contém referências ou termos inválidos")
+				return false
+	var owners: Array = d["owners"]
+	var pops: Array = d["pops"]
+	var manpower: Array = d["manpower"]
+	for i in np:
+		var owner := int(owners[i])
+		if owner < -1 or owner >= nc or int(pops[i]) < 0 or int(manpower[i]) < 0:
+			Events.trace.emit("load", "Snapshot inválido: dados fora do limite na província %d" % i)
+			return false
+	if d.has("cores"):
+		for value in d["cores"]:
+			if int(value) < -1 or int(value) >= nc:
+				Events.trace.emit("load", "Snapshot inválido: proprietário de núcleo fora do limite")
+				return false
+	var capitals: Array = d["capitals"]
+	for i in nc:
+		var cap := int(capitals[i])
+		if cap < -1 or cap >= np:
+			Events.trace.emit("load", "Snapshot inválido: capital fora do mapa para o país %d" % i)
+			return false
+	for army in d.get("armies", []):
+		if typeof(army) != TYPE_DICTIONARY or typeof(army.get("path", [])) != TYPE_ARRAY:
+			Events.trace.emit("load", "Snapshot inválido: registro de exército malformado")
+			return false
+		if int(army.get("id", -1)) < 0 or int(army.get("owner", -1)) < 0 or int(army.get("owner", -1)) >= nc or int(army.get("prov", -1)) < 0 or int(army.get("prov", -1)) >= np or int(army.get("regs", -1)) < 0:
+			Events.trace.emit("load", "Snapshot inválido: referência de exército fora do limite")
+			return false
+		for hop in army.get("path", []):
+			if int(hop) < 0 or int(hop) >= np:
+				Events.trace.emit("load", "Snapshot inválido: rota militar fora do mapa")
+				return false
+	for fleet in d.get("fleets", []):
+		if typeof(fleet) != TYPE_DICTIONARY or typeof(fleet.get("path", [])) != TYPE_ARRAY:
+			Events.trace.emit("load", "Snapshot inválido: registro de frota malformado")
+			return false
+		if int(fleet.get("id", -1)) < 0 or int(fleet.get("owner", -1)) < 0 or int(fleet.get("owner", -1)) >= nc or not is_sea_cell(int(fleet.get("cell", -1))):
+			Events.trace.emit("load", "Snapshot inválido: posição de frota fora do mapa marítimo")
+			return false
+		for hop in fleet.get("path", []):
+			if not is_sea_cell(int(hop)):
+				Events.trace.emit("load", "Snapshot inválido: rota naval fora do mapa marítimo")
+				return false
+	for training in d.get("training", []):
+		if typeof(training) != TYPE_DICTIONARY or int(training.get("province", -1)) < 0 or int(training.get("province", -1)) >= np or int(training.get("owner", -1)) < 0 or int(training.get("owner", -1)) >= nc:
+			Events.trace.emit("load", "Snapshot inválido: fila de treinamento contém referência inválida")
+			return false
+	for war in d.get("wars", []):
+		if typeof(war) != TYPE_DICTIONARY or int(war.get("a", -1)) < 0 or int(war.get("a", -1)) >= nc or int(war.get("b", -1)) < 0 or int(war.get("b", -1)) >= nc or int(war.get("a", -1)) == int(war.get("b", -1)):
+			Events.trace.emit("load", "Snapshot inválido: guerra com países inválidos")
+			return false
+	return true
+
+
 func load_state(d: Dictionary) -> bool:
+	if not _validate_snapshot(d):
+		return false
 	_month_stage = -1
 	_semester_closing = false
 	_month_running = false
@@ -7431,21 +7608,36 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		return false
 	var text := JSON.stringify(serialize_state())
 	file.store_string(text)
-	var werr := file.get_error()
 	file.flush()
+	var werr := file.get_error()
 	file.close()
 	if werr != OK:
 		Events.trace.emit("save", "FALHA ao gravar %s (erro %d)" % [tmp, werr])
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
 		return false
-	var rerr := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
-	if rerr != OK:
-		# alguns sistemas não sobrescrevem no rename: remove o antigo e tenta de novo
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-		rerr = DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
-		if rerr != OK:
-			Events.trace.emit("save", "FALHA ao trocar %s (erro %d)" % [path, rerr])
+	# Não apagar o save anterior para contornar rename sem sobrescrita. Primeiro
+	# preserva-o como backup; se a promoção do temporário falhar, restaura o original.
+	var final_abs := ProjectSettings.globalize_path(path)
+	var tmp_abs := ProjectSettings.globalize_path(tmp)
+	var backup := path + ".bak"
+	var backup_abs := ProjectSettings.globalize_path(backup)
+	var had_previous := FileAccess.file_exists(path)
+	# Se o arquivo principal sumiu após uma interrupção, não descarte o backup recuperável.
+	if had_previous and FileAccess.file_exists(backup):
+		DirAccess.remove_absolute(backup_abs)
+	if had_previous:
+		var backup_err := DirAccess.rename_absolute(final_abs, backup_abs)
+		if backup_err != OK:
+			Events.trace.emit("save", "FALHA ao preservar save anterior (erro %d)" % backup_err)
+			DirAccess.remove_absolute(tmp_abs)
 			return false
+	var promote_err := DirAccess.rename_absolute(tmp_abs, final_abs)
+	if promote_err != OK:
+		if had_previous:
+			DirAccess.rename_absolute(backup_abs, final_abs)
+		Events.trace.emit("save", "FALHA ao promover save temporário (erro %d)" % promote_err)
+		return false
+	# Mantém a geração anterior como recuperação caso o novo arquivo seja danificado.
 	Events.trace.emit("save", "Gravado %s: %d KB em %.0f ms" % [path, text.length() / 1024, float(Time.get_ticks_usec() - t0) / 1000.0])
 	return true
 
@@ -7454,7 +7646,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 func latest_save_path() -> String:
 	var best := ""
 	var best_t := -1
-	for p in [SAVE_PATH, AUTOSAVE_PATH, AUTOSAVE_PREV]:
+	for p in [SAVE_PATH, SAVE_PATH + ".bak", AUTOSAVE_PATH, AUTOSAVE_PATH + ".bak", AUTOSAVE_PREV]:
 		if FileAccess.file_exists(p):
 			var mt: int = int(FileAccess.get_modified_time(p))
 			if mt > best_t:
@@ -7538,19 +7730,23 @@ func _autosave_done(ok: bool, kb: int) -> void:
 func load_game(path: String = SAVE_PATH) -> bool:
 	wait_autosave()
 	var t0 := Time.get_ticks_usec()
-	if not FileAccess.file_exists(path):
-		Events.trace.emit("load", "Save inexistente: %s" % path)
-		return false
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		Events.trace.emit("load", "FALHA ao abrir %s (erro %d)" % [path, FileAccess.get_open_error()])
-		return false
-	var raw := file.get_as_text()
-	var data: Variant = JSON.parse_string(raw)
-	if typeof(data) != TYPE_DICTIONARY:
-		Events.trace.emit("load", "FALHA: save corrompido ou não é JSON (%d KB)" % [raw.length() / 1024])
-		return false
-	var dict: Dictionary = data
-	var ok := load_state(dict)
-	Events.trace.emit("load", "%s: %d KB em %.0f ms" % ["Carregado" if ok else "FALHA em load_state", raw.length() / 1024, float(Time.get_ticks_usec() - t0) / 1000.0])
-	return ok
+	# Tenta a geração atual e, se estiver ausente/corrompida/incompatível, a última
+	# geração íntegra preservada pelo save atômico.
+	for candidate in [path, path + ".bak"]:
+		if not FileAccess.file_exists(candidate):
+			continue
+		var file := FileAccess.open(candidate, FileAccess.READ)
+		if file == null:
+			Events.trace.emit("load", "FALHA ao abrir %s (erro %d)" % [candidate, FileAccess.get_open_error()])
+			continue
+		var raw := file.get_as_text()
+		file.close()
+		var data: Variant = JSON.parse_string(raw)
+		if typeof(data) != TYPE_DICTIONARY:
+			Events.trace.emit("load", "Save inválido: %s (%d KB)" % [candidate, raw.length() / 1024])
+			continue
+		if load_state(data):
+			Events.trace.emit("load", "Carregado %s: %d KB em %.0f ms" % [candidate, raw.length() / 1024, float(Time.get_ticks_usec() - t0) / 1000.0])
+			return true
+	Events.trace.emit("load", "Nenhuma geração válida encontrada para %s" % path)
+	return false

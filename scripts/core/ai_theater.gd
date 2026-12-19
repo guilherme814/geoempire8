@@ -54,7 +54,10 @@ static func _theater_against(g: Node, c, e: int, doc: Dictionary, enemy_regs: Di
 		if touches:
 			mine_front.append(int(pid))
 	if foe_front.is_empty():
-		foe_front[int(g.countries[e].capital)] = true   # sem contato: mira a capital inimiga
+		var enemy_cap: int = int(g.countries[e].capital)
+		if enemy_cap < 0 or enemy_cap >= g.provinces.size():
+			return {}
+		foe_front[enemy_cap] = true   # sem contato: mira a capital inimiga
 	var threat := 0
 	var risk := 0
 	var capital_exposed := false
@@ -147,7 +150,12 @@ static func _assign(g: Node, c, theaters: Array, doc: Dictionary) -> void:
 			var t: Dictionary = theaters[i]
 			if int(t["assigned"]) >= int(t["needed_def"]):
 				continue
-			var d: float = g.provinces[a.province_id].center.distance_to(g.provinces[int(t["hold"] if int(t["hold"]) >= 0 else t["objective"])].center)
+			var target_pid: int = int(t.get("hold", -1))
+			if target_pid < 0 or target_pid >= g.provinces.size():
+				target_pid = int(t.get("objective", -1))
+			if target_pid < 0 or target_pid >= g.provinces.size():
+				continue
+			var d: float = g.provinces[a.province_id].center.distance_to(g.provinces[target_pid].center)
 			# prioridade vence distância: o teatro mais prioritário entra com folga de 40%
 			d = d * (1.0 - minf(0.4, float(int(t["priority"])) / 5000.0))
 			if best < 0 or (i == 0 and best != 0 and d < best_d * 2.5) or d < best_d:
@@ -159,12 +167,17 @@ static func _assign(g: Node, c, theaters: Array, doc: Dictionary) -> void:
 		_give(theaters[best], a)
 	# passo 2: reserva reforça o teatro com objetivo mais prioritário
 	for a in leftover:
-		var pick := 0
+		var pick := -1
 		for i in theaters.size():
-			if int(theaters[i]["objective"]) >= 0:
+			var objective: int = int(theaters[i].get("objective", -1))
+			var hold: int = int(theaters[i].get("hold", -1))
+			if objective >= 0 and objective < g.provinces.size():
 				pick = i
 				break
-		_give(theaters[pick], a)
+			if pick < 0 and hold >= 0 and hold < g.provinces.size():
+				pick = i
+		if pick >= 0:
+			_give(theaters[pick], a)
 	for t in theaters:
 		_decide_plan(g, c, t, doc)
 

@@ -11,6 +11,31 @@ const SEEK_PEACE_W := 35        # cansaço mínimo para a IA buscar a paz
 const NEED_W := {"white": 15, "cede": 40, "indemnity": 30, "vassal": 55, "annex": 70}
 
 
+## Pressão fiscal de sustentar uma guerra: serviço da dívida e inflação reduzem a
+## tolerância da IA a conflitos longos. Entradas em unidades inteiras e resultado limitado.
+@warning_ignore("integer_division")
+static func fiscal_pressure(debt: int, interest_pct: int, income: int, inflation: int) -> int:
+	if debt <= 0:
+		return 0
+	var score := 0
+	var monthly_service: int = debt * clampi(interest_pct, 0, 100) / 1200
+	if income <= 0:
+		score += 15
+	else:
+		var burden: int = monthly_service * 100 / income
+		if burden >= 30:
+			score += 15
+		elif burden >= 15:
+			score += 8
+		elif burden >= 8:
+			score += 4
+	if inflation >= 80:
+		score += 10
+	elif inflation >= 50:
+		score += 5
+	return mini(25, score)
+
+
 ## Cansaço de guerra de `ai` contra `foe`: quanto maior, mais disposta a ceder/negociar.
 @warning_ignore("integer_division")
 static func weariness(g: Node, ai: int, foe: int) -> int:
@@ -29,6 +54,7 @@ static func weariness(g: Node, ai: int, foe: int) -> int:
 	elif ra > rf * 2:
 		w -= 10
 	var net: int = int(c.last_income) - int(c.last_expense)
+	w += fiscal_pressure(int(c.debt), int(c.interest), int(c.last_income), int(c.inflation))
 	if int(c.treasury) < 0:
 		w += 20
 	elif net < 0 and int(c.treasury) < -net * 4:
@@ -65,11 +91,20 @@ static func willingness(g: Node, ai: int, foe: int) -> String:
 ## A IA (perdedora) aceita os termos que o vencedor `winner` propôs?
 ## Ceder o que já está ocupado é só reconhecer o fato: basta não estar vencendo. O resto pesa.
 static func accepts(g: Node, ai: int, winner: int, term: String, pids: Array = []) -> bool:
+	if ai < 0 or winner < 0 or ai >= g.countries.size() or winner >= g.countries.size() or ai == winner:
+		return false
+	if not g.at_war(ai, winner):
+		return false
 	if term == "cede":
 		var list: Array = pids if not pids.is_empty() else WarRules.cede_auto(g, winner, ai)
 		var held := not list.is_empty()
-		for pid in list:
-			var p: Province = g.provinces[int(pid)]
+		for raw_pid in list:
+			if typeof(raw_pid) != TYPE_INT and typeof(raw_pid) != TYPE_FLOAT:
+				return false
+			var pid: int = int(raw_pid)
+			if pid < 0 or pid >= g.provinces.size():
+				return false
+			var p: Province = g.provinces[pid]
 			if p.ctrl < 0 or not WarRules.friendly(g, p.ctrl, winner):
 				held = false
 		if held and g.war_score(winner, ai) >= g.war_score(ai, winner):
@@ -79,7 +114,11 @@ static func accepts(g: Node, ai: int, winner: int, term: String, pids: Array = [
 
 static func has_offer(g: Node, a: int, b: int) -> bool:
 	for o in g.peace_offers:
-		if (int(o["from"]) == a and int(o["to"]) == b) or (int(o["from"]) == b and int(o["to"]) == a):
+		if typeof(o) != TYPE_DICTIONARY:
+			continue
+		var from_id: int = int(o.get("from", -1))
+		var to_id: int = int(o.get("to", -1))
+		if (from_id == a and to_id == b) or (from_id == b and to_id == a):
 			return true
 	return false
 
@@ -123,8 +162,10 @@ static func review(g: Node, ai) -> void:
 		if winner == ai.id and not g.can_peace_term(ai.id, f, term):
 			continue
 		g.peace_offers.append({"from": ai.id, "to": f, "winner": winner, "term": term, "tick": int(g.tick)})
-		Events.notice.emit("%s propõe a paz: veja a proposta." % ai.name)
-		Events.war_changed.emit()
+		var ev := _events(g)
+		if ev != null:
+			ev.notice.emit("%s propõe a paz: veja a proposta." % ai.name)
+			ev.war_changed.emit()
 
 
 # ---------------------------------------------------------------------------
@@ -160,7 +201,9 @@ static func _join(g: Node, o: int, enemy: int, other_side: int, why: String) -> 
 	g.wars.append(g._new_war(o, enemy))
 	g.relations[g._pair(o, enemy)] = mini(g.opinion(o, enemy), -60)
 	if g.is_human(enemy) or g.is_human(other_side):
-		Events.notice.emit("%s entra na guerra %s." % [g.countries[o].name, why])
+		var ev := _events(g)
+		if ev != null:
+			ev.notice.emit("%s entra na guerra %s." % [g.countries[o].name, why])
 
 
 ## Aliados do atacante e coalizões contra um agressor. Determinístico: países em ordem de id.
@@ -189,3 +232,10 @@ static func rally(g: Node, attacker: int, target: int) -> void:
 			if coalition_joins(pers, bal, g.opinion(o.id, target), g.opinion(o.id, attacker), ratio, ready):
 				_join(g, o.id, attacker, target, "para conter %s" % g.countries[attacker].name)
 				on_def += 1
+
+
+## Acesso opcional ao autoload para manter os testes headless (--script) compiláveis.
+static func _events(g: Node) -> Node:
+	if g == null or g.get_parent() == null:
+		return null
+	return g.get_parent().get_node_or_null("Events")

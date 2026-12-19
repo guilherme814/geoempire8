@@ -34,6 +34,9 @@ func _initialize() -> void:
 		g.load_world()
 	run_all()
 	g.load_world()
+	_extended_strategy_integrity()
+	_ai_theater_safety()
+	g.load_world()
 	load("res://tools/war_tests.gd").run(self, g)
 	print("RESULT: %d checks, %d failed" % [checks, fails])
 	quit(1 if fails > 0 else 0)
@@ -209,15 +212,65 @@ func run_all() -> void:
 	var h2: int = g.state_hash()
 	check("determinismo (mesmo estado -> mesmo hash)", h1 == h2, "%d x %d" % [h1, h2])
 
+	# A pressão fiscal da IA deve aumentar com serviço da dívida e inflação,
+	# sem penalizar países sem dívida.
+	check("IA diplomática ignora dívida inexistente", AiDiplomacy.fiscal_pressure(0, 10, 1000, 100) == 0)
+	check("IA diplomática reconhece serviço elevado da dívida", AiDiplomacy.fiscal_pressure(120000, 30, 1000, 0) >= 15)
+	check("IA diplomática reconhece inflação de guerra", AiDiplomacy.fiscal_pressure(1000, 5, 10000, 90) >= 10)
+	check("pressão fiscal da IA tem limite", AiDiplomacy.fiscal_pressure(999999999, 100, 1, 999) <= 25)
+	check("IA militar mantém doutrina saudável sem penalidade", AiWar.constrain_doctrine(AiWar.doctrine("strategic"), 1000, 100, 80, 0, 70)["offense"] == AiWar.doctrine("strategic")["offense"])
+	var stressed_doctrine: Dictionary = AiWar.constrain_doctrine(AiWar.doctrine("strategic"), -100, 100, 160, 5000, 20)
+	check("IA militar reduz ofensividade sob crise fiscal", int(stressed_doctrine["offense"]) > int(AiWar.doctrine("strategic")["offense"]))
+	check("IA militar preserva tropas sob crise interna", int(stressed_doctrine["retreat"]) < int(AiWar.doctrine("strategic")["retreat"]))
+	check("IA econômica mantém reserva-base previsível", AiEconomy.investment_reserve(1000, 100, 0, 0, 0, 70, false) == 800)
+	check("IA econômica aumenta reserva durante guerra", AiEconomy.investment_reserve(1000, 100, 0, 0, 0, 70, true) > AiEconomy.investment_reserve(1000, 100, 0, 0, 0, 70, false))
+	check("IA econômica protege caixa contra dívida e déficit", AiEconomy.investment_reserve(50, 100, 100000, 12, 0, 70, false) > AiEconomy.investment_reserve(1000, 100, 0, 0, 0, 70, false))
+
 	# --- salvar / carregar -----------------------------------------------
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
 	var before: int = g.state_hash()
 	check("load_state do JSON", g.load_state(blob))
 	check("salvar/carregar preserva o hash", g.state_hash() == before, "%d x %d" % [before, g.state_hash()])
+	# O hash de lockstep precisa refletir o caminho exato, não apenas o tamanho da rota.
+	var hash_army_ids: Array = g.armies.keys()
+	hash_army_ids.sort()
+	if not hash_army_ids.is_empty():
+		var hash_army: Army = g.armies[int(hash_army_ids[0])]
+		var saved_path: Array[int] = hash_army.path.duplicate()
+		if hash_army.path.is_empty():
+			hash_army.path.append((hash_army.province_id + 1) % g.provinces.size())
+		else:
+			hash_army.path[0] = (hash_army.path[0] + 1) % g.provinces.size()
+		var route_hash: int = g.state_hash()
+		hash_army.path = saved_path
+		check("hash militar inclui destinos da rota", route_hash != before)
 	var path := "user://acc_save.json"
 	check("save_game grava", g.save_game(path))
 	check("load_game le", g.load_game(path))
 	check("arquivo salvo preserva o hash", g.state_hash() == before)
+	# Snapshot inválido deve ser rejeitado antes de qualquer mutação da campanha.
+	var invalid_snapshot: Dictionary = blob.duplicate(true)
+	invalid_snapshot["owners"] = []
+	check("save incompatível rejeitado sem mutar estado", not g.load_state(invalid_snapshot) and g.state_hash() == before)
+	invalid_snapshot = blob.duplicate(true)
+	var invalid_owners: Array = invalid_snapshot["owners"].duplicate()
+	invalid_owners[0] = g.countries.size() + 10
+	invalid_snapshot["owners"] = invalid_owners
+	check("save com proprietário fora do mapa rejeitado", not g.load_state(invalid_snapshot) and g.state_hash() == before)
+	# Segunda gravação preserva uma geração anterior; arquivo atual corrompido deve recuperar backup.
+	check("segunda gravação mantém backup anterior", g.save_game(path) and FileAccess.file_exists(path + ".bak"))
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	if broken != null:
+		broken.store_string("{save-corrompido")
+		broken.close()
+	check("recuperação automática do backup", g.load_game(path) and g.state_hash() == before)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	check("gravação sem principal preserva backup recuperável", g.save_game(path) and FileAccess.file_exists(path + ".bak"))
+	broken = FileAccess.open(path, FileAccess.WRITE)
+	if broken != null:
+		broken.store_string("{save-corrompido-de-novo")
+		broken.close()
+	check("backup sobrevive à ausência do save principal", g.load_game(path) and g.state_hash() == before)
 
 	# --- pesquisa tecnológica ---------------------------------------------
 	var rc = g.countries[g.player_country]
@@ -1187,7 +1240,9 @@ func _diplomacy_moves() -> void:
 	var inf0: int = g.countries[me].infamy
 	g._start_war(me, other)
 	check("guerra com casus belli nao gera infamia", g.countries[me].infamy == inf0 and not g.cb.has(me * 1000 + other))
+	check("diplomacia IA: paz rejeita província fora do mapa", not AiDiplomacy.accepts(g, other, me, "cede", [g.provinces.size() + 1]))
 	g._end_war(me, other)
+	check("diplomacia IA: paz rejeita país que não está em guerra", not AiDiplomacy.accepts(g, other, me, "white"))
 	g.truces.erase(g._pair(me, other))
 	# tratados
 	g.relations[g._pair(me, other)] = 50
@@ -4224,3 +4279,65 @@ func _boot_dados() -> void:
 	check("mapa: nomes desaparecem com fade antes de serem cortados na borda", mv.contains("func edge_fade") and mv.contains("edge_fade(rect)"))
 	var mn: String = FileAccess.get_file_as_string("res://scripts/main.gd")
 	check("boot: o BootCheck roda antes de montar o mapa e mostra progresso", mn.contains("BootCheck.run(Game)") and mn.contains("Verificando arquivos e dados"))
+
+
+
+## Regressões adicionais: validação das filas de construção e propostas diplomáticas.
+func _extended_strategy_integrity() -> void:
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state()))
+	var before: int = g.state_hash()
+	var bad_work: Dictionary = snap.duplicate(true)
+	bad_work["works"][0].append([g.provinces.size() + 10, 0, 1, 0, 20, 100])
+	check("save: rejeita obra com província fora do mapa", not g.load_state(bad_work))
+	check("save: obra inválida não altera a campanha ativa", g.state_hash() == before)
+	var bad_material: Dictionary = snap.duplicate(true)
+	bad_material["mat"][0][0] = -1
+	check("save: rejeita estoque de materiais negativo", not g.load_state(bad_material))
+	var bad_offer: Dictionary = snap.duplicate(true)
+	bad_offer["peace_offers"].append({"from": 0, "to": 0, "winner": 0, "term": "annex", "tick": 0})
+	check("save: rejeita proposta de paz com países iguais", not g.load_state(bad_offer))
+	check("save: snapshot válido continua carregando", g.load_state(snap) and g.state_hash() == before)
+
+	var c: Country = g.countries[g.player_country]
+	var saved_works: Array = c.works.duplicate(true)
+	c.works = [[g.provinces.size() + 5, 0, 1, 0, 20, 100]]
+	g._works_step(c)
+	check("construção: fila corrompida é descartada sem acessar província inválida", c.works.is_empty())
+	c.works = saved_works
+
+	var mine := Province.new()
+	mine.resource_type = "gold"
+	mine.population = 100000
+	var grain := Province.new()
+	grain.resource_type = "grain"
+	grain.population = 100000
+	check("IA construção: mina prioriza província aurífera", AiEconomy.site_score(mine, "mine", false, false) > AiEconomy.site_score(grain, "mine", false, false))
+	check("IA construção: fazenda prioriza província agrícola", AiEconomy.site_score(grain, "farm", false, false) > AiEconomy.site_score(mine, "farm", false, false))
+	var commitments: Array = [
+		[0, 0, 1, 25, 100, 400],
+		[0, 0, 1, 0, 100, 900, 1]
+	]
+	check("IA construção: reserva custo restante das obras públicas", AiEconomy.available_construction_budget(2000, 400, commitments) == 1300)
+	check("IA construção: obras privadas não consomem orçamento público", AiEconomy.available_construction_budget(2000, 400, [commitments[1]]) == 1600)
+
+
+
+## IA militar: teatros sem alvo válido não podem indexar a província -1 nem receber tropas.
+func _ai_theater_safety() -> void:
+	g.load_world()
+	var c: Country = g.countries[g.player_country]
+	var pid: int = int(c.province_ids[0])
+	var a := Army.new()
+	a.id = 987321
+	a.owner_id = c.id
+	a.province_id = pid
+	a.regiments = 4
+	g.armies[a.id] = a
+	var invalid_theater: Array = [{
+		"enemy": -1, "hold": -1, "objective": -1, "assigned": 0, "needed_def": 4,
+		"priority": 10, "armies": [], "supply": 100, "needed_off": 4, "threat": 0,
+		"capital_exposed": false
+	}]
+	AiTheater._assign(g, c, invalid_theater, AiWar.doctrine("strategic"))
+	check("IA militar: teatro sem alvo válido não recebe exército", (invalid_theater[0]["armies"] as Array).is_empty())
+	g.armies.erase(a.id)

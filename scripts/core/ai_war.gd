@@ -70,8 +70,24 @@ static func doctrine(key: String) -> Dictionary:
 	return out
 
 
+## A doutrina é modulada pela capacidade real do Estado: países insolventes ou
+## politicamente instáveis evitam ofensivas longas e preservam melhor as tropas.
+static func constrain_doctrine(base: Dictionary, treasury: int, income: int, expense: int, debt: int, stability: int) -> Dictionary:
+	var out: Dictionary = base.duplicate(true)
+	var fiscal_stress := treasury < 0 or (debt > maxi(100, income * 18) and expense > income)
+	if fiscal_stress:
+		out["offense"] = int(out["offense"]) + 15
+		out["supply"] = mini(60, int(out["supply"]) + 5)
+		out["retreat"] = maxi(90, int(out["retreat"]) - 10)
+	if stability < 30:
+		out["offense"] = int(out["offense"]) + 10
+		out["retreat"] = maxi(80, int(out["retreat"]) - 5)
+	out["offense"] = mini(240, int(out["offense"]))
+	return out
+
+
 static func doctrine_of(g: Node, c) -> Dictionary:
-	return doctrine(personality_key(g, c))
+	return constrain_doctrine(doctrine(personality_key(g, c)), int(c.treasury), int(c.last_income), int(c.last_expense), int(c.debt), int(c.stability))
 
 
 ## Pura: o exército deve recuar? (inimigo na própria província e na vizinhança).

@@ -3542,6 +3542,8 @@ func _economy_accounting() -> void:
 		int(report["trade_balance"]) == int(report["exports_value"]) - int(report["imports_value"]))
 	check("economia: exportacoes/importacoes nao nulas no cenario de teste",
 		int(report["exports_value"]) > 0 and int(report["imports_value"]) > 0)
+	var direct_trade: Array = g.trade_balance(me)
+	check("economia: valor comercial usa os mesmos precos locais do motor", int(report["exports_value"]) == int(direct_trade[0]) and int(report["imports_value"]) == int(direct_trade[1]))
 	g.trade_imp[me] = old_imp
 	g.trade_exp[me] = old_exp
 

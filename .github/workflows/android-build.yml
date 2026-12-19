@@ -187,3 +187,16 @@ jobs:
           --prerelease --target "$GITHUB_SHA" \
           --title "APK mais recente ($VER, build ${{ github.run_number }})" \
           --notes "APK assinado com a chave fixa do projeto. Baixe o arquivo .apk abaixo e instale."
+
+    - name: Upload logs de diagnostico (inclusive em falhas)
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: geoempire-ci-diagnostics
+        path: |
+          smoke.log
+          acceptance.log
+          mprof.log
+          economy.log
+          ged_*.log
+        if-no-files-found: ignore

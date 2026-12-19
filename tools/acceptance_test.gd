@@ -3550,6 +3550,12 @@ func _economy_accounting() -> void:
 	check("economia: valor comercial usa os mesmos precos locais do motor", int(report["exports_value"]) == int(direct_trade[0]) and int(report["imports_value"]) == int(direct_trade[1]))
 	check("economia: relatorio expoe solvencia e nivel de crise", report.has("cash_runway_months") and report.has("debt_service_monthly") and report.has("economic_crisis_level"))
 	check("economia: relatorio separa PIB per capita nominal e real", report.has("gdp_real_per_capita_x100") and report.has("gdp_deflator"))
+	var old_prices: Dictionary = g.local_price[me].duplicate(true)
+	for good in g.goods_list():
+		g.local_price[me][good] = 200
+	var repriced_report: Dictionary = em_node.country_report(g, me)
+	check("economia: PIB real permanece a precos-base quando os precos nominais mudam", int(repriced_report["gdp_real"]) == int(report["gdp_real"]))
+	g.local_price[me] = old_prices
 	g.trade_imp[me] = old_imp
 	g.trade_exp[me] = old_exp
 

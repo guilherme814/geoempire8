@@ -102,7 +102,7 @@ static func build_order_for_country(g: Node, country, base: Array, pers: String,
 	for kind in base:
 		var score := 0
 		var output_goods: Array = []
-		if kind == "mine" or kind == "farm":
+		if kind == "mine" or kind == "farm" or kind == "workshop":
 			for pid in country.province_ids:
 				var p = g.provinces[int(pid)]
 				if p.ctrl >= 0:

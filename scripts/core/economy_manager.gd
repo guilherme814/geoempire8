@@ -101,7 +101,7 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 			goods_output["timber"] = int(goods_output.get("timber", 0)) + int(p.side_timber()) * integration_pct / 100
 
 		# E2: vagas disponíveis ao país; províncias ocupadas não entram no mercado de trabalho.
-		estimated_jobs += p.total_jobs()
+		estimated_jobs += p.total_jobs() * integration_pct / 100
 
 		if p.factory != "" and p.factory_level > 0:
 			var building: Dictionary = p.building_report(p.factory, p.factory_level, c.tax_pct)
@@ -205,7 +205,8 @@ func _weighted_price_index(game: Node, country_id: int, market_tables: Array) ->
 	var weighted_sum := 0
 	var total_weight := 0
 	for good in game.goods_list():
-		var weight: int = int(demand.get(good, 0)) + int(supply.get(good, 0)) / 4
+		# Peso pelo uso economico (consumo + insumos industriais), nao pela oferta.
+		var weight: int = int(demand.get(good, 0))
 		if weight <= 0:
 			continue
 		weighted_sum += int(prices.get(good, 100)) * weight
@@ -221,7 +222,9 @@ func _trade_value(game: Node, country_id: int, exports: bool) -> int:
 	if country_id >= tables.size():
 		return 0
 	for good in game.goods_list():
-		total += int(tables[country_id].get(good, 0)) * Province.base_price(good) / 100
+		var local_prices: Dictionary = game.local_price[country_id]
+		var price_pct: int = int(local_prices.get(good, 100))
+		total += int(tables[country_id].get(good, 0)) * Province.base_price(good) * price_pct / 10000
 	return total
 
 

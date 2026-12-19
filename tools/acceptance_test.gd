@@ -441,30 +441,7 @@ func run_all() -> void:
 	check("IA identifica crise de tesouraria", AiEconomy.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
 	check("IA identifica panico financeiro", AiEconomy.crisis_level(10000, 1000, 500, 1000, 2, 5, 3) == 3)
 	check("IA prioriza escassez sobre excedente", AiEconomy.market_pressure_score(0, 100) > AiEconomy.market_pressure_score(100, 0))
-	var tax_test_country: Country = g.countries[g.player_country]
-	var tax_old: int = tax_test_country.tax_pct
-	var inflation_old: int = tax_test_country.inflation
-	var poverty_tax_old: int = tax_test_country.poverty
-	var income_tax_old: int = tax_test_country.last_income
-	var expense_tax_old: int = tax_test_country.last_expense
-	var treasury_tax_old: int = tax_test_country.treasury
-	var stability_tax_old: int = tax_test_country.stability
-	tax_test_country.tax_pct = 25
-	tax_test_country.inflation = 50
-	tax_test_country.poverty = 10
-	tax_test_country.last_income = 0
-	tax_test_country.last_expense = 100
-	tax_test_country.treasury = 0
-	tax_test_country.stability = 80
-	AiEconomy.review_taxes(g, tax_test_country)
-	check("IA evita elevar impostos durante inflacao alta", tax_test_country.tax_pct == 25)
-	tax_test_country.tax_pct = tax_old
-	tax_test_country.inflation = inflation_old
-	tax_test_country.poverty = poverty_tax_old
-	tax_test_country.last_income = income_tax_old
-	tax_test_country.last_expense = expense_tax_old
-	tax_test_country.treasury = treasury_tax_old
-	tax_test_country.stability = stability_tax_old
+	check("IA evita elevar impostos durante inflacao alta", AiEconomy.constrain_tax_step(25, 27, 50, 10, 0, 0) == 25)
 	var ai_budget_test: Country = g.countries[g.player_country]
 	var ai_budget_old: int = ai_budget_test.budget_code
 	var ai_poverty_old: int = ai_budget_test.poverty

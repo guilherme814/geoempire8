@@ -3381,6 +3381,10 @@ func _ai_invest(c: Country) -> void:
 		return
 	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)
 	var order: Array = AiEconomy.build_order(AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war, c.tag)
+	# Uma única leitura do mercado por país/ciclo; a pontuação abaixo é pura e determinística.
+	var market: Array = market_tables_cached()
+	var market_supply: Dictionary = market[0][c.id] if c.id >= 0 and c.id < market[0].size() else {}
+	var market_demand: Dictionary = market[1][c.id] if c.id >= 0 and c.id < market[1].size() else {}
 	var max_depot: int = 2 if at_war else 1
 	for level in 3:
 		for kind in order:
@@ -3393,6 +3397,7 @@ func _ai_invest(c: Country) -> void:
 				if str(kind) == "depot" and (level >= max_depot or not _is_border(p)):
 					continue
 				var score: int = AiEconomy.site_score(p, str(kind), at_war, pid == c.capital)
+				score += AiEconomy.market_site_adjustment(p, str(kind), market_supply, market_demand)
 				candidates.append({"pid": pid, "score": score})
 			candidates.sort_custom(func(a, b): return int(a["score"]) > int(b["score"]) or (int(a["score"]) == int(b["score"]) and int(a["pid"]) < int(b["pid"])))
 			for candidate in candidates:

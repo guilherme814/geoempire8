@@ -77,7 +77,10 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 	var c = game.countries[country_id]
 	var population: int = int(game.population_of(c))
 	var primary_output := 0
+	var primary_real_output := 0
 	var factory_output := 0
+	var factory_real_output := 0
+	var factory_real_inputs := 0
 	var intermediate_inputs := 0
 	var factory_wages := 0
 	var factory_net := 0
@@ -95,6 +98,8 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 			continue
 		var integration_pct: int = 50 + int(p.integ) / 2
 		primary_output += int(p.production()) * integration_pct / 100
+		var primary_base_value: int = (int(p.units()) * Province.base_price(p.resource_type) + int(p.side_timber()) * Province.base_price("timber")) * int(p.value_pct) / 10000
+		primary_real_output += primary_base_value * integration_pct / 100
 		if p.resource_type != "":
 			goods_output[p.resource_type] = int(goods_output.get(p.resource_type, 0)) + int(p.units()) * integration_pct / 100
 		if p.side_timber() > 0:
@@ -109,6 +114,11 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 			var inputs: int = int(building.get("inputs_cost", 0))
 			factory_output += revenue
 			intermediate_inputs += inputs
+			var base_product: String = str(building.get("product", ""))
+			if base_product != "":
+				factory_real_output += int(building.get("units", 0)) * Province.base_price(base_product) / 100
+			for input_row in building.get("inputs", []):
+				factory_real_inputs += int(input_row.get("amount", 0)) * Province.base_price(str(input_row.get("good", ""))) / 100
 			factory_wages += int(building.get("wages", 0))
 			factory_net += int(building.get("net", 0))
 			factory_count += 1
@@ -116,13 +126,12 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 			if product != "":
 				goods_output[product] = int(goods_output.get(product, 0)) + int(building.get("units", 0))
 
-	# PIB pelo valor agregado: produção primária + produção industrial - insumos
-	# intermediários. Salários são parte do valor agregado, não uma dedução do PIB.
+	# PIB nominal e real usam a mesma conta de valor agregado; o real fixa os preços-base.
+	# Salários são parte do valor agregado, não uma dedução do PIB.
 	var gdp_nominal: int = maxi(0, primary_output + factory_output - intermediate_inputs)
+	var gdp_real: int = maxi(0, primary_real_output + factory_real_output - factory_real_inputs)
 	var cpi: int = _weighted_price_index(game, country_id, market_tables)
-	# PIB real usa deflator da cesta produzida internamente, nao o IPC do consumidor.
-	var gdp_deflator: int = _weighted_output_price_index(game, country_id, goods_output)
-	var gdp_real: int = gdp_nominal * 100 / maxi(1, gdp_deflator)
+	var gdp_deflator: int = EconomicRules.gdp_deflator(gdp_nominal, gdp_real)
 	var gdp_per_capita_x100: int = 0
 	if population > 0:
 		gdp_per_capita_x100 = gdp_nominal * 10000 / population
@@ -225,27 +234,6 @@ func _weighted_price_index(game: Node, country_id: int, market_tables: Array) ->
 	if total_weight <= 0:
 		return 100
 	return clampi(weighted_sum / total_weight, 50, 250)
-
-
-## Deflator do PIB: pondera preços locais pelos valores-base dos bens efetivamente produzidos.
-## Diferente do IPC, não inclui bens apenas consumidos/importados nem usa a oferta como peso.
-func _weighted_output_price_index(game: Node, country_id: int, output_goods: Dictionary) -> int:
-	if country_id < 0 or country_id >= game.local_price.size():
-		return 100
-	var prices: Dictionary = game.local_price[country_id]
-	var weighted_sum := 0
-	var total_weight := 0
-	for good in output_goods.keys():
-		var units: int = maxi(0, int(output_goods[good]))
-		var weight: int = units * Province.base_price(str(good))
-		if weight <= 0:
-			continue
-		weighted_sum += int(prices.get(str(good), 100)) * weight
-		total_weight += weight
-	if total_weight <= 0:
-		return 100
-	return clampi(weighted_sum / total_weight, 50, 250)
-
 
 
 func _trade_value(game: Node, country_id: int, exports: bool) -> int:

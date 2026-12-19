@@ -125,6 +125,15 @@ static func build_order(base: Array, pers: String, at_war: bool, tag: String) ->
 	return out
 
 
+## Pressão relativa de um bem: positivo = escassez, negativo = excedente.
+@warning_ignore("integer_division")
+static func market_pressure_score(supply: int, demand: int) -> int:
+	if demand <= 0:
+		return -100 if supply > 0 else 0
+	var shortage: int = maxi(0, demand - supply) * 100 / maxi(1, demand)
+	var surplus: int = maxi(0, supply - demand) * 100 / maxi(1, supply)
+	return shortage * 2 - surplus
+
 ## Reordena investimentos pela pressão real do mercado nacional, sem RNG.
 ## Prioriza bens com déficit e evita expandir setores já saturados ou sem insumos.
 @warning_ignore("integer_division")
@@ -156,9 +165,7 @@ static func build_order_for_country(g: Node, country, base: Array, pers: String,
 			for good in output_goods:
 				var s: int = int(supply.get(good, 0))
 				var d: int = int(demand.get(good, 0))
-				var shortage: int = maxi(0, d - s) * 100 / maxi(1, d)
-				var surplus: int = maxi(0, s - d) * 100 / maxi(1, s)
-				best_output = maxi(best_output, shortage * 2 - surplus)
+				best_output = maxi(best_output, market_pressure_score(s, d))
 			score += best_output
 		if Province.FACTORIES.has(kind):
 			var inputs: Dictionary = Province.FACTORIES[kind]["inputs"]

@@ -266,7 +266,7 @@ func _growth_probe(year: int) -> void:
 func _occupation_market_probe() -> void:
 	var chosen: Province = null
 	for p in g.provinces:
-		if p.owner_id >= 0 and p.production() > 0 and g.countries.size() > 1:
+		if p.owner_id >= 0 and p.resource_type != "" and p.units() > 0 and p.production() > 0 and g.countries.size() > 1:
 			chosen = p
 			break
 	if chosen == null:
@@ -283,9 +283,6 @@ func _occupation_market_probe() -> void:
 	var after_report: Dictionary = em._calculate_country_report(g, owner, after_tables)
 	var after_supply: int = int(after_tables[0][owner].get(good, 0))
 	chosen.ctrl = previous_ctrl
-	if int(after_report["gdp_nominal"]) >= int(before_report["gdp_nominal"]):
-		alerts.append("ocupacao: PIB do proprietario nao caiu ao ocupar provincia")
-	if after_supply >= before_supply:
-		alerts.append("ocupacao: oferta nacional nao caiu ao ocupar provincia")
-	if alerts.is_empty() or (not str(alerts.back()).begins_with("ocupacao:")):
-		print("OCCUPATION-PROBE PASS | provincia %d | PIB %d -> %d | oferta %d -> %d" % [chosen.id, before_report["gdp_nominal"], after_report["gdp_nominal"], before_supply, after_supply])
+	assert(int(after_report["gdp_nominal"]) < int(before_report["gdp_nominal"]), "Ocupação não reduziu o PIB atribuído ao proprietário.")
+	assert(after_supply < before_supply, "Ocupação não retirou a oferta da província do mercado nacional.")
+	print("OCCUPATION-PROBE PASS | provincia %d | PIB %d -> %d | oferta %d -> %d" % [chosen.id, before_report["gdp_nominal"], after_report["gdp_nominal"], before_supply, after_supply])

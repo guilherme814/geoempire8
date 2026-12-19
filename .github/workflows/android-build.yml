@@ -3,6 +3,8 @@ name: Build APK (Godot)
 on:
   push:
     branches: [ main, economia-nacional-v1 ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 env:
@@ -167,7 +169,7 @@ jobs:
         if-no-files-found: warn
 
     - name: Publish APK as release (download direto no celular)
-      if: success()
+      if: success() && github.event_name == 'push'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |

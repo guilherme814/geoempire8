@@ -2,7 +2,7 @@ class_name EconomicRules
 extends RefCounted
 ## Regras puras compartilhadas pelo motor econômico, relatórios e IA. Sem dependências de cena/autoload.
 
-@warning_ignore("integer_division")
+## Caixa disponível dividido pela queima líquida mensal; 99 indica ausência de déficit operacional.
 @warning_ignore("integer_division")
 static func cash_runway_months(treasury: int, expense: int, income: int) -> int:
 	if treasury < 0:

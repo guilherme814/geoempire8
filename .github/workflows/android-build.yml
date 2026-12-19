@@ -2,7 +2,7 @@ name: Build APK (Godot)
 
 on:
   push:
-    branches: [ main, economia-nacional-v1 ]
+    branches: [ main ]
   pull_request:
     branches: [ main, mapa-vivo ]
   workflow_dispatch:

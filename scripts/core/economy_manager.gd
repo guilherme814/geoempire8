@@ -120,7 +120,9 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 	# intermediários. Salários são parte do valor agregado, não uma dedução do PIB.
 	var gdp_nominal: int = maxi(0, primary_output + factory_output - intermediate_inputs)
 	var cpi: int = _weighted_price_index(game, country_id, market_tables)
-	var gdp_real: int = gdp_nominal * 100 / maxi(1, cpi)
+	# PIB real usa deflator da cesta produzida internamente, nao o IPC do consumidor.
+	var gdp_deflator: int = _weighted_output_price_index(game, country_id, goods_output)
+	var gdp_real: int = gdp_nominal * 100 / maxi(1, gdp_deflator)
 	var gdp_per_capita_x100: int = 0
 	if population > 0:
 		gdp_per_capita_x100 = gdp_nominal * 10000 / population
@@ -166,6 +168,7 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 		"gdp_real": gdp_real,
 		"gdp_per_capita_x100": gdp_per_capita_x100,
 		"price_index": cpi,
+		"gdp_deflator": gdp_deflator,
 		"inflation_pct": 0,
 		"gdp_growth_pct": 0,
 		"nominal_growth_pct": 0,
@@ -222,6 +225,27 @@ func _weighted_price_index(game: Node, country_id: int, market_tables: Array) ->
 	if total_weight <= 0:
 		return 100
 	return clampi(weighted_sum / total_weight, 50, 250)
+
+
+## Deflator do PIB: pondera preços locais pelos valores-base dos bens efetivamente produzidos.
+## Diferente do IPC, não inclui bens apenas consumidos/importados nem usa a oferta como peso.
+func _weighted_output_price_index(game: Node, country_id: int, output_goods: Dictionary) -> int:
+	if country_id < 0 or country_id >= game.local_price.size():
+		return 100
+	var prices: Dictionary = game.local_price[country_id]
+	var weighted_sum := 0
+	var total_weight := 0
+	for good in output_goods.keys():
+		var units: int = maxi(0, int(output_goods[good]))
+		var weight: int = units * Province.base_price(str(good))
+		if weight <= 0:
+			continue
+		weighted_sum += int(prices.get(str(good), 100)) * weight
+		total_weight += weight
+	if total_weight <= 0:
+		return 100
+	return clampi(weighted_sum / total_weight, 50, 250)
+
 
 
 func _trade_value(game: Node, country_id: int, exports: bool) -> int:

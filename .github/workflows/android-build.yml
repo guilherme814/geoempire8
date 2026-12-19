@@ -2,7 +2,7 @@ name: Build APK (Godot)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, economia-nacional-v1 ]
   workflow_dispatch:
 
 env:

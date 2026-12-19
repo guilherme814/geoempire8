@@ -77,7 +77,10 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 	var c = game.countries[country_id]
 	var population: int = int(game.population_of(c))
 	var primary_output := 0
+	var primary_real_output := 0
 	var factory_output := 0
+	var factory_real_output := 0
+	var factory_real_inputs := 0
 	var intermediate_inputs := 0
 	var factory_wages := 0
 	var factory_net := 0
@@ -88,15 +91,22 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 
 	for pid in c.province_ids:
 		var p: Province = game.provinces[int(pid)]
-		primary_output += int(p.production())
-		if p.resource_type != "":
-			goods_output[p.resource_type] = int(goods_output.get(p.resource_type, 0)) + int(p.units())
-		if p.side_timber() > 0:
-			goods_output["timber"] = int(goods_output.get("timber", 0)) + int(p.side_timber())
 		primary_count += 1
+		# Território ocupado não gera produção, empregos nem renda para o proprietário.
+		# Mantém a mesma regra fiscal de Game._estimate_monthly_calc.
+		if p.ctrl >= 0:
+			continue
+		var integration_pct: int = 50 + int(p.integ) / 2
+		primary_output += int(p.production()) * integration_pct / 100
+		var primary_base_value: int = (int(p.units()) * Province.base_price(p.resource_type) + int(p.side_timber()) * Province.base_price("timber")) * int(p.value_pct) / 10000
+		primary_real_output += primary_base_value * integration_pct / 100
+		if p.resource_type != "":
+			goods_output[p.resource_type] = int(goods_output.get(p.resource_type, 0)) + int(p.units()) * integration_pct / 100
+		if p.side_timber() > 0:
+			goods_output["timber"] = int(goods_output.get("timber", 0)) + int(p.side_timber()) * integration_pct / 100
 
-		# E2: vagas = as mesmas que a simulacao usa em Game.unemployment_pct (total_jobs).
-		estimated_jobs += p.total_jobs()
+		# E2: vagas disponíveis ao país; províncias ocupadas não entram no mercado de trabalho.
+		estimated_jobs += p.total_jobs() * integration_pct / 100
 
 		if p.factory != "" and p.factory_level > 0:
 			var building: Dictionary = p.building_report(p.factory, p.factory_level, c.tax_pct)
@@ -104,6 +114,11 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 			var inputs: int = int(building.get("inputs_cost", 0))
 			factory_output += revenue
 			intermediate_inputs += inputs
+			var base_product: String = str(building.get("product", ""))
+			if base_product != "":
+				factory_real_output += int(building.get("units", 0)) * Province.base_price(base_product) / 100
+			for input_row in building.get("inputs", []):
+				factory_real_inputs += int(input_row.get("amount", 0)) * Province.base_price(str(input_row.get("good", ""))) / 100
 			factory_wages += int(building.get("wages", 0))
 			factory_net += int(building.get("net", 0))
 			factory_count += 1
@@ -111,14 +126,17 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 			if product != "":
 				goods_output[product] = int(goods_output.get(product, 0)) + int(building.get("units", 0))
 
-	# PIB pelo valor agregado: produção primária + produção industrial - insumos
-	# intermediários. Salários são parte do valor agregado, não uma dedução do PIB.
+	# PIB nominal e real usam a mesma conta de valor agregado; o real fixa os preços-base.
+	# Salários são parte do valor agregado, não uma dedução do PIB.
 	var gdp_nominal: int = maxi(0, primary_output + factory_output - intermediate_inputs)
+	var gdp_real: int = maxi(0, primary_real_output + factory_real_output - factory_real_inputs)
 	var cpi: int = _weighted_price_index(game, country_id, market_tables)
-	var gdp_real: int = gdp_nominal * 100 / maxi(1, cpi)
+	var gdp_deflator: int = EconomicRules.gdp_deflator(gdp_nominal, gdp_real)
 	var gdp_per_capita_x100: int = 0
+	var gdp_real_per_capita_x100: int = 0
 	if population > 0:
 		gdp_per_capita_x100 = gdp_nominal * 10000 / population
+		gdp_real_per_capita_x100 = gdp_real * 10000 / population
 
 	# E2: definicao unica em LaborRules (mesma da simulacao em Game.unemployment_pct).
 	var labor_force: int = LaborRules.labor_force(population)
@@ -127,6 +145,11 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 
 	var e: Dictionary = game.estimate_monthly(c)
 	var balance: int = int(c.last_income) - int(c.last_expense)
+	var cash_runway: int = EconomicRules.cash_runway_months(int(c.treasury), int(c.last_expense), int(c.last_income))
+	var cash_coverage: int = -1 if int(c.treasury) < 0 else int(c.treasury) / maxi(1, int(c.last_expense))
+	var debt_service: int = maxi(0, int(c.debt)) * maxi(0, int(c.interest)) / 100
+	var debt_service_pct: int = debt_service * 100 / maxi(1, int(c.last_income))
+	var crisis_level: int = EconomicRules.crisis_level(int(c.treasury), int(c.last_income), int(c.last_expense), int(c.debt), int(c.interest), int(c.inflation), int(c.panic_left))
 	# Fonte unica: saldo = exportacoes - importacoes, mesma unidade dos campos exibidos.
 	var imports_value: int = _trade_value(game, country_id, false)
 	var exports_value: int = _trade_value(game, country_id, true)
@@ -156,7 +179,9 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 		"gdp_nominal": gdp_nominal,
 		"gdp_real": gdp_real,
 		"gdp_per_capita_x100": gdp_per_capita_x100,
+		"gdp_real_per_capita_x100": gdp_real_per_capita_x100,
 		"price_index": cpi,
+		"gdp_deflator": gdp_deflator,
 		"inflation_pct": 0,
 		"gdp_growth_pct": 0,
 		"nominal_growth_pct": 0,
@@ -167,14 +192,22 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 		"primary_share_pct": primary_pct,
 		"industry_share_pct": industry_pct,
 		"services_share_pct": 0,
+		"services_sector_modelled": false,
 		"monthly_income": int(c.last_income),
 		"monthly_expense": int(c.last_expense),
 		"monthly_balance": balance,
+		"cash_runway_months": cash_runway,
+		"cash_coverage_months": cash_coverage,
+		"debt_service_monthly": debt_service,
+		"debt_service_pct_income": debt_service_pct,
+		"economic_crisis_level": crisis_level,
+		"monetary_inflation": int(c.inflation),
 		"treasury": int(c.treasury),
 		"trade_balance": trade_balance,
 		"imports_value": imports_value,
 		"exports_value": exports_value,
 		"investment_flow": investment_flow,
+		"investment_flow_is_estimate": true,
 		"factory_wages": factory_wages,
 		"factory_net_profit": factory_net,
 		"estimated_jobs": estimated_jobs,
@@ -194,13 +227,13 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 func _weighted_price_index(game: Node, country_id: int, market_tables: Array) -> int:
 	if country_id >= game.local_price.size():
 		return 100
-	var supply: Dictionary = market_tables[0][country_id]
 	var demand: Dictionary = market_tables[1][country_id]
 	var prices: Dictionary = game.local_price[country_id]
 	var weighted_sum := 0
 	var total_weight := 0
 	for good in game.goods_list():
-		var weight: int = int(demand.get(good, 0)) + int(supply.get(good, 0)) / 4
+		# Peso pelo uso economico (consumo + insumos industriais), nao pela oferta.
+		var weight: int = int(demand.get(good, 0))
 		if weight <= 0:
 			continue
 		weighted_sum += int(prices.get(good, 100)) * weight
@@ -216,7 +249,9 @@ func _trade_value(game: Node, country_id: int, exports: bool) -> int:
 	if country_id >= tables.size():
 		return 0
 	for good in game.goods_list():
-		total += int(tables[country_id].get(good, 0)) * Province.base_price(good) / 100
+		var local_prices: Dictionary = game.local_price[country_id]
+		var price_pct: int = int(local_prices.get(good, 100))
+		total += int(tables[country_id].get(good, 0)) * Province.base_price(good) * price_pct / 10000
 	return total
 
 

@@ -3,7 +3,13 @@ name: Build APK (Godot)
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main, mapa-vivo ]
   workflow_dispatch:
+
+concurrency:
+  group: geoempire-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 env:
   GODOT_VERSION: "4.7.2"
@@ -167,7 +173,7 @@ jobs:
         if-no-files-found: warn
 
     - name: Publish APK as release (download direto no celular)
-      if: success()
+      if: success() && github.ref == 'refs/heads/main'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -185,3 +191,16 @@ jobs:
           --prerelease --target "$GITHUB_SHA" \
           --title "APK mais recente ($VER, build ${{ github.run_number }})" \
           --notes "APK assinado com a chave fixa do projeto. Baixe o arquivo .apk abaixo e instale."
+
+    - name: Upload logs de diagnostico (inclusive em falhas)
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: geoempire-ci-diagnostics
+        path: |
+          smoke.log
+          acceptance.log
+          mprof.log
+          economy.log
+          ged_*.log
+        if-no-files-found: ignore

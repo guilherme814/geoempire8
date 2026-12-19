@@ -436,6 +436,40 @@ func run_all() -> void:
 	check("IA baixa impostos com caixa folgado", g.ai_tax_step(25, 80, 20000, 400, 60, false, "strategic") == 24)
 	check("IA em guerra com caixa curto sobe impostos", g.ai_tax_step(25, 0, 800, 400, 60, true, "aggressive") == 26)
 	check("impostos da IA ficam em 12..45", g.ai_tax_step(45, -50, -5, 400, 80, false, "aggressive") == 45 and g.ai_tax_step(12, 50, 99999, 400, 80, false, "aggressive") == 12)
+	check("IA classifica caixa saudavel", EconomicRules.crisis_level(12000, 1000, 500, 1000, 2, 5, 0) == 0)
+	check("caixa negativo aparece como insolvencia no runway", EconomicRules.cash_runway_months(-100, 500, 100) == -1)
+	check("runway usa deficit liquido e reconhece fluxo operacional positivo", EconomicRules.cash_runway_months(1000, 500, 100) == 2 and EconomicRules.cash_runway_months(1000, 500, 500) == 99)
+	check("IA identifica alerta por reserva curta", EconomicRules.crisis_level(1000, 100, 500, 1000, 2, 5, 0) == 1)
+	check("IA identifica crise de tesouraria", EconomicRules.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
+	check("IA identifica servico da divida insustentavel", EconomicRules.crisis_level(10000, 1000, 500, 10000, 6, 5, 0) == 2)
+	check("IA sinaliza pressao de servico da divida", EconomicRules.crisis_level(10000, 1000, 500, 5000, 5, 5, 0) == 1)
+	check("IA identifica panico financeiro", EconomicRules.crisis_level(10000, 1000, 500, 1000, 2, 5, 3) == 3)
+	check("IA prioriza escassez sobre excedente", EconomicRules.market_pressure_score(0, 100) > EconomicRules.market_pressure_score(100, 0))
+	check("IA evita elevar impostos durante inflacao alta", EconomicRules.constrain_tax_step(25, 27, 50, 10, 0, 0, 12, 45) == 25)
+	var ai_budget_test: Country = g.countries[g.player_country]
+	var ai_budget_old: int = ai_budget_test.budget_code
+	var ai_poverty_old: int = ai_budget_test.poverty
+	var ai_stability_old: int = ai_budget_test.stability
+	var ai_treasury_old: int = ai_budget_test.treasury
+	var ai_expense_old: int = ai_budget_test.last_expense
+	var ai_income_old: int = ai_budget_test.last_income
+	ai_budget_test.budget_code = Government.with_level(ai_budget_old, 1, 1)
+	ai_budget_test.poverty = 80
+	ai_budget_test.stability = 20
+	ai_budget_test.treasury = 0
+	ai_budget_test.last_expense = 100
+	ai_budget_test.last_income = 0
+	EconomicRules.review_budget(ai_budget_test, 2, false)
+	check("IA em crise corta gasto militar em paz e preserva assistencia/admin", Government.level(ai_budget_test.budget_code, 1) == 0 and Government.level(ai_budget_test.budget_code, 3) >= 1 and Government.level(ai_budget_test.budget_code, 2) >= 1)
+	ai_budget_test.budget_code = Government.with_level(ai_budget_test.budget_code, 1, 0)
+	EconomicRules.review_budget(ai_budget_test, 2, true)
+	check("IA restaura nivel militar minimo durante guerra", Government.level(ai_budget_test.budget_code, 1) >= 1)
+	ai_budget_test.budget_code = ai_budget_old
+	ai_budget_test.poverty = ai_poverty_old
+	ai_budget_test.stability = ai_stability_old
+	ai_budget_test.treasury = ai_treasury_old
+	ai_budget_test.last_expense = ai_expense_old
+	ai_budget_test.last_income = ai_income_old
 	var bo_war: Array = g.ai_build_order(["school", "farm", "market", "depot", "mine"], "strategic", true, "RUS")
 	check("em guerra depositos e fazendas vem primeiro", bo_war[0] == "depot" and bo_war[1] == "farm")
 	var bo_trade: Array = g.ai_build_order(["school", "farm", "market", "dock"], "strategic", false, "GBR")
@@ -3513,10 +3547,21 @@ func _economy_accounting() -> void:
 	g.trade_exp[me] = {"coal": 300, "tools": 400}
 	var em_node: Node = root.get_node("EconomyManager")
 	var report: Dictionary = em_node.country_report(g, me)
+	check("economia: deflator implicito do PIB usa PIB nominal/real", EconomicRules.gdp_deflator(1500, 1000) == 150 and EconomicRules.gdp_deflator(0, 0) == 100)
 	check("economia: balanca comercial fecha com exportacoes e importacoes",
 		int(report["trade_balance"]) == int(report["exports_value"]) - int(report["imports_value"]))
 	check("economia: exportacoes/importacoes nao nulas no cenario de teste",
 		int(report["exports_value"]) > 0 and int(report["imports_value"]) > 0)
+	var direct_trade: Array = g.trade_balance(me)
+	check("economia: valor comercial usa os mesmos precos locais do motor", int(report["exports_value"]) == int(direct_trade[0]) and int(report["imports_value"]) == int(direct_trade[1]))
+	check("economia: relatorio expoe solvencia e nivel de crise", report.has("cash_runway_months") and report.has("cash_coverage_months") and report.has("debt_service_monthly") and report.has("economic_crisis_level"))
+	check("economia: relatorio separa PIB per capita nominal e real", report.has("gdp_real_per_capita_x100") and report.has("gdp_deflator"))
+	var old_prices: Dictionary = g.local_price[me].duplicate(true)
+	for good in g.goods_list():
+		g.local_price[me][good] = 200
+	var repriced_report: Dictionary = em_node.country_report(g, me)
+	check("economia: PIB real permanece a precos-base quando os precos nominais mudam", int(repriced_report["gdp_real"]) == int(report["gdp_real"]))
+	g.local_price[me] = old_prices
 	g.trade_imp[me] = old_imp
 	g.trade_exp[me] = old_exp
 

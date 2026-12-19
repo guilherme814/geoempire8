@@ -3321,7 +3321,7 @@ func _advance_ai() -> void:
 			_auto_fleets(c)
 
 
-const AI_BUILD_ORDER := ["farm", "mine", "logging", "school", "market", "worksite", "hospital", "dock", "textile", "carpentry", "university",
+const AI_BUILD_ORDER := ["farm", "mine", "logging", "workshop", "school", "market", "worksite", "hospital", "dock", "textile", "carpentry", "smithy", "steel", "university",
 	"library", "bank", "irrigation", "sanitation", "academy", "lab", "telegraph", "power_plant", "railway", "depot", "paper", "machinery", "glassworks", "brickworks", "warehouse", "housing", "city_hall", "station", "chemical"]
 const AI_INVEST_RESERVE_MONTHS := 8
 const AI_MAX_METHOD := 1          # a IA só chega à Manufatura (a Mecanizada fica de vantagem do jogador)
@@ -3333,21 +3333,28 @@ const AI_MAX_METHOD := 1          # a IA só chega à Manufatura (a Mecanizada f
 ## percorre províncias e tipos em ordem fixa, sem rng.
 @warning_ignore("integer_division")
 func _ai_invest(c: Country) -> void:
-	var reserve: int = maxi(400, c.last_expense * AI_INVEST_RESERVE_MONTHS)
+	var crisis: int = AiEconomy.crisis_level(c.treasury, c.last_income, c.last_expense, c.debt, c.interest, c.inflation, c.panic_left)
+	var reserve_months: int = AI_INVEST_RESERVE_MONTHS + crisis * 2
+	var reserve: int = maxi(400, c.last_expense * reserve_months)
 	# pesquisa: só com folga de caixa e fora de guerra
-	if wars_of(c.id).is_empty() and c.treasury > reserve * 2:
+	if wars_of(c.id).is_empty() and crisis == 0 and c.stability >= 50 and c.treasury > reserve * 2:
 		c.research_pct = 15 if c.treasury > reserve * 6 else 10
 	else:
 		c.research_pct = 0
 	if not wars_of(c.id).is_empty():
 		reserve *= 2
 	var spare: int = c.treasury - reserve
-	if spare < 150:
+	if crisis >= 3 or spare < 150:
 		return
-	_ai_modernize(c, spare)
-	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)   # potências ricas investem mais por ciclo
+	if crisis < 2:
+		_ai_modernize(c, spare)
+	var budget: int = clampi(spare / 800, 1, 5) + clampi(spare / 100000, 0, 20)
+	if crisis >= 2:
+		budget = maxi(0, budget / 2)
+	elif unemployment_pct(c) >= 10:
+		budget = mini(25, budget + 1) # expansão moderada de vagas durante desemprego alto
 	var at_war: bool = not wars_of(c.id).is_empty()
-	var order: Array = AiEconomy.build_order(AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war, c.tag)
+	var order: Array = AiEconomy.build_order_for_country(self, c, AI_BUILD_ORDER, AiWar.personality_key(self, c), at_war)
 	var max_depot: int = 2 if at_war else 1
 	for level in 3:
 		for kind in order:
@@ -3521,13 +3528,19 @@ func _ai_spy(c: Country, tid: int) -> void:
 
 ## Finanças da IA: toma empréstimo quando o caixa fica negativo e amortiza quando sobra dinheiro.
 func _ai_finance(c: Country) -> void:
+	var at_war: bool = not wars_of(c.id).is_empty()
+	var crisis: int = AiEconomy.crisis_level(c.treasury, c.last_income, c.last_expense, c.debt, c.interest, c.inflation, c.panic_left)
+	AiEconomy.review_budget(c, crisis, at_war)
+	# Austeridade é acionada antes de recorrer a crédito; não interrompe decretos já ativos.
+	if crisis >= 2 and c.decree < 0 and decree_block_reason(c.id, 0) == "":
+		apply_command({"type": "decree", "id": 0, "issuer": c.id})
+	if crisis >= 2:
+		c.research_pct = 0
 	if c.treasury < -200 and c.debt >= loan_limit(c) and can_print(c.id):
 		apply_command({"type": "print_money", "issuer": c.id})
-	if c.treasury < 0 and decree_block_reason(c.id, 0) == "":
-		apply_command({"type": "decree", "id": 0, "issuer": c.id})
 	if c.treasury < 0 and can_take_loan(c.id):
 		apply_command({"type": "take_loan", "issuer": c.id})
-	elif c.debt > 0 and c.treasury > maxi(600, c.last_expense * 6) + LOAN_STEP:
+	elif c.debt > 0 and crisis == 0 and c.treasury > maxi(600, c.last_expense * 8) + LOAN_STEP:
 		apply_command({"type": "repay_loan", "issuer": c.id})
 
 
@@ -5743,7 +5756,12 @@ func _estimate_monthly_calc(c: Country) -> Dictionary:
 func unemployment_pct(c: Country) -> int:
 	var slots := 0
 	for pid in c.province_ids:
-		slots += provinces[pid].total_jobs()
+		var p: Province = provinces[pid]
+		# Vagas ocupadas nao estao disponiveis ao mercado de trabalho do proprietario.
+		if p.ctrl >= 0:
+			continue
+		var integration_pct: int = 50 + int(p.integ) / 2
+		slots += p.total_jobs() * integration_pct / 100
 	return LaborRules.unemployment_pct(population_of(c), slots)
 
 
@@ -6287,11 +6305,16 @@ func market_tables() -> Array:
 		var o := p.owner_id
 		if o < 0 or o >= n:
 			continue
+		# População permanece vinculada ao país de origem durante a ocupação,
+		# mas a produção local não fica disponível ao mercado do proprietário.
 		pops[o] += p.population
+		if p.ctrl >= 0:
+			continue
+		var integration_pct: int = 50 + int(p.integ) / 2
 		if sup[o].has(p.resource_type):
-			sup[o][p.resource_type] += p.units()
+			sup[o][p.resource_type] += p.units() * integration_pct / 100
 		if p.side_timber() > 0:
-			sup[o]["timber"] += p.side_timber()
+			sup[o]["timber"] += p.side_timber() * integration_pct / 100
 		if p.factory != "" and p.factory_level > 0:
 			var f: Dictionary = Province.FACTORIES[p.factory]
 			sup[o][f["out"]] += p.factory_units()

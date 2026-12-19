@@ -13,6 +13,7 @@ func _initialize() -> void:
 	if not g.loaded:
 		g.load_world()
 	_calibration()
+	_occupation_market_probe()
 	var start := _snapshot()
 	print("ANO  0 | ", _fmt(start))
 	_demo_probe(0)
@@ -259,3 +260,35 @@ func _growth_probe(year: int) -> void:
 		parts.append("%s %d" % [k, lv[k]])
 	parts.sort()
 	print("CRESC ano %d | prim %d | pop %d | prim/pop*1e6 %d | fabricas %d (niveis %d) | tech prod+ind medio %d | alfab media %d | edificios: %s" % [year, prim, pop, prim * 1000000 / maxi(1, pop), fac_n, fac, tech / maxi(1, n), lit / maxi(1, n), ", ".join(parts)])
+
+
+## Garante que ocupação não deixe produção, oferta ou PIB disponíveis ao proprietário.
+func _occupation_market_probe() -> void:
+	var chosen: Province = null
+	for p in g.provinces:
+		if p.owner_id >= 0 and p.ctrl < 0 and p.integ > 50 and p.resource_type != "" and p.units() > 0 and p.production() > 0 and g.countries.size() > 1:
+			chosen = p
+			break
+	if chosen == null:
+		alerts.append("ocupacao: nao foi possivel encontrar provincia de teste")
+		return
+	var owner: int = chosen.owner_id
+	var previous_ctrl: int = chosen.ctrl
+	var before_tables: Array = g.market_tables()
+	var before_report: Dictionary = em._calculate_country_report(g, owner, before_tables)
+	var good: String = chosen.resource_type
+	var before_supply: int = int(before_tables[0][owner].get(good, 0))
+	chosen.ctrl = (owner + 1) % g.countries.size()
+	var after_tables: Array = g.market_tables()
+	var after_report: Dictionary = em._calculate_country_report(g, owner, after_tables)
+	var after_supply: int = int(after_tables[0][owner].get(good, 0))
+	chosen.ctrl = previous_ctrl
+	assert(int(after_report["gdp_nominal"]) < int(before_report["gdp_nominal"]), "Ocupação não reduziu o PIB atribuído ao proprietário.")
+	assert(after_supply < before_supply, "Ocupação não retirou a oferta da província do mercado nacional.")
+	var full_supply: int = int(g.market_tables()[0][owner].get(good, 0))
+	var previous_integration: int = chosen.integ
+	chosen.integ = 50
+	var partial_supply: int = int(g.market_tables()[0][owner].get(good, 0))
+	chosen.integ = previous_integration
+	assert(partial_supply < full_supply, "Integração territorial não reduziu a oferta produtiva nacional.")
+	print("OCCUPATION-PROBE PASS | provincia %d | PIB %d -> %d | oferta ocupada %d -> %d | oferta integrada %d -> %d" % [chosen.id, before_report["gdp_nominal"], after_report["gdp_nominal"], before_supply, after_supply, full_supply, partial_supply])

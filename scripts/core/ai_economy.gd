@@ -131,6 +131,39 @@ static func site_score(p, kind: String, at_war: bool, is_capital: bool) -> int:
 	return score
 
 
+## Ajuste de prioridade do local conforme escassez/excedente do mercado nacional.
+## Bens com procura não atendida recebem prioridade; fábricas com insumos escassos
+## perdem atratividade para evitar investimentos estruturalmente inviáveis.
+static func market_site_adjustment(p, kind: String, supply: Dictionary, demand: Dictionary) -> int:
+	var output_good := ""
+	if Province.FACTORIES.has(kind):
+		output_good = str(Province.FACTORIES[kind].get("out", ""))
+	elif kind in ["farm", "mine", "logging"] and str(p.primary_extractor()) == kind:
+		output_good = str(p.resource_type)
+	elif kind == "logging" and str(p.resource_type) != "timber":
+		output_good = "timber"
+	if output_good == "":
+		return 0
+	var output_supply: int = maxi(0, int(supply.get(output_good, 0)))
+	var output_demand: int = maxi(0, int(demand.get(output_good, 0)))
+	var gap_pct: int = 0
+	if output_demand > 0:
+		gap_pct = clampi((output_demand - output_supply) * 100 / output_demand, -100, 100)
+	var score: int = gap_pct * 2
+	if Province.FACTORIES.has(kind):
+		var recipe: Dictionary = Province.FACTORIES[kind]
+		var inputs: Dictionary = recipe.get("inputs", {})
+		for raw_good in inputs.keys():
+			var good: String = str(raw_good)
+			var input_supply: int = maxi(0, int(supply.get(good, 0)))
+			var input_demand: int = maxi(0, int(demand.get(good, 0)))
+			if input_supply > input_demand:
+				score += 12
+		elif input_demand > 0:
+			score -= 18
+	return clampi(score, -220, 220)
+
+
 ## Caixa livre após reservar o custo ainda não pago das obras públicas.
 ## Obras privadas usam capital privado e não comprometem o tesouro nacional.
 @warning_ignore("integer_division")

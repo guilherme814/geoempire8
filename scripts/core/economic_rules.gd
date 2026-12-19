@@ -3,14 +3,18 @@ extends RefCounted
 ## Regras puras compartilhadas pelo motor econômico, relatórios e IA. Sem dependências de cena/autoload.
 
 @warning_ignore("integer_division")
-static func cash_runway_months(treasury: int, expense: int) -> int:
+@warning_ignore("integer_division")
+static func cash_runway_months(treasury: int, expense: int, income: int) -> int:
 	if treasury < 0:
 		return -1
-	return treasury / maxi(1, expense)
+	var monthly_burn: int = maxi(0, expense - income)
+	if monthly_burn <= 0:
+		return 99 # sem déficit operacional: não há esgotamento projetado do caixa
+	return mini(99, treasury / monthly_burn)
 
 @warning_ignore("integer_division")
 static func crisis_level(treasury: int, income: int, expense: int, debt: int, interest: int, inflation: int, panic_left: int) -> int:
-	var runway: int = cash_runway_months(treasury, expense)
+	var runway: int = cash_runway_months(treasury, expense, income)
 	var debt_service: int = maxi(0, debt) * maxi(0, interest) / 100
 	if panic_left > 0 or inflation >= 90:
 		return 3
@@ -32,7 +36,7 @@ static func gdp_deflator(nominal_gdp: int, real_gdp: int) -> int:
 ## Ajusta ministérios de forma anticíclica, preservando serviços essenciais e solvência.
 static func review_budget(c, crisis: int, at_war: bool) -> bool:
 	var before: int = int(c.budget_code)
-	var runway: int = cash_runway_months(int(c.treasury), int(c.last_expense))
+	var runway: int = cash_runway_months(int(c.treasury), int(c.last_expense), int(c.last_income))
 	var code: int = before
 	var army: int = Government.level(code, 1)
 	var education: int = Government.level(code, 0)

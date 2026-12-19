@@ -6287,7 +6287,11 @@ func market_tables() -> Array:
 		var o := p.owner_id
 		if o < 0 or o >= n:
 			continue
+		# População permanece vinculada ao país de origem durante a ocupação,
+		# mas a produção local não fica disponível ao mercado do proprietário.
 		pops[o] += p.population
+		if p.ctrl >= 0:
+			continue
 		if sup[o].has(p.resource_type):
 			sup[o][p.resource_type] += p.units()
 		if p.side_timber() > 0:

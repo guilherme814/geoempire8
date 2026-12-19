@@ -61,41 +61,9 @@ static func cash_runway_months(treasury: int, expense: int) -> int:
 static func crisis_level(treasury: int, income: int, expense: int, debt: int, interest: int, inflation: int, panic_left: int) -> int:
 	return EconomicRules.crisis_level(treasury, income, expense, debt, interest, inflation, panic_left)
 
-## Ajusta ministérios de forma anticíclica, preservando serviços essenciais e solvência.
+## Delegação para regras fiscais compartilhadas, sem duplicar a política.
 static func review_budget(c, crisis: int, at_war: bool) -> bool:
-	var before: int = int(c.budget_code)
-	var runway: int = cash_runway_months(int(c.treasury), int(c.last_expense))
-	var code: int = before
-	var army: int = Government.level(code, 1)
-	var education: int = Government.level(code, 0)
-	var admin: int = Government.level(code, 2)
-	var welfare: int = Government.level(code, 3)
-	if crisis >= 2:
-		if not at_war and runway < 4:
-			army = 0
-		if runway < 1:
-			education = 0
-		admin = maxi(1, admin)
-	elif crisis == 1 and not at_war and runway < 4:
-		army = 0
-	if int(c.poverty) >= 85 and runway >= 8 and crisis <= 1:
-		welfare = 2
-	elif int(c.poverty) >= 70 and (runway >= 3 or int(c.stability) < 45):
-		welfare = maxi(welfare, 1)
-	elif int(c.poverty) < 25 and crisis >= 1:
-		welfare = 0
-	if crisis == 0 and runway >= 18 and int(c.stability) >= 60 and int(c.inflation) < 25:
-		admin = 2
-		if int(c.literacy) < 700:
-			education = 2
-		if int(c.poverty) >= 35:
-			welfare = maxi(welfare, 1)
-	code = Government.with_level(code, 0, education)
-	code = Government.with_level(code, 1, army)
-	code = Government.with_level(code, 2, admin)
-	code = Government.with_level(code, 3, welfare)
-	c.budget_code = code
-	return code != before
+	return EconomicRules.review_budget(c, crisis, at_war)
 
 ## Ordem de construção: kinds preferidos primeiro (só os que já estão na ordem base).
 static func build_order(base: Array, pers: String, at_war: bool, tag: String) -> Array:

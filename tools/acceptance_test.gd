@@ -440,6 +440,8 @@ func run_all() -> void:
 	check("caixa negativo aparece como insolvencia no runway", EconomicRules.cash_runway_months(-100, 500) == -1)
 	check("IA identifica alerta por reserva curta", EconomicRules.crisis_level(1000, 100, 500, 1000, 2, 5, 0) == 1)
 	check("IA identifica crise de tesouraria", EconomicRules.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
+	check("IA identifica servico da divida insustentavel", EconomicRules.crisis_level(10000, 1000, 500, 10000, 6, 5, 0) == 2)
+	check("IA sinaliza pressao de servico da divida", EconomicRules.crisis_level(10000, 1000, 500, 5000, 5, 5, 0) == 1)
 	check("IA identifica panico financeiro", EconomicRules.crisis_level(10000, 1000, 500, 1000, 2, 5, 3) == 3)
 	check("IA prioriza escassez sobre excedente", EconomicRules.market_pressure_score(0, 100) > EconomicRules.market_pressure_score(100, 0))
 	check("IA evita elevar impostos durante inflacao alta", EconomicRules.constrain_tax_step(25, 27, 50, 10, 0, 0, 12, 45) == 25)

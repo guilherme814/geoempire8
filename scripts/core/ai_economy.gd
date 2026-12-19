@@ -54,24 +54,12 @@ static func tax_step(tax: int, net: int, treasury: int, expense: int, stability:
 ## Meses de caixa disponíveis. Valor negativo significa insolvência corrente.
 @warning_ignore("integer_division")
 static func cash_runway_months(treasury: int, expense: int) -> int:
-	if treasury < 0:
-		return -1
-	return treasury / maxi(1, expense)
+	return EconomicRules.cash_runway_months(treasury, expense)
 
 ## Classificação determinística da tensão financeira: 0 normal, 1 atenção, 2 crise, 3 pânico.
 @warning_ignore("integer_division")
 static func crisis_level(treasury: int, income: int, expense: int, debt: int, interest: int, inflation: int, panic_left: int) -> int:
-	var runway: int = cash_runway_months(treasury, expense)
-	var debt_service: int = maxi(0, debt) * maxi(0, interest) / 100
-	if panic_left > 0 or inflation >= 90:
-		return 3
-	if treasury < 0 and (income <= 0 or debt_service * 2 >= maxi(1, income) or inflation >= 65):
-		return 3
-	if treasury < 0 or runway < 1 or inflation >= 65:
-		return 2
-	if runway < 4 or (income < expense and debt_service * 4 >= maxi(1, income)) or inflation >= 40:
-		return 1
-	return 0
+	return EconomicRules.crisis_level(treasury, income, expense, debt, interest, inflation, panic_left)
 
 ## Ajusta ministérios de forma anticíclica, preservando serviços essenciais e solvência.
 static func review_budget(c, crisis: int, at_war: bool) -> bool:
@@ -130,11 +118,7 @@ static func build_order(base: Array, pers: String, at_war: bool, tag: String) ->
 ## Pressão relativa de um bem: positivo = escassez, negativo = excedente.
 @warning_ignore("integer_division")
 static func market_pressure_score(supply: int, demand: int) -> int:
-	if demand <= 0:
-		return -100 if supply > 0 else 0
-	var shortage: int = maxi(0, demand - supply) * 100 / maxi(1, demand)
-	var surplus: int = maxi(0, supply - demand) * 100 / maxi(1, supply)
-	return shortage * 2 - surplus
+	return EconomicRules.market_pressure_score(supply, demand)
 
 ## Reordena investimentos pela pressão real do mercado nacional, sem RNG.
 ## Prioriza bens com déficit e evita expandir setores já saturados ou sem insumos.
@@ -200,12 +184,7 @@ static func build_order_for_country(g: Node, country, base: Array, pers: String,
 
 ## Limita aumentos tributarios que agravariam uma crise de preços ou de renda.
 static func constrain_tax_step(current_tax: int, proposed_tax: int, inflation: int, poverty: int, strikes: int, panic_left: int) -> int:
-	var next_tax: int = proposed_tax
-	if next_tax > current_tax and (inflation >= 40 or poverty >= 65 or strikes >= 25 or panic_left > 0):
-		next_tax = current_tax
-	elif inflation >= 65 and next_tax >= current_tax:
-		next_tax = maxi(TAX_MIN, current_tax - 1)
-	return clampi(next_tax, TAX_MIN, TAX_MAX)
+	return EconomicRules.constrain_tax_step(current_tax, proposed_tax, inflation, poverty, strikes, panic_left, TAX_MIN, TAX_MAX)
 
 ## Revisão mensal: ajusta a alíquota do país (IA).
 static func review_taxes(g: Node, c) -> void:

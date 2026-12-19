@@ -348,6 +348,9 @@ static func court_allies(g: Node, c, tid: int, announce: bool) -> void:
 		if g.opinion(c.id, o.id) >= g.ALLIANCE_MIN_OPINION:
 			g.alliances.append(g._pair(c.id, o.id))
 			if announce:
-				Events.notice.emit("%s e %s formam uma aliança." % [c.name, o.name])
+				# O motor pode rodar em testes/headless sem o autoload visual de eventos.
+				var event_bus: Node = g.get_node_or_null("/root/Events")
+				if event_bus != null:
+					event_bus.notice.emit("%s e %s formam uma aliança." % [c.name, o.name])
 			return
 		g.relations[g._pair(c.id, o.id)] = mini(100, g.opinion(c.id, o.id) + 3)

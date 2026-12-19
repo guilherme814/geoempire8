@@ -3553,7 +3553,7 @@ func _economy_accounting() -> void:
 		int(report["exports_value"]) > 0 and int(report["imports_value"]) > 0)
 	var direct_trade: Array = g.trade_balance(me)
 	check("economia: valor comercial usa os mesmos precos locais do motor", int(report["exports_value"]) == int(direct_trade[0]) and int(report["imports_value"]) == int(direct_trade[1]))
-	check("economia: relatorio expoe solvencia e nivel de crise", report.has("cash_runway_months") and report.has("debt_service_monthly") and report.has("economic_crisis_level"))
+	check("economia: relatorio expoe solvencia e nivel de crise", report.has("cash_runway_months") and report.has("cash_coverage_months") and report.has("debt_service_monthly") and report.has("economic_crisis_level"))
 	check("economia: relatorio separa PIB per capita nominal e real", report.has("gdp_real_per_capita_x100") and report.has("gdp_deflator"))
 	var old_prices: Dictionary = g.local_price[me].duplicate(true)
 	for good in g.goods_list():

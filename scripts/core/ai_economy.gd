@@ -69,6 +69,63 @@ static func build_order(base: Array, pers: String, at_war: bool, tag: String) ->
 	return out
 
 
+## Reordena investimentos pela pressão real do mercado nacional, sem RNG.
+## Prioriza bens com déficit e evita expandir setores já saturados ou sem insumos.
+@warning_ignore("integer_division")
+static func build_order_for_country(g: Node, country, base: Array, pers: String, at_war: bool) -> Array:
+	var tables: Array = g.market_tables_cached()
+	if tables.size() < 2 or country.id >= tables[0].size():
+		return build_order(base, pers, at_war, country.tag)
+	var supply: Dictionary = tables[0][country.id]
+	var demand: Dictionary = tables[1][country.id]
+	var rows: Array = []
+	for kind in base:
+		var score := 0
+		var output_goods: Array = []
+		if kind == "mine" or kind == "farm":
+			for pid in country.province_ids:
+				var p = g.provinces[int(pid)]
+				if p.can_host(kind) and p.resource_type != "" and not output_goods.has(p.resource_type):
+					output_goods.append(p.resource_type)
+		elif kind == "logging":
+			if g.goods_list().has("timber"):
+				output_goods.append("timber")
+		elif Province.FACTORIES.has(kind):
+			output_goods.append(str(Province.FACTORIES[kind]["out"]))
+		if not output_goods.is_empty():
+			var best_output := -100
+			for good in output_goods:
+				var s: int = int(supply.get(good, 0))
+				var d: int = int(demand.get(good, 0))
+				var shortage: int = maxi(0, d - s) * 100 / maxi(1, d)
+				var surplus: int = maxi(0, s - d) * 100 / maxi(1, s)
+				best_output = maxi(best_output, shortage * 2 - surplus)
+			score += best_output
+		if Province.FACTORIES.has(kind):
+			var inputs: Dictionary = Province.FACTORIES[kind]["inputs"]
+			for good in inputs.keys():
+				var s: int = int(supply.get(str(good), 0))
+				var d: int = int(demand.get(str(good), 0))
+				var input_shortage: int = maxi(0, d - s) * 100 / maxi(1, d)
+				score -= input_shortage / 2
+		if PRIORITY.get(pers, []).has(kind):
+			score += 18
+		if at_war and WAR_FIRST.has(kind):
+			score += 28
+		if TRADE_TAGS.has(country.tag) and TRADE_FIRST.has(kind):
+			score += 8
+		rows.append({"kind": kind, "score": score, "order": base.find(kind)})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["score"]) == int(b["score"]):
+			return int(a["order"]) < int(b["order"])
+		return int(a["score"]) > int(b["score"])
+	)
+	var result: Array = []
+	for row in rows:
+		result.append(str(row["kind"]))
+	return result
+
+
 ## Revisão mensal: ajusta a alíquota do país (IA).
 static func review_taxes(g: Node, c) -> void:
 	var pers := AiWar.personality_key(g, c)

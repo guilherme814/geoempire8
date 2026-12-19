@@ -22,6 +22,13 @@ static func crisis_level(treasury: int, income: int, expense: int, debt: int, in
 		return 1
 	return 0
 
+## Deflator implícito: PIB a preços correntes dividido pelo PIB a preços-base.
+@warning_ignore("integer_division")
+static func gdp_deflator(nominal_gdp: int, real_gdp: int) -> int:
+	if real_gdp <= 0:
+		return 100
+	return clampi(maxi(0, nominal_gdp) * 100 / real_gdp, 50, 250)
+
 ## Ajusta ministérios de forma anticíclica, preservando serviços essenciais e solvência.
 static func review_budget(c, crisis: int, at_war: bool) -> bool:
 	var before: int = int(c.budget_code)

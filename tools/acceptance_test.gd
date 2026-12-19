@@ -440,6 +440,31 @@ func run_all() -> void:
 	check("IA identifica alerta por reserva curta", AiEconomy.crisis_level(1000, 100, 500, 1000, 2, 5, 0) == 1)
 	check("IA identifica crise de tesouraria", AiEconomy.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
 	check("IA identifica panico financeiro", AiEconomy.crisis_level(10000, 1000, 500, 1000, 2, 5, 3) == 3)
+	check("IA prioriza escassez sobre excedente", AiEconomy.market_pressure_score(0, 100) > AiEconomy.market_pressure_score(100, 0))
+	var tax_test_country: Country = g.countries[g.player_country]
+	var tax_old: int = tax_test_country.tax_pct
+	var inflation_old: int = tax_test_country.inflation
+	var poverty_tax_old: int = tax_test_country.poverty
+	var income_tax_old: int = tax_test_country.last_income
+	var expense_tax_old: int = tax_test_country.last_expense
+	var treasury_tax_old: int = tax_test_country.treasury
+	var stability_tax_old: int = tax_test_country.stability
+	tax_test_country.tax_pct = 25
+	tax_test_country.inflation = 50
+	tax_test_country.poverty = 10
+	tax_test_country.last_income = 0
+	tax_test_country.last_expense = 100
+	tax_test_country.treasury = 0
+	tax_test_country.stability = 80
+	AiEconomy.review_taxes(g, tax_test_country)
+	check("IA evita elevar impostos durante inflacao alta", tax_test_country.tax_pct == 25)
+	tax_test_country.tax_pct = tax_old
+	tax_test_country.inflation = inflation_old
+	tax_test_country.poverty = poverty_tax_old
+	tax_test_country.last_income = income_tax_old
+	tax_test_country.last_expense = expense_tax_old
+	tax_test_country.treasury = treasury_tax_old
+	tax_test_country.stability = stability_tax_old
 	var ai_budget_test: Country = g.countries[g.player_country]
 	var ai_budget_old: int = ai_budget_test.budget_code
 	var ai_poverty_old: int = ai_budget_test.poverty
@@ -3544,6 +3569,7 @@ func _economy_accounting() -> void:
 		int(report["exports_value"]) > 0 and int(report["imports_value"]) > 0)
 	var direct_trade: Array = g.trade_balance(me)
 	check("economia: valor comercial usa os mesmos precos locais do motor", int(report["exports_value"]) == int(direct_trade[0]) and int(report["imports_value"]) == int(direct_trade[1]))
+	check("economia: relatorio expoe solvencia e nivel de crise", report.has("cash_runway_months") and report.has("debt_service_monthly") and report.has("economic_crisis_level"))
 	g.trade_imp[me] = old_imp
 	g.trade_exp[me] = old_exp
 

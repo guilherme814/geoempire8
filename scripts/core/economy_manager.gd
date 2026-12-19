@@ -146,6 +146,7 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 	var e: Dictionary = game.estimate_monthly(c)
 	var balance: int = int(c.last_income) - int(c.last_expense)
 	var cash_runway: int = EconomicRules.cash_runway_months(int(c.treasury), int(c.last_expense), int(c.last_income))
+	var cash_coverage: int = -1 if int(c.treasury) < 0 else int(c.treasury) / maxi(1, int(c.last_expense))
 	var debt_service: int = maxi(0, int(c.debt)) * maxi(0, int(c.interest)) / 100
 	var debt_service_pct: int = debt_service * 100 / maxi(1, int(c.last_income))
 	var crisis_level: int = EconomicRules.crisis_level(int(c.treasury), int(c.last_income), int(c.last_expense), int(c.debt), int(c.interest), int(c.inflation), int(c.panic_left))
@@ -195,6 +196,7 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 		"monthly_expense": int(c.last_expense),
 		"monthly_balance": balance,
 		"cash_runway_months": cash_runway,
+		"cash_coverage_months": cash_coverage,
 		"debt_service_monthly": debt_service,
 		"debt_service_pct_income": debt_service_pct,
 		"economic_crisis_level": crisis_level,

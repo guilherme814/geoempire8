@@ -90,7 +90,7 @@ static func review_budget(c, crisis: int, at_war: bool) -> bool:
 		army = 0
 	if int(c.poverty) >= 85 and runway >= 8 and crisis <= 1:
 		welfare = 2
-	elif int(c.poverty) >= 70 and (runway >= 3 or int(c.stability) < 25):
+	elif int(c.poverty) >= 70 and (runway >= 3 or int(c.stability) < 45):
 		welfare = maxi(welfare, 1)
 	elif int(c.poverty) < 25 and crisis >= 1:
 		welfare = 0

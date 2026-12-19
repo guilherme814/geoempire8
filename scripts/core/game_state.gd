@@ -5743,7 +5743,12 @@ func _estimate_monthly_calc(c: Country) -> Dictionary:
 func unemployment_pct(c: Country) -> int:
 	var slots := 0
 	for pid in c.province_ids:
-		slots += provinces[pid].total_jobs()
+		var p: Province = provinces[pid]
+		# Vagas ocupadas nao estao disponiveis ao mercado de trabalho do proprietario.
+		if p.ctrl >= 0:
+			continue
+		var integration_pct: int = 50 + int(p.integ) / 2
+		slots += p.total_jobs() * integration_pct / 100
 	return LaborRules.unemployment_pct(population_of(c), slots)
 
 
@@ -6292,10 +6297,11 @@ func market_tables() -> Array:
 		pops[o] += p.population
 		if p.ctrl >= 0:
 			continue
+		var integration_pct: int = 50 + int(p.integ) / 2
 		if sup[o].has(p.resource_type):
-			sup[o][p.resource_type] += p.units()
+			sup[o][p.resource_type] += p.units() * integration_pct / 100
 		if p.side_timber() > 0:
-			sup[o]["timber"] += p.side_timber()
+			sup[o]["timber"] += p.side_timber() * integration_pct / 100
 		if p.factory != "" and p.factory_level > 0:
 			var f: Dictionary = Province.FACTORIES[p.factory]
 			sup[o][f["out"]] += p.factory_units()

@@ -438,6 +438,7 @@ func run_all() -> void:
 	check("impostos da IA ficam em 12..45", g.ai_tax_step(45, -50, -5, 400, 80, false, "aggressive") == 45 and g.ai_tax_step(12, 50, 99999, 400, 80, false, "aggressive") == 12)
 	check("IA classifica caixa saudavel", EconomicRules.crisis_level(12000, 1000, 500, 1000, 2, 5, 0) == 0)
 	check("caixa negativo aparece como insolvencia no runway", EconomicRules.cash_runway_months(-100, 500, 100) == -1)
+	check("runway usa deficit liquido e reconhece fluxo operacional positivo", EconomicRules.cash_runway_months(1000, 500, 100) == 2 and EconomicRules.cash_runway_months(1000, 500, 500) == 99)
 	check("IA identifica alerta por reserva curta", EconomicRules.crisis_level(1000, 100, 500, 1000, 2, 5, 0) == 1)
 	check("IA identifica crise de tesouraria", EconomicRules.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
 	check("IA identifica servico da divida insustentavel", EconomicRules.crisis_level(10000, 1000, 500, 10000, 6, 5, 0) == 2)

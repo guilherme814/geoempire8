@@ -138,6 +138,10 @@ static func build_order_for_country(g: Node, country, base: Array, pers: String,
 			score += mini(24, (unemployment - 8) * 2)
 		if int(country.poverty) >= 70 and (kind == "farm" or kind == "logging"):
 			score += 10
+		# Não expande uma cadeia já excedentária apenas porque sobrou tesouro.
+		# Edifícios públicos sem produto de mercado continuam elegíveis.
+		if not output_goods.is_empty() and score <= 0:
+			continue
 		rows.append({"kind": kind, "score": score, "order": base.find(kind)})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["score"]) == int(b["score"]):

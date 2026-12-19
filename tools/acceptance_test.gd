@@ -437,6 +437,7 @@ func run_all() -> void:
 	check("IA em guerra com caixa curto sobe impostos", g.ai_tax_step(25, 0, 800, 400, 60, true, "aggressive") == 26)
 	check("impostos da IA ficam em 12..45", g.ai_tax_step(45, -50, -5, 400, 80, false, "aggressive") == 45 and g.ai_tax_step(12, 50, 99999, 400, 80, false, "aggressive") == 12)
 	check("IA classifica caixa saudavel", AiEconomy.crisis_level(12000, 1000, 500, 1000, 2, 5, 0) == 0)
+	check("caixa negativo aparece como insolvencia no runway", AiEconomy.cash_runway_months(-100, 500) == -1)
 	check("IA identifica alerta por reserva curta", AiEconomy.crisis_level(1000, 100, 500, 1000, 2, 5, 0) == 1)
 	check("IA identifica crise de tesouraria", AiEconomy.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
 	check("IA identifica panico financeiro", AiEconomy.crisis_level(10000, 1000, 500, 1000, 2, 5, 3) == 3)

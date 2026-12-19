@@ -38,6 +38,8 @@ static func review_budget(c, crisis: int, at_war: bool) -> bool:
 	var education: int = Government.level(code, 0)
 	var admin: int = Government.level(code, 2)
 	var welfare: int = Government.level(code, 3)
+	if at_war:
+		army = maxi(1, army)
 	if crisis >= 2:
 		if not at_war and runway < 4:
 			army = 0

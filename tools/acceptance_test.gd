@@ -436,13 +436,13 @@ func run_all() -> void:
 	check("IA baixa impostos com caixa folgado", g.ai_tax_step(25, 80, 20000, 400, 60, false, "strategic") == 24)
 	check("IA em guerra com caixa curto sobe impostos", g.ai_tax_step(25, 0, 800, 400, 60, true, "aggressive") == 26)
 	check("impostos da IA ficam em 12..45", g.ai_tax_step(45, -50, -5, 400, 80, false, "aggressive") == 45 and g.ai_tax_step(12, 50, 99999, 400, 80, false, "aggressive") == 12)
-	check("IA classifica caixa saudavel", AiEconomy.crisis_level(12000, 1000, 500, 1000, 2, 5, 0) == 0)
-	check("caixa negativo aparece como insolvencia no runway", AiEconomy.cash_runway_months(-100, 500) == -1)
-	check("IA identifica alerta por reserva curta", AiEconomy.crisis_level(1000, 100, 500, 1000, 2, 5, 0) == 1)
-	check("IA identifica crise de tesouraria", AiEconomy.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
-	check("IA identifica panico financeiro", AiEconomy.crisis_level(10000, 1000, 500, 1000, 2, 5, 3) == 3)
-	check("IA prioriza escassez sobre excedente", AiEconomy.market_pressure_score(0, 100) > AiEconomy.market_pressure_score(100, 0))
-	check("IA evita elevar impostos durante inflacao alta", AiEconomy.constrain_tax_step(25, 27, 50, 10, 0, 0) == 25)
+	check("IA classifica caixa saudavel", EconomicRules.crisis_level(12000, 1000, 500, 1000, 2, 5, 0) == 0)
+	check("caixa negativo aparece como insolvencia no runway", EconomicRules.cash_runway_months(-100, 500) == -1)
+	check("IA identifica alerta por reserva curta", EconomicRules.crisis_level(1000, 100, 500, 1000, 2, 5, 0) == 1)
+	check("IA identifica crise de tesouraria", EconomicRules.crisis_level(-100, 100, 500, 1000, 2, 5, 0) >= 2)
+	check("IA identifica panico financeiro", EconomicRules.crisis_level(10000, 1000, 500, 1000, 2, 5, 3) == 3)
+	check("IA prioriza escassez sobre excedente", EconomicRules.market_pressure_score(0, 100) > EconomicRules.market_pressure_score(100, 0))
+	check("IA evita elevar impostos durante inflacao alta", EconomicRules.constrain_tax_step(25, 27, 50, 10, 0, 0, 12, 45) == 25)
 	var ai_budget_test: Country = g.countries[g.player_country]
 	var ai_budget_old: int = ai_budget_test.budget_code
 	var ai_poverty_old: int = ai_budget_test.poverty
@@ -454,10 +454,10 @@ func run_all() -> void:
 	ai_budget_test.stability = 20
 	ai_budget_test.treasury = 0
 	ai_budget_test.last_expense = 100
-	AiEconomy.review_budget(ai_budget_test, 2, false)
+	EconomicRules.review_budget(ai_budget_test, 2, false)
 	check("IA em crise corta gasto militar em paz e preserva assistencia/admin", Government.level(ai_budget_test.budget_code, 1) == 0 and Government.level(ai_budget_test.budget_code, 3) >= 1 and Government.level(ai_budget_test.budget_code, 2) >= 1)
 	ai_budget_test.budget_code = Government.with_level(ai_budget_test.budget_code, 1, 1)
-	AiEconomy.review_budget(ai_budget_test, 2, true)
+	EconomicRules.review_budget(ai_budget_test, 2, true)
 	check("IA nao corta ministerio militar durante guerra", Government.level(ai_budget_test.budget_code, 1) >= 1)
 	ai_budget_test.budget_code = ai_budget_old
 	ai_budget_test.poverty = ai_poverty_old

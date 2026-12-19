@@ -36,7 +36,6 @@ static func review_budget(c, crisis: int, at_war: bool) -> bool:
 			army = 0
 		if runway < 1:
 			education = 0
-		admin = maxi(1, admin)
 	elif crisis == 1 and not at_war and runway < 4:
 		army = 0
 	if int(c.poverty) >= 85 and runway >= 8 and crisis <= 1:

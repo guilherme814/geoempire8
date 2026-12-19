@@ -53,8 +53,8 @@ static func tax_step(tax: int, net: int, treasury: int, expense: int, stability:
 
 ## Meses de caixa disponíveis. Valor negativo significa insolvência corrente.
 @warning_ignore("integer_division")
-static func cash_runway_months(treasury: int, expense: int) -> int:
-	return EconomicRules.cash_runway_months(treasury, expense)
+static func cash_runway_months(treasury: int, expense: int, income: int) -> int:
+	return EconomicRules.cash_runway_months(treasury, expense, income)
 
 ## Classificação determinística da tensão financeira: 0 normal, 1 atenção, 2 crise, 3 pânico.
 @warning_ignore("integer_division")

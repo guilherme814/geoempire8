@@ -70,7 +70,27 @@ func record_country(game: Node, country) -> void:
 func country_report(game: Node, country_id: int) -> Dictionary:
 	if game == null or country_id < 0 or country_id >= game.countries.size():
 		return {}
-	return _calculate_country_report(game, country_id, game.market_tables_cached())
+	var report := _calculate_country_report(game, country_id, game.market_tables_cached())
+	_apply_history_metrics(report, country_id)
+	return report
+
+
+## Relatórios consultados entre fechamentos mensais usam o último registro como base
+## comparativa; evita exibir crescimento/inflação artificialmente zerados na interface.
+func _apply_history_metrics(report: Dictionary, country_id: int) -> void:
+	var rows: Array = _history_by_country.get(country_id, [])
+	if rows.is_empty():
+		return
+	var previous: Dictionary = rows.back()
+	report["gdp_growth_pct"] = _percentage_change(
+		int(report.get("gdp_real", 0)), int(previous.get("gdp_real", 0))
+	)
+	report["nominal_growth_pct"] = _percentage_change(
+		int(report.get("gdp_nominal", 0)), int(previous.get("gdp_nominal", 0))
+	)
+	report["inflation_pct"] = _percentage_change(
+		int(report.get("price_index", 100)), int(previous.get("price_index", 100))
+	)
 
 
 func _calculate_country_report(game: Node, country_id: int, market_tables: Array) -> Dictionary:
@@ -192,19 +212,29 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 
 
 func _weighted_price_index(game: Node, country_id: int, market_tables: Array) -> int:
-	if country_id >= game.local_price.size():
+	if country_id < 0 or country_id >= game.local_price.size():
 		return 100
-	var supply: Dictionary = market_tables[0][country_id]
-	var demand: Dictionary = market_tables[1][country_id]
 	var prices: Dictionary = game.local_price[country_id]
+	# CPI de cesta fixa (Laspeyres): usa pesos de consumo populacional do cenário,
+	# não oferta corrente. Assim, um boom de produção não muda artificialmente a cesta.
+	var basket: Dictionary = game.market_dem
 	var weighted_sum := 0
 	var total_weight := 0
 	for good in game.goods_list():
-		var weight: int = int(demand.get(good, 0)) + int(supply.get(good, 0)) / 4
+		var weight: int = maxi(0, int(basket.get(good, 0)))
 		if weight <= 0:
 			continue
 		weighted_sum += int(prices.get(good, 100)) * weight
 		total_weight += weight
+	# Compatibilidade defensiva com cenários antigos sem cesta de consumo inicial.
+	if total_weight <= 0 and country_id < market_tables[1].size():
+		var demand: Dictionary = market_tables[1][country_id]
+		for good in game.goods_list():
+			var weight: int = maxi(0, int(demand.get(good, 0)))
+			if weight <= 0:
+				continue
+			weighted_sum += int(prices.get(good, 100)) * weight
+			total_weight += weight
 	if total_weight <= 0:
 		return 100
 	return clampi(weighted_sum / total_weight, 50, 250)
@@ -213,10 +243,13 @@ func _weighted_price_index(game: Node, country_id: int, market_tables: Array) ->
 func _trade_value(game: Node, country_id: int, exports: bool) -> int:
 	var total := 0
 	var tables: Array = game.trade_exp if exports else game.trade_imp
-	if country_id >= tables.size():
+	if country_id < 0 or country_id >= tables.size() or country_id >= game.local_price.size():
 		return 0
+	var prices: Dictionary = game.local_price[country_id]
 	for good in game.goods_list():
-		total += int(tables[country_id].get(good, 0)) * Province.base_price(good) / 100
+		var units: int = maxi(0, int(tables[country_id].get(good, 0)))
+		var market_pct: int = maxi(0, int(prices.get(good, 100)))
+		total += units * Province.base_price(good) * market_pct / 10000
 	return total
 
 

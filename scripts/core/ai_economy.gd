@@ -196,14 +196,18 @@ static func build_order_for_country(g: Node, country, base: Array, pers: String,
 	return result
 
 
+## Limita aumentos tributarios que agravariam uma crise de preços ou de renda.
+static func constrain_tax_step(current_tax: int, proposed_tax: int, inflation: int, poverty: int, strikes: int, panic_left: int) -> int:
+	var next_tax: int = proposed_tax
+	if next_tax > current_tax and (inflation >= 40 or poverty >= 65 or strikes >= 25 or panic_left > 0):
+		next_tax = current_tax
+	elif inflation >= 65 and next_tax >= current_tax:
+		next_tax = maxi(TAX_MIN, current_tax - 1)
+	return clampi(next_tax, TAX_MIN, TAX_MAX)
+
 ## Revisão mensal: ajusta a alíquota do país (IA).
 static func review_taxes(g: Node, c) -> void:
 	var pers := AiWar.personality_key(g, c)
 	var net: int = int(c.last_income) - int(c.last_expense)
 	var next_tax: int = tax_step(int(c.tax_pct), net, int(c.treasury), int(c.last_expense), int(c.stability), not g.wars_of(c.id).is_empty(), pers)
-	# Evita espiral fiscal: carga maior durante inflação, pânico ou miséria eleva evasão e reduz demanda.
-	if next_tax > int(c.tax_pct) and (int(c.inflation) >= 40 or int(c.poverty) >= 65 or int(c.strikes) >= 25 or int(c.panic_left) > 0):
-		next_tax = int(c.tax_pct)
-	elif int(c.inflation) >= 65 and next_tax >= int(c.tax_pct):
-		next_tax = maxi(TAX_MIN, int(c.tax_pct) - 1)
-	c.tax_pct = clampi(next_tax, TAX_MIN, TAX_MAX)
+	c.tax_pct = constrain_tax_step(int(c.tax_pct), next_tax, int(c.inflation), int(c.poverty), int(c.strikes), int(c.panic_left))

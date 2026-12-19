@@ -134,10 +134,10 @@ func _calculate_country_report(game: Node, country_id: int, market_tables: Array
 
 	var e: Dictionary = game.estimate_monthly(c)
 	var balance: int = int(c.last_income) - int(c.last_expense)
-	var cash_runway: int = AiEconomy.cash_runway_months(int(c.treasury), int(c.last_expense))
+	var cash_runway: int = EconomicRules.cash_runway_months(int(c.treasury), int(c.last_expense))
 	var debt_service: int = maxi(0, int(c.debt)) * maxi(0, int(c.interest)) / 100
 	var debt_service_pct: int = debt_service * 100 / maxi(1, int(c.last_income))
-	var crisis_level: int = AiEconomy.crisis_level(int(c.treasury), int(c.last_income), int(c.last_expense), int(c.debt), int(c.interest), int(c.inflation), int(c.panic_left))
+	var crisis_level: int = EconomicRules.crisis_level(int(c.treasury), int(c.last_income), int(c.last_expense), int(c.debt), int(c.interest), int(c.inflation), int(c.panic_left))
 	# Fonte unica: saldo = exportacoes - importacoes, mesma unidade dos campos exibidos.
 	var imports_value: int = _trade_value(game, country_id, false)
 	var exports_value: int = _trade_value(game, country_id, true)
